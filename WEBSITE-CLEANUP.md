@@ -88,3 +88,41 @@ means the source or ownership was deduced from notes, not a config.
 
 Deploy receipts and crawler files for the Pages projects are in
 `sites/cloudflare-pages-discovery/`.
+
+## Results — 2026-12-07
+
+Every change is a local commit on `website-cleanup`. Nothing was pushed or
+deployed. Except for Portfolio, the sites below are not git repositories. Their
+history is kept in `sites/website-cleanup-repos/<name>.git`, with the work
+tree set to the source directory, and each working tree is checked out at its
+**baseline** commit. To apply a cleanup after review:
+`git --git-dir=sites/website-cleanup-repos/<name>.git checkout website-cleanup`.
+
+| Site | Baseline → cleanup | Main changes | Checks |
+| --- | --- | --- | --- |
+| Portfolio | `f41b28d` → `253985d` (worktree `sites/portfolia-cleanup`) | Eyebrows and kickers removed; tinted chips and green "live" dot gone; project, experiment, writeup and demo cards flattened into lists separated by rules; shadows and hover lift removed; home and experiments copy made plainer; Projects promo callout replaced by a sentence | Templates compile. 20/25 Rust tests pass; the 5 failures need the Typst CLI, which is not installed. Frontend tests: 3/6 pass; the 3 Hornet tests need a Hornet WASM build that is not in this checkout. Pages rendered and screenshotted locally |
+| Rust Rewrite Index | `1152c7e` → `8f5d2d7` | One leaked process line on 167 project pages | `build.py` + `verify.py` pass (scratch build) |
+| Software Map | `9475115` → `3b4d270` | Atlas panel eyebrows, mono uppercase headings, nested trail cards, redundant copy | `atlas-verify.py`, `index-tree.mjs`, `verify.py`, `browser.cjs` pass |
+| Goose docs | `20ae76f` → `6e1dc12` | Landing copy ("real package", generator line), tutorial banner | Tag, link, sitemap, inline-type and required-path checks pass |
+| Cargo article | `673dd27` → `452c416` | Kicker, `01`–`08` section labels, `FIG.` labels, mono contents numbers | Markdown fidelity passes; the release guard flags `/index.html` as intentionally changed |
+| Congress guide | `9ff47dd` → `031473c` | Slogan hero, `01 / EXPLORE` labels, dot and pill, avatar initials, repeated empty-state copy | Rendered race counts match the baseline |
+| ASIC guide | `9fcaf4a` → `1aad863` | `field notes 001`, numbered labels, slogan headings replaced with section names | Interactive demos pass; edited in `dist/` because there is no generator |
+| Five Corners | `471f35e` → `ef34811` | Mono header and pill, slogan heading, `01`–`04` labels, process line in footer | `prepare-current-release.py` and aerial checks pass |
+| Wedeo | `aa1947b` → `6c17aba` | "100% client-side … WebAssembly" leakage, persistent "wasm ready" pill and "clean" badge, stack-named headings | `prepare-release.py` PREPARED (3 changed paths); the decoder runs in a headless browser |
+
+Not changed: Four Mana and Lancha Construction (source unavailable), the Maire
+Kennedy preview (an artist's site, not Sharif's), Brandspace and the Compact
+Wild linker atlas (not public). The uncommitted Dec 5 homepage redesign in
+`sites/portfolia` was left untouched. It has its own smells, such as the
+`FIELD NOTE` tag, for whoever owns it.
+
+### For Sharif to decide
+
+- **Item 9 site-wide:** Portfolio, the Cargo article, Congress, ASIC, and
+  Software Map's Connections pages all use cream paper with an editorial
+  serif. Changing that restyles each site.
+- **ASIC facts:** `dist/` still says 6 × 4 tiles. An undeployed correction
+  for the 8 × 4 organizer update is in
+  `projects/asic/evidence/rule-correction-20261126/`.
+- **Wedeo:** port the changes to `codec/web` before any release built from the
+  repo. The `app.js` cache key changes to `cleanup-20261207`.
