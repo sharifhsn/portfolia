@@ -1,7 +1,7 @@
 <section class="introduction" aria-labelledby="page-title">
   <div class="intro-copy">
     <h1 id="page-title">Sharif Haason</h1>
-    <p class="intro-lead">I’m a product engineer at Monark Markets, where I build financial software. Outside work I write Rust: an AI-native window server, Codex telemetry tools, genomics software, compiler prototypes and macOS utilities.</p>
+    <p class="intro-lead">I’m a product engineer at Monark Markets, where I build financial software. The larger things I explore outside work get their own sites, listed below. Smaller builds and writing are here too.</p>
     <nav class="quick-links" aria-label="Profile links">
       <a class="button-primary" href="/experiments/tessera/">Explore Tessera</a>
       <a class="button-secondary" href="/experiments/">All {{ experiments.len() }} builds</a>
@@ -11,6 +11,19 @@
     </nav>
   </div>
   {% if photo_available %}<figure class="portrait-frame"><picture><source type="image/webp" srcset="/static/img/profile-440.webp 440w, /static/img/profile-800.webp 800w" sizes="(max-width: 520px) 6rem, (max-width: 760px) 6.5rem, 13rem"><img class="portrait" src="/static/img/profile.jpg" alt="Sharif Haason" width="800" height="800" decoding="async" fetchpriority="high"></picture></figure>{% endif %}
+</section>
+
+<section class="home-sites" aria-labelledby="home-sites-title">
+  <header class="section-heading"><h2 id="home-sites-title">Sites</h2></header>
+  <ul class="subsite-list">
+    {% for site in subsites %}
+    <li class="subsite">
+      <h3><a href="{{ site.url() }}">{{ site.name }}</a></h3>
+      <p>{{ site.summary }}</p>
+      <p class="subsite-host">{{ site.host }}</p>
+    </li>
+    {% endfor %}
+  </ul>
 </section>
 
 <section class="home-experiments" aria-labelledby="home-experiments-title">

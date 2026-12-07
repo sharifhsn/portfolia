@@ -1,5 +1,6 @@
 mod experiments;
 mod static_export;
+mod subsites;
 
 use askama::Template;
 use axum::{
@@ -45,6 +46,7 @@ struct Site<'a> {
     structured_data: &'a str,
     projects: &'a [Project],
     experiments: &'a [experiments::Experiment],
+    subsites: &'a [subsites::Subsite],
     selected_experiment: Option<&'a experiments::Experiment>,
     experiment_study: Option<experiments::Study>,
     ldsc_engine: Option<experiments::ldsc::Engine>,
@@ -2347,6 +2349,7 @@ fn render_site_with_experiment(
         structured_data: &structured_data,
         projects: &projects,
         experiments: experiments::all(),
+        subsites: subsites::ALL,
         selected_experiment,
         experiment_study: selected_experiment
             .and_then(|experiment| experiments::study(&experiment.slug)),
@@ -2686,6 +2689,15 @@ mod tests {
             render_site("missing", &[]).unwrap_err(),
             StatusCode::NOT_FOUND
         );
+    }
+
+    #[test]
+    fn home_links_every_subsite_on_its_own_host() {
+        let Html(home) = render_site("home", &[]).unwrap();
+        assert_eq!(home.matches("class=\"subsite\"").count(), subsites::ALL.len());
+        for site in subsites::ALL {
+            assert!(home.contains(&format!("href=\"https://{}/\"", site.host)));
+        }
     }
 
     #[test]
