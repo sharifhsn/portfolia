@@ -2691,7 +2691,7 @@ mod tests {
     #[test]
     fn experiment_pages_preserve_status_metadata_and_unknown_routes() {
         let Html(index) = render_site("experiments", &[]).unwrap();
-        assert!(index.contains(&format!("{} experiment pages", experiments::all().len())));
+        assert!(index.contains(&format!("All ({})", experiments::all().len())));
         assert_eq!(
             index.matches("class=\"experiment-row\"").count(),
             experiments::all().len()

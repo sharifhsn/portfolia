@@ -1,7 +1,6 @@
 <section class="target-size-writeup" id="target-size-writeup" aria-labelledby="ts-title">
   <div class="ts-header">
     <div>
-      <p class="page-eyebrow">Full Writeup · Cargo, rustc &amp; Wild</p>
       <h2 id="ts-title">Cutting Rust target/ by 61–82% without dropping debug info</h2>
       <p>Large Rust repositories routinely chew through 30–100 GiB of disk across feature flags, test targets, and branch switches. I built two separate prototypes inside forks of Cargo, rustc, and the Wild linker—keeping full DWARF debug information and incremental compilation enabled—and measured both storage saved and exact rebuild cost across Bevy, Polars, Nushell, Ruff, and uv.</p>
     </div>

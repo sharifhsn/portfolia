@@ -9,7 +9,7 @@
 .experiment-featured { padding: 2.5rem 0 2.75rem; border-block: 1px solid var(--rule); }
 .experiment-featured-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.15rem; }
 .experiment-feature { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
-.experiment-feature:hover { border-color: var(--rule-strong); box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.experiment-feature:hover { border-color: var(--rule-strong); }
 .experiment-picture { display: flex; align-items: center; justify-content: center; height: 9.75rem; padding: .9rem 1.15rem; background: var(--paper-subtle); border-bottom: 1px solid var(--rule); }
 .experiment-picture.experiment-picture-bleed, .experiment-thumbnail.experiment-picture-bleed { padding: 0; background: #13161f; overflow: hidden; }
 .experiment-picture svg { width: 100%; height: 100%; }
@@ -50,9 +50,9 @@
   .catalog-filter { display: none; }
 }
 
-.experiment-rows { display: flex; flex-direction: column; gap: .7rem; margin: 0; padding: 0; list-style: none; }
-.experiment-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; align-items: center; gap: 1.25rem; padding: 1rem 1.15rem; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); scroll-margin-top: 2rem; transition: border-color .14s ease, box-shadow .14s ease; }
-.experiment-row:hover { border-color: var(--rule-strong); box-shadow: var(--shadow-md); }
+.experiment-rows { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.experiment-row { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) auto; align-items: center; gap: 1.25rem; padding: 1rem 0; border-top: 1px solid var(--rule); scroll-margin-top: 2rem; transition: border-color .14s ease, box-shadow .14s ease; }
+.experiment-row:hover h3 a { color: var(--link); }
 .experiment-thumbnail { display: flex; align-items: center; justify-content: center; height: 4.5rem; padding: .4rem; background: var(--paper-subtle); border: 1px solid var(--paper-raised); border-radius: var(--radius-sm); }
 .experiment-thumbnail svg { width: 100%; height: 100%; }
 .experiment-row-main { min-width: 0; }
@@ -72,7 +72,7 @@
 .experiment-detail-visual figcaption { margin-top: .75rem; padding-top: .65rem; border-top: 1px solid var(--paper-raised); color: var(--subtle); font-size: .8rem; }
 
 .experiment-writeup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.15rem; margin: 2rem 0 2.5rem; }
-.writeup-card { padding: 1.4rem 1.5rem; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.writeup-card { padding: 1.25rem 0; border-top: 1px solid var(--rule); }
 .writeup-card h2 { margin: 0 0 .6rem; font-family: var(--font-display); font-size: 1.2rem; font-weight: 500; }
 .writeup-card p { margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.65; }
 .experiment-detail-footer { max-width: 52rem; }
@@ -347,8 +347,8 @@
 /* Open-source PRs & crates widget + Errata strip */
 .oss-widget { margin-top: 3rem; padding-top: 2.25rem; border-top: 1px solid var(--rule); }
 .oss-widget-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; margin: 0; padding: 0; list-style: none; }
-.oss-widget-grid a { display: block; height: 100%; padding: 1.05rem 1.2rem; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-md); text-decoration: none; box-shadow: var(--shadow-sm); transition: border-color .14s ease, box-shadow .14s ease; }
-.oss-widget-grid a:hover { border-color: var(--rule-strong); box-shadow: var(--shadow-md); }
+.oss-widget-grid a { display: block; height: 100%; padding: .9rem 0; border-top: 1px solid var(--rule); text-decoration: none; }
+.oss-widget-grid a:hover { border-color: var(--rule-strong); }
 .oss-widget-grid strong { display: block; margin-bottom: .3rem; color: var(--ink); font-family: var(--font-mono); font-size: .88rem; }
 .oss-widget-grid a:hover strong { color: var(--link); }
 .oss-widget-grid span { display: block; color: var(--muted); font-size: .88rem; line-height: 1.5; }
@@ -381,9 +381,9 @@
 @media (max-width: 760px) {
   .experiment-intro, .experiment-detail-intro { grid-template-columns: 1fr; gap: 1.75rem; }
   .experiment-featured-grid { grid-template-columns: 1fr; }
-  .experiment-row { grid-template-columns: 1fr; gap: .75rem; padding: 1rem; }
+  .experiment-row { grid-template-columns: 1fr; gap: .75rem; padding: 1rem 0; }
   .experiment-thumbnail { display: none; }
-  .experiment-row-side { flex-direction: row; align-items: center; justify-content: space-between; padding-top: .6rem; border-top: 1px solid var(--paper-raised); }
+  .experiment-row-side { flex-direction: row; align-items: center; justify-content: space-between; }
   .experiment-writeup { grid-template-columns: 1fr; }
   .experiment-study, .ldsc-engine, .typst-workbench, .typst-studio { padding: 1.25rem; }
   .study-code-pair { grid-template-columns: minmax(0, 1fr); }

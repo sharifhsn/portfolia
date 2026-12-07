@@ -1,8 +1,7 @@
 <section class="experiment-intro" aria-labelledby="page-title">
   <div class="page-intro">
-    <p class="page-eyebrow">{{ experiments.len() }} featured builds &amp; experiments</p>
     <h1 id="page-title">Experiments &amp; Builds</h1>
-    <p>Systems protocols, Codex developer tools, shipped macOS utilities, compiler prototypes, and high-performance Rust rewrites—each with concrete architecture notes, benchmarks, or screenshots.</p>
+    <p>Systems protocols, Codex developer tools, macOS utilities, compiler prototypes and Rust rewrites. Each page has architecture notes, benchmarks or screenshots.</p>
     <div class="intro-actions">
       <a class="button-primary" href="/experiments/tessera/">Start with Tessera</a>
       <a class="button-secondary" href="#catalog">Browse all {{ experiments.len() }}</a>
@@ -17,20 +16,13 @@
 
 <section class="experiment-featured" aria-labelledby="try-title">
   <header class="section-heading">
-    <div>
-      <h2 id="try-title">Flagship builds</h2>
-      <p class="section-subtitle">My strongest systems, Codex tooling, shipped utility apps, and open-source work.</p>
-    </div>
+    <h2 id="try-title">Flagship builds</h2>
   </header>
   <div class="experiment-featured-grid">
     {% for experiment in experiments %}{% if experiment.featured() %}
     <article class="experiment-feature">
       <a class="experiment-picture{% if experiment.slug == "rowla" %} experiment-picture-bleed{% endif %} experiment-picture-{{ experiment.category.key() }}" href="/experiments/{{ experiment.slug }}/" aria-label="Explore {{ experiment.name }}">{{ experiment.preview_svg|safe }}</a>
       <div class="experiment-feature-body">
-        <div class="card-top">
-          <span class="category-chip category-chip-{{ experiment.category.key() }}">{{ experiment.category.label() }}</span>
-          <span class="status-pill{% if experiment.available() %} status-pill-live{% endif %}">{{ experiment.status_label() }}</span>
-        </div>
         <h3><a href="/experiments/{{ experiment.slug }}/">{{ experiment.name }}</a></h3>
         <p>{{ experiment.summary }}</p>
         <p class="stack-line">{{ experiment.stack }}</p>
@@ -49,9 +41,9 @@
   <header class="section-heading">
     <div>
       <h2 id="catalog-title">Full collection</h2>
-      <p class="section-subtitle">Ordered from flagship systems and deep technical writeups down to stubs, negative benchmarks, and older coursework.</p>
+      <p class="section-subtitle">Most complete first; stubs, negative benchmarks and older coursework last.</p>
     </div>
-    <span class="catalog-count">{{ experiments.len() }} experiment pages</span>
+    
   </header>
 
   <fieldset class="catalog-filter" aria-label="Filter experiments by category">

@@ -1,26 +1,17 @@
 <section class="page-intro" aria-labelledby="page-title">
-  <p class="page-eyebrow">Software &amp; research</p>
   <h1 id="page-title">Projects</h1>
   <p>Systems builds, quantitative finance research, and case notes from work and university projects.</p>
 </section>
 
-<div class="experiments-callout projects-lead-callout">
-  <div>
-    <span class="tool-kicker">Flagship &amp; ongoing builds</span>
-    <h2>Vibe-coded experiments &amp; systems</h2>
-    <p>Explore <strong>Tessera</strong>, <strong>System Health for Codex</strong>, <strong>LDSC in Rust (18.1× faster)</strong>, <strong>Rowla</strong>, <strong>Typst &amp; Office</strong>, <strong>GitHub Issue Triage</strong>, and the full <strong>Rust target size</strong> writeup.</p>
-  </div>
-  <a class="button-primary" href="/experiments/">Explore all {{ experiments.len() }} →</a>
-</div>
+<p class="projects-lead">Recent builds, including Tessera, LDSC in Rust and the Rust target size writeup, are in <a href="/experiments/">Experiments</a>.</p>
 
 <section class="project-list" id="selected-projects" aria-labelledby="selected-title">
   <header class="section-heading"><h2 id="selected-title">Selected work &amp; coursework</h2></header>
   {% for project in projects %}
   <article class="project-card" id="project-{{ project.slug }}" aria-labelledby="project-title-{{ project.slug }}">
     <header>
-      <span class="project-kind">{{ project.kind }}</span>
       <h3 id="project-title-{{ project.slug }}">{{ project.name }}</h3>
-      <p class="project-meta">{{ project.dates }}</p>
+      <p class="project-meta">{{ project.kind }} · {{ project.dates }}</p>
     </header>
     <div class="project-copy">
       <p>{{ project.summary }}</p>
@@ -38,19 +29,11 @@
   </header>
   <div class="demo-layout">
     <article class="demo-entry">
-      <div class="card-top">
-        <span class="category-chip category-chip-knowledge">llama.cpp · WASM</span>
-        <span class="status-pill">On-device</span>
-      </div>
       <h3><a href="/chat/">Browser language model</a></h3>
-      <p>Stentor-30M-Instruct (19.9 MiB Q4_K_M) running directly in your browser with zero server inference.</p>
+      <p>Chat with Stentor-30M-Instruct, a 19.9 MiB model that runs in your browser. Your messages are not sent to a server.</p>
       <a class="text-action" href="/chat/">Try the model →</a>
     </article>
     <article class="demo-entry">
-      <div class="card-top">
-        <span class="category-chip category-chip-numbers">Rust · WebAssembly</span>
-        <span class="status-pill status-pill-live">Live worksheet</span>
-      </div>
       <h3><a href="/projects/hornet/">Hornet FX desk</a></h3>
       <p>An older USD/MXN coursework worksheet compiled to WebAssembly—edit spot, rates, vol smile, and scratch trades to reprice portfolio Greeks locally.</p>
       <a class="text-action" href="/projects/hornet/">Open the worksheet →</a>
