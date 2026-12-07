@@ -116,6 +116,17 @@ Wild linker atlas (not public). The uncommitted Dec 5 homepage redesign in
 `sites/portfolia` was left untouched. It has its own smells, such as the
 `FIELD NOTE` tag, for whoever owns it.
 
+### Browser used for rendered checks
+
+Google Chrome 158 is installed at `/home/lain/.local/opt/google-chrome/google-chrome`,
+which is not on PATH. The first pass missed it. Portfolio, Congress and ASIC
+were rendered in Playwright's bundled Chromium; Five Corners and Wedeo in
+Firefox. Rust Rewrite Index and Software Map were also first rendered in
+Playwright Chromium. Both were then re-rendered in Chrome (scratch cleanup
+builds: 1712 RIIR pages, the new sentence on 167; Software Map `dist/` with
+the four changed assets) and look correct at desktop and phone width. The
+remaining sites still need a Chrome pass before release.
+
 ### For Sharif to decide
 
 - **Item 9 site-wide:** Portfolio, the Cargo article, Congress, ASIC, and
