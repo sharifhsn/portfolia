@@ -2696,7 +2696,7 @@ mod tests {
         let Html(home) = render_site("home", &[]).unwrap();
         assert_eq!(home.matches("class=\"subsite\"").count(), subsites::ALL.len());
         for site in subsites::ALL {
-            assert!(home.contains(&format!("href=\"https://{}/\"", site.host)));
+            assert!(home.contains(&format!("href=\"{}\"", site.url)));
         }
     }
 
