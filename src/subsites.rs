@@ -18,9 +18,9 @@ pub(super) const ALL: &[Subsite] = &[
         summary: "Rust ports, partial rewrites and alternatives to established software, with the evidence for each one.",
     },
     Subsite {
-        name: "Software Map",
-        url: "https://software-map.pages.dev/",
-        host: "software-map.pages.dev",
+        name: "SoftMap",
+        url: "https://softmap.sharifhsn.dev/",
+        host: "softmap.sharifhsn.dev",
         summary: "A zoomable map of computer science that places about 40,000 software projects in the fields they serve.",
     },
     Subsite {
