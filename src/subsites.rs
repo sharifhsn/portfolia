@@ -30,12 +30,6 @@ pub(super) const ALL: &[Subsite] = &[
         summary: "Inspect, decode and remux video and audio files in your browser. Files stay on your device.",
     },
     Subsite {
-        name: "Juice · Tideway",
-        url: "/juice/",
-        host: "sharifhsn.dev/juice",
-        summary: "Explore a street scene in the browser and replay a recorded Blender session.",
-    },
-    Subsite {
         name: "Making Cargo faster",
         url: "https://cargo-build-architecture.pages.dev/",
         host: "cargo-build-architecture.pages.dev",
@@ -70,11 +64,5 @@ pub(super) const ALL: &[Subsite] = &[
         url: "https://four-mana.pages.dev/",
         host: "four-mana.pages.dev",
         summary: "The odds of casting Liesa or another Angel on curve in Commander.",
-    },
-    Subsite {
-        name: "Lancha Construction",
-        url: "https://lancha-construction.pages.dev/",
-        host: "lancha-construction.pages.dev",
-        summary: "A project record of concrete, road and public works construction in central New Jersey.",
     },
 ];
