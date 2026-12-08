@@ -1,4 +1,4 @@
-//! Standalone sites listed in the home page's Spaces section. The home page
+//! Standalone sites listed in the home page's Space section. The home page
 //! keeps to Sharif's technical software work; other sites stay up but unlisted.
 //!
 //! `host` is the address shown to readers. Sites without a sharifhsn.dev
@@ -22,21 +22,21 @@ pub(super) const ALL: &[Subsite] = &[
         name: "Rust Rewrite Index",
         url: "https://riir.sharifhsn.dev/",
         host: "riir.sharifhsn.dev",
-        summary: "Rust ports, partial rewrites and alternatives to established software, with the evidence for each one.",
+        summary: "Rust ports, partial rewrites and alternatives to established software.",
         pet: "fox",
     },
     Subsite {
         name: "Bomain",
         url: "https://bomain.sharifhsn.dev/",
         host: "bomain.sharifhsn.dev",
-        summary: "A 3D walk through how a computer holds data: registers, the heap, pipelines, DRAM, virtual memory and interrupts.",
+        summary: "A framework for visualizing software, focusing on memory management.",
         pet: "builder",
     },
     Subsite {
         name: "Wedeo",
         url: "https://wedeo.sharifhsn.dev/",
         host: "wedeo.sharifhsn.dev",
-        summary: "Inspect, decode and remux video and audio files in your browser. Files stay on your device.",
+        summary: "A rewrite of FFmpeg in Rust.",
         pet: "owl",
     },
     Subsite {

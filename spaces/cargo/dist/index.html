@@ -38,10 +38,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 /* top bar */
 .bar{position:sticky;top:0;z-index:20;background:#0d0e11e6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
 .bar-in{max-width:1240px;margin:auto;padding:14px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;font:12px/1.4 var(--mono);letter-spacing:.04em}
-.crumbs{display:flex;gap:10px;align-items:center;min-width:0;white-space:nowrap;overflow:hidden}
-.crumbs a{color:var(--muted);text-decoration:none}.crumbs a:hover{color:var(--ink-strong)}
-.crumbs .sep{color:var(--rule-strong)}
-.crumbs .here{color:var(--ink-strong)}
+.mark{font:700 15px/1.2 var(--mono);letter-spacing:0;color:var(--ink-strong);white-space:nowrap}.mark a{color:inherit;text-decoration:none}.mark .host,.mark .sp-host{font-weight:500;opacity:.6}
 .bar-right{display:flex;gap:18px;color:var(--muted)}
 .bar-right a{color:var(--muted);text-decoration:none}.bar-right a:hover{color:var(--accent)}
 
@@ -178,7 +175,7 @@ li::marker{color:var(--accent)}
 <body>
 <a class="skip" href="#essay">Skip to the essay</a><div class="progress" aria-hidden="true"></div>
 <header class="bar"><div class="bar-in">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="https://sharifhsn.dev/">sharifhsn.dev</a><span class="sep">/</span><a href="https://sharifhsn.dev/#sites">spaces</a><span class="sep">/</span><span class="here" aria-current="page">cargo</span></nav>
+  <span class="mark" data-site-mark><a href="/">Cargo</a><a class="host" href="https://sharifhsn.dev/">.sharifhsn.dev</a></span>
   <div class="bar-right"><a class="wide" href="/article.md">Markdown</a><a href="https://github.com/sharifhsn/cargo/tree/codex/active-artifacts"><svg class="icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M208.31,75.68A59.78,59.78,0,0,0,202.93,28,8,8,0,0,0,196,24a59.75,59.75,0,0,0-48,24H124A59.75,59.75,0,0,0,76,24a8,8,0,0,0-6.93,4,59.78,59.78,0,0,0-5.38,47.68A58.14,58.14,0,0,0,56,104v8a56.06,56.06,0,0,0,48.44,55.47A39.8,39.8,0,0,0,96,192v8H72a24,24,0,0,1-24-24A40,40,0,0,0,8,136a8,8,0,0,0,0,16,24,24,0,0,1,24,24,40,40,0,0,0,40,40H96v16a8,8,0,0,0,16,0V192a24,24,0,0,1,48,0v40a8,8,0,0,0,16,0V192a39.8,39.8,0,0,0-8.44-24.53A56.06,56.06,0,0,0,216,112v-8A58.14,58.14,0,0,0,208.31,75.68ZM200,112a40,40,0,0,1-40,40H112a40,40,0,0,1-40-40v-8a41.74,41.74,0,0,1,6.9-22.48A8,8,0,0,0,80,73.83a43.81,43.81,0,0,1,.79-33.58,43.88,43.88,0,0,1,32.32,20.06A8,8,0,0,0,119.82,64h32.35a8,8,0,0,0,6.74-3.69,43.87,43.87,0,0,1,32.32-20.06A43.81,43.81,0,0,1,192,73.83a8.09,8.09,0,0,0,1,7.65A41.72,41.72,0,0,1,200,104Z"/></svg>GitHub ↗</a></div>
 </div></header>
 
@@ -595,5 +592,6 @@ new IntersectionObserver(es=>{const v=es[0].isIntersecting;if(v&&!visible){visib
 resize();start();
 })();
 </script>
+<script src="https://sharifhsn.dev/static/site-pet/site-pet.js?v=20261208-1" data-site="cargo" data-name="Cargo" data-pet="cat" defer></script>
 </body>
 </html>

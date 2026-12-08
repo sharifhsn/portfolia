@@ -1,0 +1,39 @@
+/* Shared wordmark and feedback pet (site-pet.js). Colours are fixed so the
+   pet looks the same on every site, light or dark. */
+.sp-mark { display: inline-flex; align-items: baseline; font-weight: 700; font-size: 1.05rem; letter-spacing: -.01em; white-space: nowrap; line-height: 1.2; }
+.sp-mark a { color: inherit; text-decoration: none; }
+.sp-mark .sp-host { font-weight: 500; opacity: .6; }
+.sp-mark a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.sp-dot { font: inherit; font-weight: 800; color: #9be564; background: none; border: 0; padding: 0 .08em; margin: 0; cursor: pointer; line-height: inherit; border-radius: 4px; }
+.sp-dot:hover, .sp-dot[aria-expanded="true"] { background: rgba(155, 229, 100, .18); }
+.sp-dot:focus-visible, .sp-btn:focus-visible, .sp-close:focus-visible { outline: 2px solid #9be564; outline-offset: 2px; }
+.sp-mark-fixed { position: fixed; top: 12px; left: 16px; z-index: 2147483000; padding: 6px 10px; border-radius: 8px; background: rgba(10, 12, 15, .85); color: #e2e6ea; font-family: system-ui, sans-serif; }
+
+.sp-panel, .sp-banner, .sp-composer { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #e2e6ea; text-align: left; letter-spacing: 0; }
+.sp-panel[hidden], .sp-banner[hidden], .sp-composer[hidden], .sp-outline[hidden] { display: none; }
+.sp-panel { position: fixed; z-index: 2147483001; display: flex; gap: 12px; align-items: flex-start; width: min(330px, calc(100vw - 16px)); box-sizing: border-box; padding: 14px 36px 14px 12px; background: #0f1216; border: 1px solid #2a3038; border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+.sp-pet { width: 60px; height: 60px; flex: none; image-rendering: pixelated; }
+.sp-bubble { min-width: 0; }
+.sp-say { margin: 0 0 10px; }
+.sp-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.sp-bubble .sp-actions { justify-content: flex-start; }
+.sp-btn { font: inherit; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 7px; border: 1px solid #2a3038; background: #161a20; color: #e2e6ea; cursor: pointer; }
+.sp-btn:hover { border-color: #4a525c; }
+.sp-primary { background: #9be564; border-color: #9be564; color: #0a0c0f; }
+.sp-primary:hover { background: #b2ee86; border-color: #b2ee86; }
+.sp-btn:disabled { opacity: .55; cursor: default; }
+.sp-close { position: absolute; top: 6px; right: 8px; font: 20px/1 system-ui, sans-serif; color: #9aa3ad; background: none; border: 0; cursor: pointer; padding: 4px; }
+
+.sp-picking, .sp-picking * { cursor: crosshair !important; }
+.sp-outline { position: fixed; z-index: 2147483002; pointer-events: none; outline: 2px solid #9be564; outline-offset: 1px; background: rgba(155, 229, 100, .08); border-radius: 3px; }
+.sp-banner { position: fixed; z-index: 2147483003; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 10px 14px; background: #0f1216; border: 1px solid #2a3038; border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+.sp-banner, .sp-banner * { cursor: default !important; }
+.sp-banner .sp-btn { cursor: pointer !important; }
+
+.sp-composer { position: fixed; z-index: 2147483004; width: min(360px, calc(100vw - 24px)); box-sizing: border-box; padding: 14px; background: #0f1216; border: 1px solid #2a3038; border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+.sp-quote { margin: 0 0 10px; padding: 6px 10px; border-left: 3px solid #9be564; color: #b9c0c8; font-size: 14px; max-height: 5.5em; overflow: hidden; }
+.sp-note { display: block; width: 100%; box-sizing: border-box; font: inherit; color: #e2e6ea; background: #0a0c0f; border: 1px solid #2a3038; border-radius: 8px; padding: 8px 10px; resize: vertical; }
+.sp-note:focus { outline: 2px solid #9be564; outline-offset: 0; }
+.sp-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.sp-status { margin: 8px 0; min-height: 1.2em; font-size: 14px; color: #ffd166; }
+.sp-status:empty { margin: 4px 0; }

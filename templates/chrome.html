@@ -1,6 +1,7 @@
 {% macro header(current) %}
 <header class="site-header">
-  <a class="site-name" href="/" {% if current == "home" %}aria-current="page"{% endif %}>Sharif Haason</a>
+  <span class="site-name" data-site-mark><a href="/" {% if current == "home" %}aria-current="page"{% endif %}>sharifhsn.dev</a></span>
+  <script src="/static/site-pet/site-pet.js?v=20261208-1" data-site="main" data-name="sharifhsn.dev" data-pet="cat" data-main="true" defer></script>
   <nav aria-label="Main navigation">
     <a href="/blog/" {% if current == "blog" %}aria-current="page"{% endif %}>Writing</a>
     <a href="/experiments/" {% if current == "experiments" || current == "experiment" || current == "hornet" || current == "chat" %}aria-current="page"{% endif %}>Experiments</a>

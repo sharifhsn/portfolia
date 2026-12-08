@@ -1,4 +1,4 @@
-/* Home page: the Spaces world map and the intro. Loaded only on the home
+/* Home page: the Space world map and the intro. Loaded only on the home
    page, after site.css; the colours and fonts are site.css's shared tokens.
    The 3D map is plain CSS transforms; see design-research.md for sources. */
 

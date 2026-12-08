@@ -4,6 +4,47 @@
 // Each pet has two 18×18 walking frames. Palette keys map grid characters to
 // colours; '.' is transparent.
 export const PETS = {
+  // sharifhsn.dev: the house cat, who takes feedback on every site.
+  cat: {
+    pal: { g: "#8a929c", p: "#f29c9c", k: "#15171a", w: "#e9edf1" },
+    frames: [[
+      "..................",
+      "...g.........g....",
+      "...gg.......gg....",
+      "...gpg.....gpg....",
+      "...ggggggggggg....",
+      "...ggggggggggg....",
+      "...ggkkgggkkgg....",
+      "...ggkkgggkkgg....",
+      "...gwwwgpgwwwg....",
+      "....gwwwwwwwg.....",
+      ".....ggggggg......",
+      "....gggwwwggg.....",
+      "...ggggwwwgggg..g.",
+      "...ggggwwwgggg..g.",
+      "...ggggwwwggggggg.",
+      "....gwwgggwwgggg..",
+      "....kk.....kk.....",
+      ".................."],[
+      "..................",
+      "...g.........g....",
+      "...gg.......gg....",
+      "...gpg.....gpg....",
+      "...ggggggggggg....",
+      "...ggggggggggg....",
+      "...ggggggggggg....",
+      "...gkkkgggkkkg....",
+      "...gwwwgpgwwwg....",
+      "....gwwwwwwwg.....",
+      ".....ggggggg......",
+      "....gggwwwggg.....",
+      "...ggggwwwgggg....",
+      "...ggggwwwgggg.gg.",
+      "...ggggwwwgggggg..",
+      "....gwwgggwwgggg..",
+      "....kk.....kk.....",
+      ".................."]]
+  },
   // Rust Rewrite Index: the library fox.
   fox: {
     pal: { o: "#ee7d2f", d: "#b9531a", w: "#f6efe2", k: "#15171a", p: "#f29c9c" },

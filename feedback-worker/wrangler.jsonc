@@ -1,0 +1,12 @@
+// Files feedback from the site pet (static/site-pet/site-pet.js) as GitHub
+// issues. The token is a fine-grained PAT with Issues: write on REPO only:
+//   npx wrangler@4 secret put GITHUB_TOKEN
+{
+  "name": "site-feedback",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "routes": [{ "pattern": "feedback.sharifhsn.dev", "custom_domain": true }],
+  "vars": { "REPO": "sharifhsn/site-feedback" },
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
+}
