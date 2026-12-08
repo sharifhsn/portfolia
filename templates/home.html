@@ -22,7 +22,11 @@
         <li class="plot plot-{{ site.pet }}">
           <a href="{{ site.url }}" data-site="{{ loop.index0 }}" aria-describedby="site-{{ loop.index0 }}-summary">
             <span class="plot-wall plot-wall-front"></span><span class="plot-wall plot-wall-side"></span>
-            <span class="plot-top"><span class="plot-shadow"></span><span class="resident"><span class="resident-tag">{{ site.name }}</span><img src="/static/img/pets/{{ site.pet }}.svg" alt="" width="72" height="72" loading="lazy"></span></span>
+            <span class="plot-top">
+              {% include "world-scene.html" %}
+              <span class="walker" aria-hidden="true"><span class="resident"><img src="/static/img/pets/{{ site.pet }}.svg" alt="" width="60" height="60"></span></span>
+              <span class="plot-name"><span class="resident-tag">{{ site.name }}</span></span>
+            </span>
           </a>
         </li>
         {% endfor %}
@@ -67,6 +71,11 @@
       <h3><a href="/experiments/rust-target-size/">Rust target size prototypes</a></h3>
       <p>Cutting Rust <code>target/</code> disk usage by 61–65% via Cargo active retention and 74–82% via compact rustc + Wild artifacts across Bevy, Polars, Nushell, Ruff, and uv.</p>
       <a class="text-action" href="/experiments/rust-target-size/">Read the full writeup →</a>
+    </div>
+    <div class="home-tool">
+      <h3><a href="https://cargo.sharifhsn.dev/">Making Cargo faster</a></h3>
+      <p>How Cargo schedules Rust builds, what Buck2 and Bazel cache, and which changes are worth measuring.</p>
+      <a class="text-action" href="https://cargo.sharifhsn.dev/">Read the essay →</a>
     </div>
     <div class="home-tool">
       <h3><a href="https://github.com/sharkdp/hexyl/pull/173">hexyl performance work</a></h3>

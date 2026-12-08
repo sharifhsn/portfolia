@@ -1,0 +1,55 @@
+{# Each space's scene on the home page map. Boxes are CSS 3D blocks (top, front
+   and side faces); movers carry a small block along a path to show what the
+   site does. Positions, sizes and paths live in static/css/world.css. #}
+{% if site.pet == "fox" %}
+<span class="scene" aria-hidden="true">
+  <span class="box shelf shelf-a"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box shelf shelf-b"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box shelf shelf-c"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="mover go-shelf-a"><span class="box crate"><i class="t"></i><i class="f"></i><i class="s"></i></span></span>
+  <span class="mover go-shelf-b"><span class="box crate"><i class="t"></i><i class="f"></i><i class="s"></i></span></span>
+  <span class="mover go-shelf-c"><span class="box crate"><i class="t"></i><i class="f"></i><i class="s"></i></span></span>
+</span>
+{% else if site.pet == "builder" %}
+<span class="scene" aria-hidden="true">
+  <span class="box land land-1"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box land land-2"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box land land-3"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box land land-4"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box land land-5"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box land land-6"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box land land-7"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box land land-8"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box land land-9"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="mover lane-x"><span class="box packet"><i class="t"></i><i class="f"></i><i class="s"></i></span></span>
+  <span class="mover lane-x lane-late"><span class="box packet"><i class="t"></i><i class="f"></i><i class="s"></i></span></span>
+  <span class="mover lane-y"><span class="box packet"><i class="t"></i><i class="f"></i><i class="s"></i></span></span>
+  <span class="mover lane-y lane-late"><span class="box packet"><i class="t"></i><i class="f"></i><i class="s"></i></span></span>
+</span>
+{% else if site.pet == "owl" %}
+<span class="scene" aria-hidden="true">
+  <span class="box screen"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box bar bar-1"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box bar bar-2"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box bar bar-3"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box bar bar-4"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box bar bar-5"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box bar bar-6"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+</span>
+{% else if site.pet == "donkey" %}
+<span class="scene" aria-hidden="true">
+  <span class="box src-py"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box imre-core"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box out out-llvm"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box out out-dotnet"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="box out out-wasm"><i class="t"></i><i class="f"></i><i class="s"></i></span>
+  <span class="mover feed-py"><span class="box packet packet-py"><i class="t"></i><i class="f"></i><i class="s"></i></span></span>
+  <span class="mover emit-llvm"><span class="box packet packet-llvm"><i class="t"></i><i class="f"></i><i class="s"></i></span></span>
+  <span class="mover emit-dotnet"><span class="box packet packet-dotnet"><i class="t"></i><i class="f"></i><i class="s"></i></span></span>
+  <span class="mover emit-wasm"><span class="box packet packet-wasm"><i class="t"></i><i class="f"></i><i class="s"></i></span></span>
+  <span class="pin pin-py"><span class="label">Python</span></span>
+  <span class="pin pin-llvm"><span class="label">LLVM</span></span>
+  <span class="pin pin-dotnet"><span class="label">.NET</span></span>
+  <span class="pin pin-wasm"><span class="label">Wasm</span></span>
+</span>
+{% endif %}
