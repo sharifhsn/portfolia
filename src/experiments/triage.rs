@@ -207,9 +207,9 @@ pub(super) fn build() -> Study {
     ownership.citations.push("uv22167".into());
 
     Study {
-        title: "Four investigations, four kinds of evidence",
+        title: "Four investigations",
         intro: "Choose a published example. Each view connects the reported problem, the check that makes it concrete, and the outcome recorded on GitHub.",
-        method: "Rust renders the linked reports and comments from the public evidence snapshot. The runtime measurements were published on May 18, 2026. Issue states were checked on October 11, 2026. The diagrams explain the recorded behavior, and the original sources preserve the reproduction commands and results.",
+        method: "Benchmarks were published on May 18, 2026. Issue states were checked on October 11, 2026. The linked reports have the full commands and results.",
         scenes: vec![boundary, performance, linker, ownership],
         sources: EVIDENCE
             .issues

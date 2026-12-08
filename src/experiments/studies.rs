@@ -236,16 +236,16 @@ fn system_health() -> Study {
         let state = measurement_state(cpu, age);
         let mut result = scene(
             label,
-            format!("Host telemetry: {label}"),
+            format!("CPU reading: {label}"),
             match state {
                 MeasurementState::Current => {
-                    "Sampled four seconds ago: CPU, memory, and disk readings are fresh and trustworthy for scheduling parallel builds."
+                    "Sampled four seconds ago, so the readings are current."
                 }
                 MeasurementState::Stale => {
-                    "Seven minutes old: the panel keeps the last known 82% reading visible while flagging it stale so neither the developer nor the agent treats old data as live."
+                    "Seven minutes old. The panel still shows the last reading, 82%, and marks it stale."
                 }
                 MeasurementState::Missing => {
-                    "Sensor unavailable: the panel reports missing explicitly instead of silently substituting 0% CPU."
+                    "No reading. The panel says so instead of showing 0% CPU."
                 }
             },
         );
@@ -287,9 +287,9 @@ fn system_health() -> Study {
     })
     .collect();
     Study {
-        title: "Every reading carries its freshness",
-        intro: "Switch between fresh, stale, and missing host samples to see how the Codex panel prevents silent telemetry bugs.",
-        method: "The state classifier runs directly in Rust here; the live Codex plugin implements the full Python/TypeScript sampler, process list, and disk index.",
+        title: "Current, stale and missing readings",
+        intro: "How the panel shows a CPU reading depending on its age.",
+        method: "",
         scenes,
         sources: vec![],
         audio: None,
@@ -350,14 +350,14 @@ fn wedeo() -> Study {
         result
     }).collect();
     Study {
-        title: "Three frames, two decoders, identical bytes",
-        intro: "Feed Wedeo and FFmpeg the same H.264 stream and compare raw YUV420p checksums frame by frame.",
-        method: "Both decoders output the exact same 4,608 raw YUV bytes across all three baseline H.264 intra frames.",
+        title: "Wedeo and FFmpeg, frame by frame",
+        intro: "The same H.264 stream decoded by both, with a checksum of each frame’s raw YUV420p bytes.",
+        method: "All 4,608 bytes across the three frames match.",
         scenes,
         sources: vec![source(
             "wedeo-repo",
             "Wedeo on GitHub",
-            "Pure-Rust FFmpeg rewrite with bit-exact H.264 decoding verified against FFmpeg.",
+            "Source code.",
             Some("https://github.com/sharifhsn/wedeo"),
         )],
         audio: None,
@@ -396,12 +396,12 @@ fn tylax() -> Study {
     Study {
         title: "Follow the mathematics into Typst",
         intro: "Choose a fraction, matrix, or sum and compare its LaTeX source, converted Typst, and preview.",
-        method: "These retained examples record Tylax 0.3.6 output and Typst 0.15.1 previews. Their Degraded grade preserves the missing amsmath-handler diagnostic from that recording. The October architecture work above has a separate evidence record. SciPenAI authors Tylax.",
+        method: "These retained examples record Tylax 0.3.6 output and Typst 0.15.1 previews. Their Degraded grade preserves the missing amsmath-handler diagnostic from that recording. SciPenAI authors Tylax.",
         scenes,
         sources: vec![source(
             "tylax",
             "Upstream converter",
-            "Reference: Tylax by SciPenAI. The examples record output from the native Rust converter and preserve its artifact grades.",
+            "Tylax by SciPenAI.",
             Some("https://github.com/scipenai/tylax"),
         )],
         audio: None,
@@ -432,8 +432,8 @@ fn rustlyn() -> Study {
     identity.output = "bound_body.resolution_failure_for_expr(...)\n  → NotFound { lookup: Value, name: missingName }".into();
     Study {
         title: "Trace a diagnostic back to its source",
-        intro: "An unresolved name needs a useful location. Inspect the name, the bound expression, and the source range the Rustlyn binder attaches to it.",
-        method: "The native binder fixture constructs the unresolved expression and records its assigned range. The C# line illustrates that range. The next integration connects the result to a live editor.",
+        intro: "When a name can’t be resolved, the error should point at that name.",
+        method: "",
         scenes: vec![unresolved, identity],
         sources: vec![],
         audio: None,
@@ -507,11 +507,11 @@ fn compiler(swift: bool) -> Study {
         } else {
             "One function on .NET"
         },
-        intro: "Follow the function from source to compiler output, then compare its execution results.",
+        intro: "A small function from Rust source to a .NET assembly, and its output compared with native Rust.",
         method: if swift {
             "The example compares two separate native programs. Rust generates the page. The historical MIR-to-SIL backend remains a design proposal."
         } else {
-            "The recorded run uses cargo-dotnet 0.0.1 and nightly-2026-06-17. It compares four inputs within the Int32 range. The next run builds from the newer source checkout. FractalFir authors rustc_codegen_clr."
+            "Recorded with cargo-dotnet 0.0.1 and nightly-2026-06-17."
         },
         scenes: vec![source_scene, ir, values],
         sources: vec![],
@@ -560,8 +560,8 @@ fn graphics() -> Study {
     }).collect();
     Study {
         title: "Follow a triangle through the graphics layers",
-        intro: "Change the rotation and compare the transformed vertices with the native renderer path.",
-        method: "Rust calculates the triangle and draws it as SVG for this browser view. The next integration runs the scene through Bevy, wgpu, and the platform backend.",
+        intro: "Rotate a triangle and see where each layer fits.",
+        method: "",
         scenes,
         sources: vec![],
         audio: None,
@@ -587,14 +587,14 @@ fn terminal() -> Study {
         result.metrics = vec![metric("Selected frame", frame.frame), metric("Captured frames", 30)]; result
     }).collect();
     Study {
-        title: "Four frames from the native Rust port",
-        intro: "Step through four frames from a 30-frame seeded print run—a port built to try to beat the original on throughput that ended up revealing a real regression instead.",
-        method: "Captured directly from the native Rust ttfx binary (30 seeded frames on a 24 × 3 canvas). Ports TerminalTextEffects by ChrisBuilds under the MIT license.",
+        title: "Four frames from the Rust port",
+        intro: "Four frames from a 30-frame run of the print effect.",
+        method: "Recorded from the Rust binary with seed 0 on a 24 × 3 canvas.",
         scenes,
         sources: vec![source(
             "ttfx",
             "Upstream TerminalTextEffects",
-            "TerminalTextEffects by ChrisBuilds supplies the original effect designs ported to Rust.",
+            "The original Python project and its effect designs.",
             Some("https://github.com/ChrisBuilds/terminaltexteffects"),
         )],
         audio: None,

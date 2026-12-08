@@ -227,7 +227,6 @@ mod tests {
                 &experiment.scope,
                 &experiment.next_step,
                 &experiment.rust_plan,
-                &experiment.credit,
             ] {
                 assert!(!text.is_empty());
                 assert!(!text.contains("/Users/") && !text.contains("ai-history-2026"));

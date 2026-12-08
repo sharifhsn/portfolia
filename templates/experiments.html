@@ -1,49 +1,12 @@
 <section class="experiment-intro" aria-labelledby="page-title">
   <div class="page-intro">
-    <h1 id="page-title">Experiments &amp; Builds</h1>
-    <p>Systems protocols, Codex developer tools, macOS utilities, compiler prototypes and Rust rewrites. Each page has architecture notes, benchmarks or screenshots.</p>
-    <div class="intro-actions">
-      <a class="button-primary" href="#catalog">Browse all {{ experiments.len() }}</a>
-      <a class="button-ghost" href="https://github.com/sharifhsn/">{% call chrome::icon("github") %}GitHub ↗</a>
-    </div>
-  </div>
-  <figure class="experiment-hero-visual">
-    <div class="hero-visual-stage">{% for experiment in experiments %}{% if experiment.slug == "ldsc" %}{{ experiment.preview_svg|safe }}{% endif %}{% endfor %}</div>
-    <figcaption>Exact f64 LD-score calculation in Rust versus Python on 1000G. <a href="/experiments/ldsc/">Explore LDSC →</a></figcaption>
-  </figure>
-</section>
-
-<section class="experiment-featured" aria-labelledby="try-title">
-  <header class="section-heading">
-    <h2 id="try-title">Flagship builds</h2>
-  </header>
-  <div class="experiment-featured-grid">
-    {% for experiment in experiments %}{% if experiment.featured() %}
-    <article class="experiment-feature">
-      <a class="experiment-picture{% if experiment.slug == "rowla" %} experiment-picture-bleed{% endif %} experiment-picture-{{ experiment.category.key() }}" href="/experiments/{{ experiment.slug }}/" aria-label="Explore {{ experiment.name }}">{{ experiment.preview_svg|safe }}</a>
-      <div class="experiment-feature-body">
-        <h3><a href="/experiments/{{ experiment.slug }}/">{{ experiment.name }}</a></h3>
-        <p>{{ experiment.summary }}</p>
-        <p class="stack-line">{{ experiment.stack }}</p>
-        <div class="feature-links">
-          {% if let Some(href) = experiment.demo_href %}<a class="text-action" href="{{ href }}">{% if experiment.available() %}Try live demo →{% else %}Read writeup →{% endif %}</a>{% endif %}
-          {% if let Some(url) = experiment.live_url %}<a class="ext-link" href="{{ url }}" target="_blank" rel="noopener noreferrer">{% if experiment.slug == "rowla" %}Download ↗{% else %}Live site ↗{% endif %}</a>{% endif %}
-          {% if let Some(url) = experiment.repo_url %}<a class="ext-link" href="{{ url }}" target="_blank" rel="noopener noreferrer">{% call chrome::icon("github") %}GitHub ↗</a>{% endif %}
-        </div>
-      </div>
-    </article>
-    {% endif %}{% endfor %}
+    <h1 id="page-title">Experiments</h1>
+    <p>Compilers, developer tools, Rust rewrites and a few things in finance and genomics. Each page shows one worked example.</p>
   </div>
 </section>
 
 <section class="experiment-catalog" id="catalog" aria-labelledby="catalog-title">
-  <header class="section-heading">
-    <div>
-      <h2 id="catalog-title">Full collection</h2>
-      <p class="section-subtitle">Most complete first; stubs, negative benchmarks and older coursework last.</p>
-    </div>
-    
-  </header>
+  <h2 id="catalog-title" class="sr-only">All experiments</h2>
 
   <fieldset class="catalog-filter" aria-label="Filter experiments by category">
     <legend class="sr-only">Filter experiments by category</legend>
@@ -59,17 +22,12 @@
   <ol class="experiment-rows">
     {% for experiment in experiments %}
     <li class="experiment-row" data-category="{{ experiment.category.key() }}" id="{{ experiment.slug }}">
-      <a class="experiment-thumbnail{% if experiment.slug == "rowla" %} experiment-picture-bleed{% endif %} experiment-picture-{{ experiment.category.key() }}" href="/experiments/{{ experiment.slug }}/" tabindex="-1" aria-hidden="true">{{ experiment.preview_svg|safe }}</a>
       <div class="experiment-row-main">
-        <div class="experiment-row-meta">
-          <span class="category-chip category-chip-{{ experiment.category.key() }}">{{ experiment.category.label() }}</span>
-          <span class="stack-line">{{ experiment.stack }}</span>
-        </div>
         <h3><a href="/experiments/{{ experiment.slug }}/">{{ experiment.name }}</a></h3>
         <p>{{ experiment.summary }}</p>
+        <p class="stack-line">{{ experiment.stack }}</p>
       </div>
       <div class="experiment-row-side">
-        <span class="status-pill{% if experiment.available() %} status-pill-live{% else if experiment.has_demo() %} status-pill-ready{% endif %}">{{ experiment.status_label() }}</span>
         <div class="row-ext-links">
           {% if let Some(url) = experiment.live_url %}<a class="ext-link" href="{{ url }}" target="_blank" rel="noopener noreferrer">{% if experiment.slug == "rowla" %}Release ↗{% else %}Live ↗{% endif %}</a>{% endif %}
           {% if let Some(url) = experiment.repo_url %}<a class="ext-link" href="{{ url }}" target="_blank" rel="noopener noreferrer">{% call chrome::icon("github") %}GitHub ↗</a>{% endif %}
@@ -83,21 +41,20 @@
 <section class="oss-widget" aria-labelledby="oss-widget-title">
   <header class="section-heading">
     <div>
-      <h2 id="oss-widget-title">Open-source PRs &amp; smaller crates</h2>
-      <p class="section-subtitle">Focused repositories and contributions across GPU shaders, rough-volatility calibration, and bioinformatics.</p>
+      <h2 id="oss-widget-title">Smaller repositories</h2>
     </div>
   </header>
   <ul class="oss-widget-grid">
     <li>
       <a href="https://github.com/sharifhsn/deko-shader-compiler" target="_blank" rel="noopener noreferrer">
         <strong>deko-shader-compiler ↗</strong>
-        <span>Open Rust WGSL/Naga → Maxwell GM20B / DKSH shader compiler for Nintendo Switch.</span>
+        <span>Compiles WGSL shaders to the Nintendo Switch GPU’s native format.</span>
       </a>
     </li>
     <li>
       <a href="https://github.com/sharifhsn/pathwise-lsrv" target="_blank" rel="noopener noreferrer">
         <strong>pathwise-lsrv ↗</strong>
-        <span>Pathwise conditional-density &amp; Rao–Blackwellized calibration for local stochastic rough volatility.</span>
+        <span>Calibration for local stochastic rough volatility models.</span>
       </a>
     </li>
     <li>
@@ -109,19 +66,18 @@
     <li>
       <a href="https://github.com/sharifhsn/flowsom-rs" target="_blank" rel="noopener noreferrer">
         <strong>flowsom-rs ↗</strong>
-        <span>Deterministic, rayon-parallel Rust batch-learning SOM for FlowSOM via PyO3.</span>
+        <span>A parallel Rust version of FlowSOM’s self-organizing map, callable from Python.</span>
       </a>
     </li>
   </ul>
 </section>
 
 <aside class="experiments-errata" aria-labelledby="errata-title">
-  <h2 id="errata-title">Errata &amp; shelved prototypes</h2>
-  <p>Smaller side sites and early experiments kept out of the main showcase:</p>
+  <h2 id="errata-title">Shelved and small</h2>
   <ul>
-    <li><a href="https://four-mana.pages.dev/" target="_blank" rel="noopener noreferrer">Four Mana (Liesa) ↗</a> — hypergeometric Commander mana-base calculator and rendered <code>fframes</code> video.</li>
-    <li><a href="https://sharifhsn.github.io/witness/" target="_blank" rel="noopener noreferrer">Grant Witness PoC ↗</a> (<a href="https://github.com/sharifhsn/witness" target="_blank" rel="noopener noreferrer">source ↗</a>) — R data pipeline cross-referencing NIH/NSF termination notices against USAspending.gov.</li>
-    <li><strong>Plume</strong> — deterministic Rust/Bevy Flash game rewrite (shelved for now; may revisit later).</li>
-    <li><strong>FactShort</strong> — claim-research &amp; source-verification desk (shelved; needed too many external connectors to go further).</li>
+    <li><a href="https://four-mana.pages.dev/" target="_blank" rel="noopener noreferrer">Four Mana (Liesa) ↗</a> — a mana-base calculator for Magic: The Gathering Commander decks.</li>
+    <li><a href="https://sharifhsn.github.io/witness/" target="_blank" rel="noopener noreferrer">Grant Witness PoC ↗</a> (<a href="https://github.com/sharifhsn/witness" target="_blank" rel="noopener noreferrer">source ↗</a>) — matches NIH and NSF grant terminations against USAspending.gov.</li>
+    <li><strong>Plume</strong> — a Flash game rewritten in Rust and Bevy. Shelved.</li>
+    <li><strong>FactShort</strong> — a tool for researching claims and checking sources. Shelved.</li>
   </ul>
 </aside>

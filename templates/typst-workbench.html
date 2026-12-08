@@ -59,7 +59,7 @@
       <figcaption>Illustrative conflict-free text edit. A conflict requires an explicit decision.</figcaption>
     </figure>
   </section>
-  <details class="typst-source"><summary>See the source and export evidence</summary>
+  <details class="typst-source"><summary>Source and export details</summary>
     <p>Both samples include the same <code>content.typ</code>. Their entrypoints set the page geometry and type. Rust/WASM produced the DOCX and PPTX on October 10, 2026. XML and internal relationship checks passed.</p>
     <pre><code>#set page(width: 420pt, height: 580pt)
 #include "content.typ"
@@ -75,10 +75,10 @@
   <div>
     <h2 id="typst-studio-title">Edit the page without losing the source</h2>
     <p>My local Typst Studio connects visual annotations to source edits. A selection retains the document revision and component identity. A change compiles before it becomes the new document. Undo restores the edit and its data together.</p>
-    <p>Company briefs and tearsheets use reusable components. Shared datasets bind metrics, charts, and tables to the same values. Source records retain dates, excerpts, and evidence. A manual override remains visible.</p>
+    <p>Company briefs and tearsheets use reusable components. Shared datasets bind metrics, charts, and tables to the same values. Sources keep their dates and excerpts. A manual override remains visible.</p>
     <p>Native <a href="https://lilaq.org/">Lilaq</a> charts compile inside Typst. The small example here shows why shared data matters: one value changes the metric, bar, and table cell together.</p>
     <fieldset class="typst-control study-control"><legend>Change the final sample value</legend><div class="study-options"><label><input type="radio" name="typst-data" id="typst-data-original" checked><span>Value 8</span></label><label><input type="radio" name="typst-data" id="typst-data-edited"><span>Value 11</span></label></div></fieldset>
-    <p class="typst-studio-note">These are two recorded Typst builds with illustrative data. The Studio service uses Python, a Rust parser, and a web viewer. Typst renders the native charts.</p>
+    <p class="typst-studio-note">Two saved builds with sample data.</p>
     <a href="/static/experiments/tylax/office/chart.typ" download>Inspect the chart source</a>
   </div>
   <figure><img class="typst-chart-original" src="/static/experiments/tylax/office/chart-original.svg" width="420" height="394" loading="lazy" alt="Lilaq render with metric 8, final bar at 8, and final table cell 8"><img class="typst-chart-edited" src="/static/experiments/tylax/office/chart-edited.svg" width="420" height="394" loading="lazy" alt="Lilaq render with metric 11, final bar at 11, and final table cell 11"><figcaption>Actual native Lilaq 0.6.0 renders. One source value feeds all three views.</figcaption></figure>
@@ -94,13 +94,13 @@
   <details class="typst-source"><summary>Pandoc and compiler performance branches</summary><p>The fork also includes a typed Pandoc JSON target that evaluates Typst before export, alongside separate HarfRust and line-break performance branches.</p><a href="https://github.com/sharifhsn/typst#pandoc-export-this-fork">Read the Pandoc branch notes</a></details>
 </section>
 <section class="typst-progress" aria-labelledby="typst-progress-title">
-  <h2 id="typst-progress-title">Progress, with the evidence attached</h2>
-  <table><caption>Each result belongs to the revision and date in its record.</caption><thead><tr><th scope="col">Work</th><th scope="col">Recorded result</th><th scope="col">Next gap</th></tr></thead><tbody>
+  <h2 id="typst-progress-title">Status</h2>
+  <table><thead><tr><th scope="col">Work</th><th scope="col">Result</th><th scope="col">Next gap</th></tr></thead><tbody>
     <tr><th scope="row">Office samples<br><span>October 10, 2026</span></th><td>Fresh DOCX and PPTX exports. Editable text and OMML math appear in the package. XML and internal relationships pass.</td><td>Render, edit, save, and reopen these files in Word and PowerPoint.</td></tr>
     <tr><th scope="row">Compiler integration<br><span>October 2, 2026</span></th><td>Upstream merge, 91/91 Office construct cases, and schema checks for two DOCX fixtures and one PPTX fixture.</td><td>Refresh corpus and native Office results. Package checks do not measure visual fidelity.</td></tr>
     <tr><th scope="row">Package and CLI coverage<br><span>October 2 audit</span></th><td>343 DOCX export, 77 PPTX export, 95 DOCX import, and 18 PPTX import cases retained. Review tests cover two complete edit cycles.</td><td>PowerPoint text-box baselines and native table rendering remain specific fidelity issues.</td></tr>
-    <tr><th scope="row">Typst Studio<br><span>Local working project</span></th><td>Source-owned annotations, reusable components, native Lilaq charts, guarded data edits, provenance, and Undo.</td><td>The website shows two recorded renders. The live authoring controls run in the local Studio tool.</td></tr>
+    <tr><th scope="row">Typst Studio<br><span>Local working project</span></th><td>Source-owned annotations, reusable components, native Lilaq charts, guarded data edits, source tracking and undo.</td><td>The website shows two recorded renders. The live authoring controls run in the local Studio tool.</td></tr>
     <tr><th scope="row">LaTeX conversion<br><span>October 2 review</span></th><td>Tylax’s typed compiler, complete output bundles, bounded native verification, and worker-based browser conversion. 1,745 Rust tests passed in that record.</td><td>Full-document source/target visual acceptance. The three older examples below retain their Degraded grade.</td></tr>
   </tbody></table>
-  <p class="typst-evidence-links"><a href="https://github.com/sharifhsn/typst/blob/codex/office-export/docs/dev/validation-evidence/2026-10-02/README.md">Compiler evidence</a><a href="https://github.com/sharifhsn/typst/blob/codex/office-export/docs/dev/test-audit.md">Package and CLI audit</a><a href="https://github.com/sharifhsn/typst">Typst fork</a><a href="https://github.com/sharifhsn/typst-office">Browser exporter source</a></p>
+  <p class="typst-evidence-links"><a href="https://github.com/sharifhsn/typst/blob/codex/office-export/docs/dev/validation-evidence/2026-10-02/README.md">Compiler test results</a><a href="https://github.com/sharifhsn/typst/blob/codex/office-export/docs/dev/test-audit.md">Package and CLI audit</a><a href="https://github.com/sharifhsn/typst">Typst fork</a><a href="https://github.com/sharifhsn/typst-office">Browser exporter source</a></p>
 </section>

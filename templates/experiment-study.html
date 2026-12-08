@@ -18,21 +18,18 @@
       <p>{{ scene.explanation }}</p>
       {% if !scene.svg.is_empty() %}<figure class="study-visual">{{ scene.svg|safe }}</figure>{% endif %}
       {% if let Some(image) = scene.image %}<figure class="study-visual">{% if image.src.starts_with("/static/experiments/rowla/") %}<picture><source type="image/webp" srcset="{{ image.src.replace(".png", "-640.webp") }} 640w, {{ image.src.replace(".png", ".webp") }} 1280w" sizes="(max-width: 760px) calc(100vw - 100px), 1050px"><img src="{{ image.src }}" srcset="{{ image.src.replace(".png", "-640.png") }} 640w, {{ image.src }} 1280w" sizes="(max-width: 760px) calc(100vw - 100px), 1050px" width="{{ image.width }}" height="{{ image.height }}" alt="{{ scene.title }}" loading="lazy"></picture>{% else %}<img src="{{ image.src }}" width="{{ image.width }}" height="{{ image.height }}" alt="{{ scene.title }}" loading="lazy">{% endif %}</figure>{% endif %}
-      {% if !scene.metrics.is_empty() %}
-      <dl class="study-metrics">{% for metric in scene.metrics %}<div><dt>{{ metric.label }}</dt><dd>{{ metric.value }}</dd></div>{% endfor %}</dl>
-      {% endif %}
       <div class="study-code-pair">
         {% if !scene.input.is_empty() %}<div><h4>Input</h4><pre><code>{{ scene.input }}</code></pre></div>{% endif %}
         {% if !scene.output.is_empty() %}<div><h4>Result</h4><pre><code>{{ scene.output }}</code></pre></div>{% endif %}
       </div>
-      {% if !scene.citations.is_empty() %}<p class="study-citations">Source: {% for key in scene.citations %}<a href="#source-{{ key }}">Read the matching passage</a>{% endfor %}</p>{% endif %}
+      {% if !scene.citations.is_empty() %}<p class="study-citations">{% for key in scene.citations %}<a href="#source-{{ key }}">Source</a>{% endfor %}</p>{% endif %}
     </section>
     {% endfor %}
   </div>
-  <p class="study-method">{{ study.method }}</p>
+  {% if !study.method.is_empty() %}<p class="study-method">{{ study.method }}</p>{% endif %}
   {% if !study.sources.is_empty() %}
-  <div class="study-sources"><h3>Sources and reference notes</h3>
-    {% for source in study.sources %}<article id="source-{{ source.key }}"><h4>{{ source.title }}</h4><blockquote>{{ source.text }}</blockquote>{% if let Some(href) = source.href %}<a href="{{ href }}">Read the original source</a>{% endif %}</article>{% endfor %}
+  <div class="study-sources"><h3>Sources</h3>
+    {% for source in study.sources %}<article id="source-{{ source.key }}"><h4>{% if let Some(href) = source.href %}<a href="{{ href }}">{{ source.title }}</a>{% else %}{{ source.title }}{% endif %}</h4><p>{{ source.text }}</p></article>{% endfor %}
   </div>
   {% endif %}
 </section>

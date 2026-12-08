@@ -6,14 +6,14 @@
         <div class="chat-model-row">
           <div class="chat-model-details">
             <p class="chat-model-name"><a href="https://huggingface.co/StentorLabs/Stentor-30M-Instruct" target="_blank" rel="noopener noreferrer">Stentor-30M-Instruct</a></p>
-            <p class="chat-model-meta">30M parameters. 512-token context. Runs on this device.</p>
+            <p class="chat-model-meta">30M parameters, 512-token context.</p>
           </div>
           <button id="chat-load" class="chat-load-button" type="button">Load model · 19.9 MiB</button>
         </div>
         <progress id="chat-progress" class="chat-progress" max="100" value="0" aria-label="Model download progress" hidden></progress>
-        <p id="chat-status" class="chat-status" role="status" aria-live="polite">The first load downloads the model. Your prompts stay in this browser.</p>
+        <p id="chat-status" class="chat-status" role="status" aria-live="polite"></p>
         <div id="chat-log" class="chat-log" role="log" aria-label="Conversation" aria-live="off" tabindex="0">
-          <p id="chat-empty" class="chat-empty">When the model is ready, send it a short question.</p>
+          <p id="chat-empty" class="chat-empty">No messages yet.</p>
         </div>
         <form id="chat-form" class="chat-composer">
           <label class="sr-only" for="chat-input">Message</label>

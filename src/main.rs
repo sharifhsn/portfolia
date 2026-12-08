@@ -242,7 +242,7 @@ fn page_description(page: &str) -> &'static str {
         }
         "projects" => "Selected software, research, and practical tools by Sharif Haason.",
         "experiments" => {
-            "Small visual studies, Rust experiments, and AI-assisted projects by Sharif Haason. Try a demo or explore what comes next."
+            "Compilers, developer tools, Rust rewrites and other experiments by Sharif Haason."
         }
         "hornet" => {
             "An interactive USD/MXN options pricing and risk demo adapted from the Hornet Trading Contest."
@@ -250,7 +250,7 @@ fn page_description(page: &str) -> &'static str {
         "resume" => {
             "The professional resume of Sharif Haason, a product engineer at Monark Markets."
         }
-        "chat" => "A tiny experimental chatbot that runs in your browser on Sharif Haason's site.",
+        "chat" => "Chat with a 30-million-parameter language model in the browser.",
         _ => {
             "Sharif Haason is a software engineer writing about Rust, compiler systems, mathematical research, and practical tools."
         }
