@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://cargo.sharifhsn.dev/sitemap.xml

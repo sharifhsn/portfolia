@@ -1,0 +1,6 @@
+# Making Cargo faster
+
+Sharif Haason’s November 2026 article compares Cargo, Buck2 and Bazel and proposes an execution-engine design.
+
+- [Read the article](https://cargo.sharifhsn.dev/)
+- [Read the complete Markdown edition with sources](https://cargo.sharifhsn.dev/article.md)
