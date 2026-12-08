@@ -8,7 +8,7 @@
     <div class="intro-actions">
       {% if let Some(href) = experiment.demo_href %}<a class="button-primary" href="{{ href }}">{% if experiment.available() %}Launch live demo{% else if experiment.slug == "rust-target-size" %}Read full writeup{% else %}Jump to example{% endif %}</a>{% endif %}
       {% if let Some(url) = experiment.live_url %}<a class="button-secondary" href="{{ url }}" target="_blank" rel="noopener noreferrer">{% if experiment.slug == "rowla" %}Download beta ↗{% else %}Live site ↗{% endif %}</a>{% endif %}
-      {% if let Some(url) = experiment.repo_url %}<a class="button-secondary" href="{{ url }}" target="_blank" rel="noopener noreferrer">GitHub repo ↗</a>{% endif %}
+      {% if let Some(url) = experiment.repo_url %}<a class="button-secondary" href="{{ url }}" target="_blank" rel="noopener noreferrer">{% call chrome::icon("github") %}GitHub repo ↗</a>{% endif %}
     </div>
   </div>
   <figure class="experiment-detail-visual experiment-picture-{{ experiment.category.key() }}">

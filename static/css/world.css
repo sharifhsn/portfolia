@@ -1,32 +1,8 @@
-/* Home page: a dark, game-like world. Loaded only on the home page, after
-   site.css, so it overrides the shared colours there and nowhere else.
+/* Home page: the Spaces world map and the intro. Loaded only on the home
+   page, after site.css; the colours and fonts are site.css's shared tokens.
    The 3D map is plain CSS transforms; see design-research.md for sources. */
 
-html:has(body.world-home) { background: #0a0c0f; color-scheme: dark; }
-body.world-home {
-  --canvas: #0a0c0f;
-  --paper: #0f1216;
-  --paper-raised: #171b21;
-  --paper-subtle: #13171c;
-  --ink: #e2e6ea;
-  --muted: #a7afb8;
-  --subtle: #858e98;
-  --rule: #1f252c;
-  --rule-strong: #333b45;
-  --link: #9be564;
-  --link-hover: #c4f59b;
-  --accent-soft: #17240f;
-  --signal: #ffd166;
-  --font-display: var(--font-mono);
-  overflow-x: clip;
-}
-.world-home ::selection { background: #355a1f; color: #fff; }
-.world-home h1, .world-home .site-name { font-family: var(--font-mono); font-weight: 700; }
-.world-home .site-name { font-size: 1rem; }
-.world-home .section-heading h2 { font-size: 1rem; font-weight: 700; }
-.world-home .button-primary { background: var(--link); border-color: var(--link); color: #0a0c0f; }
-.world-home .button-primary:hover { background: var(--link-hover); border-color: var(--link-hover); color: #0a0c0f; }
-.world-home .home-experiment-card h3, .world-home .home-work h3 { font-size: 1.05rem; font-weight: 650; }
+.world-home .home-work h3 { font-size: 1.05rem; font-weight: 650; }
 
 /* Introduction and the photo */
 .world-home .introduction.world-intro { grid-template-columns: minmax(0, 1fr) 15rem; padding-top: 1.5rem; }

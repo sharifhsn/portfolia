@@ -4,7 +4,7 @@
     <p>Systems protocols, Codex developer tools, macOS utilities, compiler prototypes and Rust rewrites. Each page has architecture notes, benchmarks or screenshots.</p>
     <div class="intro-actions">
       <a class="button-primary" href="#catalog">Browse all {{ experiments.len() }}</a>
-      <a class="button-ghost" href="https://github.com/sharifhsn/">GitHub ↗</a>
+      <a class="button-ghost" href="https://github.com/sharifhsn/">{% call chrome::icon("github") %}GitHub ↗</a>
     </div>
   </div>
   <figure class="experiment-hero-visual">
@@ -28,7 +28,7 @@
         <div class="feature-links">
           {% if let Some(href) = experiment.demo_href %}<a class="text-action" href="{{ href }}">{% if experiment.available() %}Try live demo →{% else %}Read writeup →{% endif %}</a>{% endif %}
           {% if let Some(url) = experiment.live_url %}<a class="ext-link" href="{{ url }}" target="_blank" rel="noopener noreferrer">{% if experiment.slug == "rowla" %}Download ↗{% else %}Live site ↗{% endif %}</a>{% endif %}
-          {% if let Some(url) = experiment.repo_url %}<a class="ext-link" href="{{ url }}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>{% endif %}
+          {% if let Some(url) = experiment.repo_url %}<a class="ext-link" href="{{ url }}" target="_blank" rel="noopener noreferrer">{% call chrome::icon("github") %}GitHub ↗</a>{% endif %}
         </div>
       </div>
     </article>
@@ -72,7 +72,7 @@
         <span class="status-pill{% if experiment.available() %} status-pill-live{% else if experiment.has_demo() %} status-pill-ready{% endif %}">{{ experiment.status_label() }}</span>
         <div class="row-ext-links">
           {% if let Some(url) = experiment.live_url %}<a class="ext-link" href="{{ url }}" target="_blank" rel="noopener noreferrer">{% if experiment.slug == "rowla" %}Release ↗{% else %}Live ↗{% endif %}</a>{% endif %}
-          {% if let Some(url) = experiment.repo_url %}<a class="ext-link" href="{{ url }}" target="_blank" rel="noopener noreferrer">GitHub ↗</a>{% endif %}
+          {% if let Some(url) = experiment.repo_url %}<a class="ext-link" href="{{ url }}" target="_blank" rel="noopener noreferrer">{% call chrome::icon("github") %}GitHub ↗</a>{% endif %}
         </div>
       </div>
     </li>

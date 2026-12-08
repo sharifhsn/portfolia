@@ -5,8 +5,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="theme-color" content="{% if page == "home" %}#0a0c0f{% else %}#faf8f5{% endif %}">
-  <meta name="color-scheme" content="{% if page == "home" %}dark{% else %}light{% endif %}">
+  <meta name="theme-color" content="#0a0c0f">
+  <meta name="color-scheme" content="dark">
   <meta name="format-detection" content="telephone=no">
   <meta name="author" content="Sharif Haason">
   <meta name="description" content="{{ description }}">
@@ -50,8 +50,8 @@
   <meta name="twitter:image:alt" content="Portrait of Sharif Haason">
   <title>{{ title }}</title>
   {% include "styles.html" %}
-  {% if page == "experiments" || page == "experiment" %}<link rel="stylesheet" href="/static/css/experiments.css?v=20261208-1">{% endif %}
-  {% if page == "home" %}<link rel="stylesheet" href="/static/css/world.css?v=20261208-3">{% endif %}
+  {% if page == "experiments" || page == "experiment" %}<link rel="stylesheet" href="/static/css/experiments.css?v=20261208-2">{% endif %}
+  {% if page == "home" %}<link rel="stylesheet" href="/static/css/world.css?v=20261208-4">{% endif %}
   <script type="application/ld+json">{{ structured_data|safe }}</script>
 </head>
 <body{% if page == "home" %} class="world-home"{% endif %}>
