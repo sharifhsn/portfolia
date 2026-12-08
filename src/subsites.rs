@@ -1,4 +1,5 @@
-//! Standalone sites listed in the home page's Sites section.
+//! Standalone sites listed in the home page's Spaces section. The home page
+//! keeps to Sharif's technical software work; other sites stay up but unlisted.
 //!
 //! `host` is the address shown to readers. Sites without a sharifhsn.dev
 //! subdomain still use their Cloudflare Pages host.
@@ -48,45 +49,5 @@ pub(super) const ALL: &[Subsite] = &[
         summary: "How Cargo schedules Rust builds, what Buck2 and Bazel cache, and which changes are worth measuring.",
         pet: "hare",
         doing: "A hare hauls the crates.",
-    },
-    Subsite {
-        name: "From code to pins",
-        url: "https://asic-cqb.pages.dev/",
-        host: "asic-cqb.pages.dev",
-        summary: "An illustrated introduction to chip design through Jane Street’s protocol emulator challenge.",
-        pet: "ant",
-        doing: "An ant carries a pin to the chip.",
-    },
-    Subsite {
-        name: "Goose documentation",
-        url: "https://goose-doc-preview.pages.dev/",
-        host: "goose-doc-preview.pages.dev",
-        summary: "Look up package APIs or work through the Goose tutorial with a Rust version beside each example.",
-        pet: "goose",
-        doing: "A goose reads the docs.",
-    },
-    Subsite {
-        name: "Congress, in context",
-        url: "https://congress-in-context-2026.pages.dev/",
-        host: "congress-in-context-2026.pages.dev",
-        summary: "Historical candidate records and their sources for the 2026 U.S. congressional elections.",
-        pet: "pigeon",
-        doing: "A pigeon reads the district map.",
-    },
-    Subsite {
-        name: "Five Corners",
-        url: "https://five-corners-synthetic-demo.pages.dev/",
-        host: "five-corners-synthetic-demo.pages.dev",
-        summary: "Mapped crossings at Jersey City’s Five Corners junction, with illustrative vehicle paths to compare.",
-        pet: "turtle",
-        doing: "A turtle takes the crosswalk.",
-    },
-    Subsite {
-        name: "Four Mana",
-        url: "https://four-mana.pages.dev/",
-        host: "four-mana.pages.dev",
-        summary: "The odds of casting Liesa or another Angel on curve in Commander.",
-        pet: "cat",
-        doing: "A cat draws an Angel.",
     },
 ];

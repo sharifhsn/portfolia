@@ -2,9 +2,6 @@
    site.css, so it overrides the shared colours there and nowhere else.
    The 3D map is plain CSS transforms; see design-research.md for sources. */
 
-@property --world-rx { syntax: "<angle>"; inherits: true; initial-value: 58deg; }
-@property --world-rz { syntax: "<angle>"; inherits: true; initial-value: 45deg; }
-
 html:has(body.world-home) { background: #0a0c0f; color-scheme: dark; }
 body.world-home {
   --canvas: #0a0c0f;
@@ -48,7 +45,8 @@ body.world-home {
 .player-card dd { margin: 0; color: var(--ink); }
 .player-card dd a { color: inherit; }
 
-/* World map */
+/* World map. Kept cheap to render: no CSS filters and no per-frame style
+   work. The only motion is the pets' own two-frame loop inside their SVGs. */
 .world {
   margin-inline: calc(50% - 50vw);
   padding: 2.25rem calc(50vw - 50%) 0;
@@ -58,39 +56,39 @@ body.world-home {
 .world-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem 1.5rem; }
 .world h2 { margin: 0; font: 700 1rem var(--font-mono); }
 .world-head p { margin: 0; color: var(--subtle); font: .82rem var(--font-mono); }
-.world-stage { position: relative; height: 39rem; perspective: 2200px; overflow: hidden; }
-.world-scaler { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%) scale(var(--world-scale, 1)); transform-style: preserve-3d; }
+.world-stage { position: relative; height: 31rem; perspective: 2200px; overflow: hidden; contain: layout paint; }
+.world-scaler { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%) scale(var(--world-scale, 1)); transform-style: preserve-3d; }
 .world-board {
-  --tile: 150px;
-  --gap: 46px;
+  --tile: 200px;
+  --gap: 64px;
+  --rx: 58deg;
+  --rz: 45deg;
   display: grid;
-  grid-template-columns: repeat(3, var(--tile));
+  grid-template-columns: repeat(2, var(--tile));
   gap: var(--gap);
   place-content: center;
-  width: calc(3 * var(--tile) + 2 * var(--gap) + 80px);
+  width: calc(2 * var(--tile) + var(--gap) + 96px);
   aspect-ratio: 1;
   margin: 0;
   padding: 0;
   list-style: none;
   transform-style: preserve-3d;
-  transform: rotateX(var(--world-rx)) rotateZ(var(--world-rz));
+  transform: rotateX(var(--rx)) rotateZ(var(--rz));
   background:
     linear-gradient(#9be5641a 1px, transparent 1px) 0 0 / 28px 28px,
     linear-gradient(90deg, #9be5641a 1px, transparent 1px) 0 0 / 28px 28px,
     #0d1310;
   outline: 1px solid #9be56433;
 }
-.plot { --ground: #1b2a22; --rise: 24px; width: var(--tile); height: var(--tile); transform-style: preserve-3d; }
-.plot-fox { --ground: #3a2a1c; --rise: 34px; }
-.plot-builder { --ground: #2b2a18; --rise: 48px; }
-.plot-owl { --ground: #1c2433; --rise: 28px; }
-.plot-hare { --ground: #2a2418; --rise: 20px; }
-.plot-ant { --ground: #18282a; --rise: 30px; }
-.plot-goose { --ground: #20262c; --rise: 24px; }
-.plot-pigeon { --ground: #281c22; --rise: 36px; }
-.plot-turtle { --ground: #22262a; --rise: 16px; }
-.plot-cat { --ground: #241c30; --rise: 40px; }
-.plot a { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; color: inherit; text-decoration: none; outline: none; }
+.plot { --ground: #1b2a22; --wall-front: #0f1712; --wall-side: #0b110d; --rise: 28px; width: var(--tile); height: var(--tile); transform-style: preserve-3d; }
+.plot-fox { --ground: #3a2a1c; --wall-front: #20170f; --wall-side: #17110b; --rise: 34px; }
+.plot-builder { --ground: #2b2a18; --wall-front: #18170d; --wall-side: #11110a; --rise: 44px; }
+.plot-owl { --ground: #1c2433; --wall-front: #0f141c; --wall-side: #0b0e14; --rise: 28px; }
+.plot-hare { --ground: #2a2418; --wall-front: #17140d; --wall-side: #110e0a; --rise: 22px; }
+/* The back half of the tilted board sits behind the flat containers in 3D, so
+   they must not catch the pointer; only the plots do. */
+.world-scaler, .world-board { pointer-events: none; }
+.plot a { pointer-events: auto; position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; color: inherit; text-decoration: none; outline: none; }
 .plot-top {
   position: absolute;
   inset: 0;
@@ -99,15 +97,18 @@ body.world-home {
   border: 1px solid #ffffff22;
   background-color: var(--ground);
   background-image: linear-gradient(#ffffff0d 1px, transparent 1px), linear-gradient(90deg, #ffffff0d 1px, transparent 1px);
-  background-size: 18.75px 18.75px;
-  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s;
+  background-size: 25px 25px;
 }
-.plot-wall { position: absolute; background: var(--ground); }
-.plot-wall-front { left: 0; top: 100%; width: 100%; height: var(--rise); transform-origin: top; transform: rotateX(90deg); filter: brightness(.55); }
-.plot-wall-side { top: 0; left: 100%; width: var(--rise); height: 100%; transform-origin: left; transform: rotateY(-90deg); filter: brightness(.4); }
-.plot a:hover .plot-top, .plot a:focus-visible .plot-top, .plot a.is-current .plot-top { transform: translateZ(calc(var(--rise) + 14px)); box-shadow: 0 0 0 2px var(--link); }
-.plot-shadow { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px; border-radius: 50%; background: #0006; filter: blur(4px); }
-/* The resident undoes the board's rotation so it stands up and faces the camera. */
+.plot-wall { position: absolute; }
+.plot-wall-front { left: 0; top: 100%; width: 100%; height: var(--rise); transform-origin: top; transform: rotateX(90deg); background: var(--wall-front); }
+.plot-wall-side { top: 0; left: 100%; width: var(--rise); height: 100%; transform-origin: left; transform: rotateY(-90deg); background: var(--wall-side); }
+/* Highlight in place: moving the plot on hover would slide it out from under
+   the pointer and make it flicker. */
+.plot a:hover .plot-top, .plot a:focus-visible .plot-top, .plot a.is-current .plot-top { border-color: var(--link); outline: 2px solid var(--link); }
+.plot-shadow { position: absolute; left: 50%; top: 50%; width: 72px; height: 72px; margin: -36px; border-radius: 50%; background: radial-gradient(closest-side, #0008, #0000); }
+/* The resident undoes the board's rotation so it stands up and faces the
+   camera. It is part of the link, so the pet and its nameplate are clickable;
+   otherwise a click on a pet would land on the plot behind it. */
 .resident {
   position: absolute;
   left: 50%;
@@ -115,23 +116,15 @@ body.world-home {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
-  width: 220px;
-  height: 110px;
-  margin: -110px 0 0 -110px;
+  width: max-content;
   transform-origin: 50% 100%;
-  transform: rotateZ(calc(-1 * var(--world-rz))) rotateX(calc(-1 * var(--world-rx)));
-  pointer-events: none;
+  transform: translate(-50%, -100%) rotateZ(calc(-1 * var(--rz))) rotateX(calc(-1 * var(--rx)));
+  cursor: pointer;
 }
-.resident img { display: block; width: 72px; height: 72px; image-rendering: pixelated; }
-.resident-tag { margin-bottom: 6px; padding: 4px 6px; border: 1px solid #2c343d; background: #0a0c0fe6; color: var(--ink); font: 600 11px/1 var(--font-mono); white-space: nowrap; }
+.resident img { display: block; width: 88px; height: 88px; image-rendering: pixelated; }
+.resident-tag { margin-bottom: 6px; padding: 5px 8px; border: 1px solid #2c343d; background: #0a0c0f; color: var(--ink); font: 600 12px/1 var(--font-mono); white-space: nowrap; }
 .plot a:hover .resident-tag, .plot a:focus-visible .resident-tag, .plot a.is-current .resident-tag { border-color: var(--link); background: var(--link); color: #0a0c0f; }
 .plot a:focus-visible .resident-tag { outline: 2px solid #fff; outline-offset: 2px; }
-
-@supports (animation-timeline: view()) {
-  .world-board { animation: world-tilt linear both; animation-timeline: view(); animation-range: entry 10% cover 45%; }
-  @keyframes world-tilt { from { --world-rx: 66deg; --world-rz: 32deg; } to { --world-rx: 58deg; --world-rz: 45deg; } }
-}
 
 .world-sign { display: grid; grid-template-columns: minmax(11rem, auto) minmax(0, 1fr) auto; gap: .2rem 1.5rem; align-items: baseline; min-height: 4.75rem; margin: 0; padding: 1rem 0 1.4rem; border-top: 1px solid var(--rule); font-size: .92rem; }
 .world-sign strong { color: var(--link); font: 700 .9rem var(--font-mono); }
@@ -149,24 +142,21 @@ body.world-home {
 .world .subsite .subsite-host { margin-top: .2rem; font-family: var(--font-mono); font-size: .76rem; }
 
 @media (max-width: 960px) {
-  .world-stage { height: 28rem; }
-  .world-scaler { --world-scale: .72; }
+  .world-stage { height: 27rem; }
+  .world-scaler { --world-scale: .85; }
 }
 @media (max-width: 760px) {
   .world-home .introduction.world-intro { grid-template-columns: 1fr; }
   .player-card { max-width: 13rem; }
-  .world-stage { height: 17rem; }
-  .world-scaler { --world-scale: .48; }
-  .resident-tag { display: none; }
+  .world-stage { height: 20rem; }
+  .world-scaler { --world-scale: .56; }
   .world-sign { grid-template-columns: 1fr; }
   .world-sign > * { grid-column: 1 !important; grid-row: auto !important; }
 }
 @media (max-width: 400px) {
-  .world-stage { height: 15rem; }
-  .world-scaler { --world-scale: .38; }
+  .world-stage { height: 18rem; }
+  .world-scaler { --world-scale: .5; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cursor { animation: none; }
-  .world-board { animation: none !important; }
-  .plot-top { transition: none; }
 }
