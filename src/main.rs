@@ -362,7 +362,9 @@ fn person_json_ld() -> serde_json::Value {
         "worksFor": {"@type": "Organization", "name": "Monark Markets"},
         "sameAs": [
             "https://www.linkedin.com/in/sharif-haason/",
-            "https://github.com/sharifhsn/"
+            "https://github.com/sharifhsn/",
+            "https://x.com/sharifhsn",
+            "https://www.reddit.com/user/sharifhsn"
         ],
         "knowsAbout": [
             "Rust", "compiler systems", "mathematical research",
