@@ -44,8 +44,8 @@ pub(super) const ALL: &[Subsite] = &[
     },
     Subsite {
         name: "Making Cargo faster",
-        url: "https://cargo-build-architecture.pages.dev/",
-        host: "cargo-build-architecture.pages.dev",
+        url: "https://cargo.sharifhsn.dev/",
+        host: "cargo.sharifhsn.dev",
         summary: "How Cargo schedules Rust builds, what Buck2 and Bazel cache, and which changes are worth measuring.",
         pet: "hare",
         doing: "A hare hauls the crates.",
