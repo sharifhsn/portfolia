@@ -1,6 +1,8 @@
 mod experiments;
 mod static_export;
 mod subsites;
+#[cfg(test)]
+mod render_dump;
 
 use askama::Template;
 use axum::{
