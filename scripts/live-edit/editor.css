@@ -1,0 +1,122 @@
+/* Editing bar for scripts/live-edit/server.py. Not part of the site. */
+.le-bar, .le-note, .le-panel {
+  --le-bg: #15191e;
+  --le-line: #2c333b;
+  --le-text: #e2e6ea;
+  --le-muted: #9aa3ad;
+  --le-accent: #f2c14e;
+  font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--le-text);
+  z-index: 2147483600;
+  box-sizing: border-box;
+}
+.le-bar *, .le-note *, .le-panel * { box-sizing: border-box; }
+
+.le-bar {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  background: var(--le-bg);
+  border: 1px solid var(--le-line);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.35);
+}
+.le-status { color: var(--le-muted); padding: 0 4px; min-width: 0; white-space: nowrap; }
+.le-status:empty { display: none; }
+
+.le-btn {
+  font: inherit;
+  color: var(--le-text);
+  background: transparent;
+  border: 1px solid var(--le-line);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.le-btn:hover { border-color: var(--le-muted); }
+.le-btn:disabled { opacity: 0.45; cursor: default; }
+.le-btn:focus-visible, .le-choice:focus-visible, .le-panel input:focus-visible {
+  outline: 2px solid var(--le-accent);
+  outline-offset: 1px;
+}
+.le-primary { background: var(--le-accent); border-color: var(--le-accent); color: #1a1405; font-weight: 600; }
+.le-primary:hover { border-color: #fff3; }
+
+.le-note {
+  position: fixed;
+  left: 16px;
+  bottom: 68px;
+  max-width: min(520px, calc(100vw - 32px));
+  max-height: 60vh;
+  overflow: auto;
+  padding: 10px 12px;
+  background: var(--le-bg);
+  border: 1px solid var(--le-line);
+  border-radius: 8px;
+}
+.le-note p { margin: 0 0 8px; }
+.le-note p:last-child { margin-bottom: 0; }
+.le-choices { display: flex; flex-direction: column; gap: 6px; }
+.le-choice {
+  font: inherit;
+  text-align: left;
+  color: var(--le-text);
+  background: transparent;
+  border: 1px solid var(--le-line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+.le-choice:hover { border-color: var(--le-accent); }
+.le-choice strong { display: block; font-weight: 600; }
+.le-choice span { display: block; color: var(--le-muted); font-size: 13px; overflow-wrap: anywhere; }
+
+.le-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(640px, 100vw);
+  overflow: auto;
+  padding: 16px 20px 24px;
+  background: var(--le-bg);
+  border-left: 1px solid var(--le-line);
+}
+.le-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.le-panel h2 { font-size: 18px; margin: 0; }
+.le-panel h3 { font-size: 14px; margin: 20px 0 6px; color: var(--le-muted); font-weight: 600; }
+.le-panel ul { margin: 0; padding-left: 18px; }
+.le-panel label { display: block; margin: 20px 0 6px; }
+.le-row { display: flex; gap: 8px; }
+.le-panel input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--le-text);
+  background: #0f1216;
+  border: 1px solid var(--le-line);
+  border-radius: 6px;
+  padding: 6px 8px;
+}
+.le-log { margin-top: 16px; }
+.le-log p { margin: 0 0 4px; }
+.le-log a { color: var(--le-accent); }
+.le-diff {
+  font: 12px/1.45 ui-monospace, "SF Mono", Menlo, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: #0f1216;
+  border: 1px solid var(--le-line);
+  border-radius: 6px;
+  padding: 8px;
+  margin: 0;
+  max-height: 50vh;
+  overflow: auto;
+}
+
+html.le-editing .le-hover { outline: 1px dashed #f2c14e99; outline-offset: 2px; cursor: text; }
+.le-active { outline: 2px solid #f2c14e !important; outline-offset: 2px; cursor: text; }

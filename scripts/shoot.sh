@@ -39,7 +39,7 @@ mkdir -p "$out"
 if [[ $render == 1 ]]; then
   rm -rf "$dump"; mkdir -p "$dump"
   ln -s "$repo/static" "$dump/static"
-  if ! (cd "$repo" && DUMP_DIR="$dump" "$cargo" test -q -j2 --bin portfolia dump_pages_for_screenshots >"$out/render.log" 2>&1); then
+  if ! (cd "$repo" && DUMP_DIR="$dump" CARGO_UNSTABLE_OHM_PROC_MACRO_TRUST=audited "$cargo" test -q -j2 --bin portfolia dump_pages_for_screenshots >"$out/render.log" 2>&1); then
     tail -30 "$out/render.log"; exit 1
   fi
 fi

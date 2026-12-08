@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stand-in used by server.py when Typst isn't installed: lets the preview start.
+echo '<!doctype html><html><body><p>This post is written in Typst, which isn'"'"'t installed here, so its text isn'"'"'t shown in the editor.</p></body></html>'
