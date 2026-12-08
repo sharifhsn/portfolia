@@ -33,3 +33,6 @@
 /experiments/factshort/ /experiments/ 302
 /experiments/booksharp /experiments/ 302
 /experiments/booksharp/ /experiments/ 302
+# The old projects index was folded into experiments and the resume.
+/projects /experiments/ 301
+/projects/ /experiments/ 301

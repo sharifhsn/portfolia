@@ -61,24 +61,6 @@
   </ul>
 </section>
 
-<section class="home-experiments" aria-labelledby="home-experiments-title">
-  <header class="section-heading">
-    <h2 id="home-experiments-title">Featured builds</h2>
-    <a class="section-more" href="/experiments/">All {{ experiments.len() }} builds →</a>
-  </header>
-  <ul class="home-experiment-grid">
-    {% for experiment in experiments %}{% if experiment.featured() %}
-    <li class="home-experiment-card">
-      <h3><a href="/experiments/{{ experiment.slug }}/">{{ experiment.name }}</a></h3>
-      <p>{{ experiment.summary }}</p>
-      <div class="card-foot">
-        <span class="stack-line">{{ experiment.stack }}</span>
-      </div>
-    </li>
-    {% endif %}{% endfor %}
-  </ul>
-</section>
-
 <div class="home-work">
   <section class="home-writing" aria-labelledby="recent-writing-title">
     <header class="section-heading"><h2 id="recent-writing-title">Recent writing</h2><a class="section-more" href="/blog/">All writing →</a></header>
@@ -93,20 +75,25 @@
     </ul>
   </section>
   <section class="home-project" aria-labelledby="home-project-title">
-    <header class="section-heading"><h2 id="home-project-title">More work</h2><a class="section-more" href="/projects/">Projects →</a></header>
+    <header class="section-heading"><h2 id="home-project-title">Side quests</h2><a class="section-more" href="/experiments/">Experiments →</a></header>
+    <div class="home-tool">
+      <h3><a href="https://github.com/sharifhsn/ldsc">LD score regression in Rust</a></h3>
+      <p>A rewrite of LD-score calculation that takes 1000 Genomes from 1,548.5 s to 85.4 s with identical output, using data-oriented design, SIMD and GPU compute.</p>
+      <a class="text-action" href="https://github.com/sharifhsn/ldsc">Read the code →</a>
+    </div>
     <div class="home-tool">
       <h3><a href="/experiments/rust-target-size/">Rust target size prototypes</a></h3>
       <p>Cutting Rust <code>target/</code> disk usage by 61–65% via Cargo active retention and 74–82% via compact rustc + Wild artifacts across Bevy, Polars, Nushell, Ruff, and uv.</p>
       <a class="text-action" href="/experiments/rust-target-size/">Read the full writeup →</a>
     </div>
     <div class="home-tool">
-      <h3><a href="/projects/#selected-projects">Selected software &amp; quant research</a></h3>
-      <p>Implied willow trees on 10Y Treasury futures options, a second-place HFT market-making strategy, and data engineering pipelines.</p>
-      <a class="text-action" href="/projects/#selected-projects">Read case notes →</a>
+      <h3><a href="https://github.com/sharkdp/hexyl/pull/173">hexyl performance work</a></h3>
+      <p>Profiled the hex viewer and cut formatting and buffered I/O overhead across several upstream pull requests.</p>
+      <a class="text-action" href="https://github.com/sharkdp/hexyl/pull/173">See the pull request →</a>
     </div>
     <div class="home-tool">
       <h3><a href="/projects/hornet/">Hornet FX desk</a></h3>
-      <p>An older USD/MXN options and forwards worksheet compiled to WebAssembly for live portfolio Greeks.</p>
+      <p>A USD/MXN options and forwards worksheet compiled to WebAssembly for live portfolio Greeks.</p>
       <a class="text-action" href="/projects/hornet/">Open the worksheet →</a>
     </div>
   </section>

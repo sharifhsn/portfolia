@@ -2,8 +2,8 @@
 
 **Monark Markets** | ***Product Engineer*** | New York, NY	Apr 2026 – Current
 
-* Contributed client-requested features to the primary offering, a fullstack .NET/Spring/NextJS alternative markets platform.  
-* Solely developed the demo for Evergreen Funds Omnibus with tight deadlines and feedback loops, securing future clients.  
+* Built the Evergreen Funds Omnibus demo: rebalance a model portfolio, match orders, and send the remainder to SS&C.  
+* Built .NET, Spring, and Next.js features for a platform serving pre-IPO and evergreen funds.  
 * Owned Python integration with third party data providers, communicating with partners and implementing data best practices.  
 * Acted as technical contact as the sole in-office engineer, liaising between non-technical stakeholders and remote engineers.
 
@@ -26,32 +26,36 @@
 
 ## Projects & Awards
 
-**Implied Willow Tree for Derivatives** | ***Quantitative Research Capstone*** | Hoboken, NJ	Sept 2025 – Dec 2025
+**LD Score Regression in Rust** | ***Personal Project*** | [github.com/sharifhsn/ldsc](https://github.com/sharifhsn/ldsc)	Feb 2026 – Sept 2026
+
+* Rewrote LD-score calculation in Rust: 1,548.5 s to 85.4 s on 1000 Genomes, with identical output.  
+* Used data oriented design, SIMD, alternative approximate algorithms using hashing, and GPU compute to push performance.
+
+**[Implied Willow Tree](https://fsc.stevens.edu/implied-willow-tree-for-treasury-futures/)** | ***Research Capstone***	Sept 2025 – Dec 2025
 
 * Dong et al. modeled the risk-neutral process by implying risk-neutral densities from equity options at different maturities and transitioning between discretized nodes of those densities, which could theoretically be extended to any liquid options market.  
 * My capstone used 10Y Treasury futures options data to model the 10Y Treasury yield, using martingale and no-arbitrage principles as well as capital markets information to derive a new objective function and constraints for numerical optimization.
 
-**High Frequency Trading Competition** | ***University Competition*** | Hoboken, NJ                  	Mar 2025 – May 2025
+**High Frequency Trading Competition** | ***University Competition*** | [fsc.stevens.edu/hftc-2025](https://fsc.stevens.edu/hftc-2025)	Mar 2025 – May 2025
 
 * Won second place by implementing a market making strategy, using VWAP to predict market trends and adjusting order size.  
-* Led the team and delegated tasks to my teammates, such as backtesting and research, and took notes during meetings.  
-* Set up infrastructure on GitHub, wrote Python code for backtesting and some of the algorithms, and acted as point of contact when IT issues arose related to a bug with the HFT library SHIFT and the FIX protocol data.
+* Set up GitHub, wrote Python backtests and trading algorithms, and coordinated debugging of a SHIFT/FIX issue.
 
-**Hornet Trading Contest** | ***Class Project*** | Hoboken, NJ	Feb 2025 – May 2025
+**Hornet Trading Contest** | ***Class Project***	Feb 2025 – May 2025
 
 * Participated in a trading contest in a Risk Engineering class for zero coupon bonds, forwards, calls, and puts on USDMXN.  
 * Wrote VBA code to calculate Greeks for each type of instrument traded: Delta, Gamma, USD and MXN Rho, and Vega.  
 * Used macro information from current events on Bloomberg to correctly predict a falling dollar and adjust my delta exposure.
 
-**NBA Defensive Impact Analysis** | ***Personal Project*** | South River, NJ	Jul 2024 – Aug 2024
+**NBA Defensive Impact Analysis** | ***Personal Project*** | [github.com/sharifhsn/nbaquant](https://github.com/sharifhsn/nbaquant)	Jul 2024 – Aug 2024
 
 * Cleaned gigabytes of raw data from an API to remove unnecessary columns and changed their types to fit better in memory.  
 * Created backoff infrastructure to call from the API repeatedly and accumulate data without hitting rate limits while caching it.  
 * Converted analysis from Pandas dataframes to SQL tables, synced to an MSSQL Server on Azure SQL for use with Power BI.
 
-**NBA Reddit AI Chatbot** | ***Personal Project*** | South River, NJ	Dec 2023 – Jan 2024
+**[sharkdp/hexyl](https://github.com/sharkdp/hexyl/pull/173)** | ***Open Source Contribution***	Oct 2022 – Nov 2022
 
-* Created a chatbot built on a Langchain RAG of the top daily posts and comments on the NBA subreddit, using prompt engineering to tune the output’s understanding of NBA slang and the structure of posts and comments that it ingested.
+* Profiled hexyl and reduced formatting, buffered I/O overhead, unnecessary work, and added features across many PRs.
 
 ## Education
 
@@ -64,9 +68,9 @@
 
 ## Skills
 
-**Programming & Frameworks:** Python, C++, SQL, R, Rust, FastAPI, React, Next.js, JavaScript, Tailwind CSS, VBA, Java
+**Programming & Frameworks:** Python, Rust, SQL, R, C++, FastAPI, React, Next.js, JavaScript, Tailwind CSS, VBA, Java
 
-**Data Science & GenAI:** Pandas, NumPy, SciPy, Scikit-learn, PyTorch, Matplotlib, Seaborn | Gemini, Claude Code, Codex
+**Data Science & GenAI:** Pandas, NumPy, SciPy, Scikit-learn, PyTorch, Matplotlib, Seaborn | Codex, Claude Code, Pi
 
 **Cloud, Databases & DevOps:** Linux, Bash, AWS (IAM, EC2, ECS, EKS, S3), GCP, Azure, Docker, GitHub Actions, Git, Jira, boto3, PostgreSQL, Azure SQL, Terraform, Databricks, Power Apps, Power BI
 

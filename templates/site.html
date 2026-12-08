@@ -60,7 +60,7 @@
     {% call chrome::header(page) %}
     <main id="main" class="content{% if page == "home" %} home-content{% else if page == "hornet" %} hornet-content{% endif %}">
       {% if page == "hornet" || page == "chat" %}
-      <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/projects/">All projects</a></nav>
+      <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/experiments/">All experiments</a></nav>
       {% endif %}
       {% if page == "home" %}{% include "home.html" %}
       {% else if page == "projects" %}{% include "projects.html" %}

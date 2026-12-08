@@ -260,11 +260,7 @@ fn breadcrumbs_for_page(page: &str) -> Vec<Breadcrumb> {
         "blog" => &[("Home", "/"), ("Writing", "/blog/")],
         "projects" => &[("Home", "/"), ("Projects", "/projects/")],
         "experiments" => &[("Home", "/"), ("Experiments", "/experiments/")],
-        "hornet" => &[
-            ("Home", "/"),
-            ("Projects", "/projects/"),
-            ("Hornet FX desk", "/projects/hornet/"),
-        ],
+        "hornet" => &[("Home", "/"), ("Hornet FX desk", "/projects/hornet/")],
         "resume" => &[("Home", "/"), ("Resume", "/resume/")],
         "chat" => &[("Home", "/"), ("Chat", "/chat/")],
         _ => &[],
@@ -781,7 +777,6 @@ fn sitemap_xml(posts: &[BlogPost]) -> String {
     for path in [
         "/",
         "/blog",
-        "/projects",
         "/experiments",
         "/projects/hornet",
         "/resume",
@@ -824,7 +819,6 @@ fn llms_txt(posts: &[BlogPost]) -> String {
     for (label, path, description) in [
         ("Home", "/", page_description("home")),
         ("Writing index", "/blog", page_description("blog")),
-        ("Projects", "/projects", page_description("projects")),
         (
             "Experiments",
             "/experiments",
@@ -860,7 +854,7 @@ fn llms_txt(posts: &[BlogPost]) -> String {
         (
             "Structured projects",
             "/api/projects.json",
-            "JSON metadata for the selected projects shown on the projects page.",
+            "JSON metadata for selected software and quantitative research projects.",
         ),
         (
             "Structured profile",
@@ -1103,7 +1097,7 @@ fn api_posts_json(posts: &[BlogPost]) -> serde_json::Value {
 fn project_json(project: &Project, canonical_url: &str) -> serde_json::Value {
     serde_json::json!({
         "slug": project.slug,
-        "url": format!("{canonical_url}#project-{}", project.slug),
+        "url": canonical_url,
         "name": project.name,
         "kind": project.kind,
         "dates": project.dates,
@@ -1114,7 +1108,7 @@ fn project_json(project: &Project, canonical_url: &str) -> serde_json::Value {
 }
 
 fn api_projects_json(projects: &[Project]) -> serde_json::Value {
-    let canonical_url = site_url("/projects");
+    let canonical_url = site_url("/resume");
     serde_json::json!({
         "version": "1",
         "site": SITE_ORIGIN,
@@ -1138,9 +1132,8 @@ fn api_profile_json() -> serde_json::Value {
         "person": person_json_ld(),
         "pages": [
             {"name": "Home", "url": site_url("/")},
-            {"name": "Sites directory", "url": format!("{SITE_ORIGIN}/#sites")},
+            {"name": "Spaces", "url": format!("{SITE_ORIGIN}/#sites")},
             {"name": "Writing", "url": site_url("/blog")},
-            {"name": "Projects", "url": site_url("/projects")},
             {"name": "Experiments", "url": site_url("/experiments")},
             {"name": "Hornet FX desk", "url": site_url("/projects/hornet")},
             {"name": "Resume", "url": site_url("/resume")},
@@ -2375,8 +2368,8 @@ async fn home(State(posts): State<Arc<Vec<BlogPost>>>) -> Result<Html<String>, S
     render_site("home", posts.as_slice())
 }
 
-async fn projects() -> Result<Html<String>, StatusCode> {
-    render_site("projects", &[])
+async fn projects() -> axum::response::Redirect {
+    axum::response::Redirect::permanent("/experiments/")
 }
 
 async fn experiments_index() -> Result<Html<String>, StatusCode> {
@@ -2672,7 +2665,8 @@ mod tests {
             assert!(!html.contains("/v/6"));
             assert!(!html.contains("/designs"));
             assert!(html.contains("/blog"));
-            assert!(html.contains("/projects"));
+            assert!(html.contains("/experiments"));
+            assert!(!html.contains("href=\"/projects/\""));
             assert!(html.contains("/resume"));
             if page == "resume" {
                 assert!(html.contains("Monark Markets"));
@@ -2941,7 +2935,7 @@ mod tests {
             projects_json["items"][0]["url"]
                 .as_str()
                 .unwrap()
-                .starts_with("https://sharifhsn.dev/projects/#project-")
+                .starts_with("https://sharifhsn.dev/resume")
         );
         let profile_json = api_profile_json();
         assert_eq!(profile_json["person"]["name"], SITE_NAME);

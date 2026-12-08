@@ -14,8 +14,6 @@ pub(super) fn write_site(posts: &[BlogPost], output_dir: &Path) -> io::Result<()
 
     let blog = render_blog_index(posts).map_err(render_status_error)?;
     write_route(output_dir, "blog", &blog.0)?;
-    let projects = render_site("projects", posts).map_err(render_status_error)?;
-    write_route(output_dir, "projects", &projects.0)?;
     let experiments = render_site("experiments", posts).map_err(render_status_error)?;
     write_route(output_dir, "experiments", &experiments.0)?;
     for experiment in super::experiments::all() {
@@ -268,7 +266,7 @@ mod tests {
         assert!(home.contains("href=\"/projects/hornet/\""));
         assert!(!home.contains("/v/6") && !home.contains("/designs"));
         assert!(output.join("blog/index.html").is_file());
-        assert!(output.join("projects/index.html").is_file());
+        assert!(!output.join("projects/index.html").exists());
         assert!(output.join("experiments/index.html").is_file());
         for experiment in super::super::experiments::all() {
             let html = fs::read_to_string(
@@ -331,6 +329,7 @@ mod tests {
         assert!(headers.contains("Content-Language: en-US"));
         assert!(headers.contains("Strict-Transport-Security:"));
         let redirects = fs::read_to_string(output.join("_redirects")).unwrap();
+        assert!(redirects.contains("/projects/ /experiments/ 301"));
         assert!(redirects.contains("/experiments/fractal-study/ /experiments/ 302"));
         assert!(redirects.contains("/experiments/browser-model/ /chat/ 302"));
         assert!(!redirects.contains("/v/") && !redirects.contains("/designs"));
