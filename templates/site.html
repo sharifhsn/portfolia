@@ -5,8 +5,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="theme-color" content="#faf8f5">
-  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="{% if page == "home" %}#0a0c0f{% else %}#faf8f5{% endif %}">
+  <meta name="color-scheme" content="{% if page == "home" %}dark{% else %}light{% endif %}">
   <meta name="format-detection" content="telephone=no">
   <meta name="author" content="Sharif Haason">
   <meta name="description" content="{{ description }}">
@@ -51,9 +51,10 @@
   <title>{{ title }}</title>
   {% include "styles.html" %}
   {% if page == "experiments" || page == "experiment" %}<link rel="stylesheet" href="/static/css/experiments.css?v=20261207-1">{% endif %}
+  {% if page == "home" %}<link rel="stylesheet" href="/static/css/world.css?v=20261207-2">{% endif %}
   <script type="application/ld+json">{{ structured_data|safe }}</script>
 </head>
-<body>
+<body{% if page == "home" %} class="world-home"{% endif %}>
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="site-shell">
     {% call chrome::header(page) %}
@@ -72,6 +73,6 @@
     </main>
     {% call chrome::footer() %}
   </div>
-  {% if page == "chat" %}<script type="module" src="/static/js/chat.js?v=20260926-1"></script>{% else if page == "hornet" %}<script type="module" src="/static/js/hornet.js?v=20261002-1"></script>{% endif %}
+  {% if page == "home" %}<script type="module" src="/static/js/world.js?v=20261207-2"></script>{% else if page == "chat" %}<script type="module" src="/static/js/chat.js?v=20260926-1"></script>{% else if page == "hornet" %}<script type="module" src="/static/js/hornet.js?v=20261002-1"></script>{% endif %}
 </body>
 </html>

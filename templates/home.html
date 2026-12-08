@@ -1,7 +1,8 @@
-<section class="introduction" aria-labelledby="page-title">
+<section class="introduction world-intro" aria-labelledby="page-title">
   <div class="intro-copy">
-    <h1 id="page-title">Sharif Haason</h1>
-    <p class="intro-lead">I’m a product engineer at Monark Markets, where I build financial software. My current project is <a href="https://github.com/sharifhsn/imre">Imre</a>, an experimental ahead-of-time compiler for typed Python, written in Rust. The larger things I explore get their own sites, listed below.</p>
+    <p class="intro-kicker" aria-hidden="true">&gt; player one</p>
+    <h1 id="page-title">Sharif Haason<span class="cursor" aria-hidden="true"></span></h1>
+    <p class="intro-lead">I’m a product engineer at Monark Markets, where I build financial software. My current project is <a href="https://github.com/sharifhsn/imre">Imre</a>, an experimental ahead-of-time compiler for typed Python, written in Rust. The larger things I explore get their own sites, and each one has a resident.</p>
     <nav class="quick-links" aria-label="Profile links">
       <a class="button-primary" href="https://github.com/sharifhsn/imre">Imre on GitHub</a>
       <a class="button-secondary" href="/experiments/">All {{ experiments.len() }} builds</a>
@@ -9,17 +10,52 @@
       <a class="button-ghost" href="https://www.linkedin.com/in/sharif-haason/" rel="me">LinkedIn</a>
     </nav>
   </div>
-  {% if photo_available %}<figure class="portrait-frame"><picture><source type="image/webp" srcset="/static/img/profile-440.webp 440w, /static/img/profile-800.webp 800w" sizes="(max-width: 520px) 6rem, (max-width: 760px) 6.5rem, 13rem"><img class="portrait" src="/static/img/profile.jpg" alt="Sharif Haason" width="800" height="800" decoding="async" fetchpriority="high"></picture></figure>{% endif %}
+  <aside class="player-card" aria-label="Profile card">
+    <p class="player-bar"><span>P1</span><span class="player-ready">ready</span></p>
+    <div class="photo-slot"><span>Photo coming soon</span></div>
+    <dl>
+      <dt>role</dt><dd>product engineer</dd>
+      <dt>at</dt><dd>Monark Markets</dd>
+      <dt>quest</dt><dd><a href="https://github.com/sharifhsn/imre">Imre</a></dd>
+    </dl>
+  </aside>
 </section>
 
-<section id="sites" class="home-sites" aria-labelledby="home-sites-title">
-  <header class="section-heading"><h2 id="home-sites-title">Sites</h2></header>
+<section id="sites" class="world" aria-labelledby="home-sites-title">
+  <header class="world-head">
+    <h2 id="home-sites-title">Sites</h2>
+    <p>Nine places so far, each with a resident. Hover or tab to look; select to visit.</p>
+  </header>
+  <div class="world-stage">
+    <div class="world-scaler">
+      <ul class="world-board">
+        {% for site in subsites %}
+        <li class="plot plot-{{ site.pet }}">
+          <a href="{{ site.url }}" data-site="{{ loop.index0 }}" aria-describedby="site-{{ loop.index0 }}-summary">
+            <span class="plot-wall plot-wall-front"></span><span class="plot-wall plot-wall-side"></span>
+            <span class="plot-top"><span class="plot-shadow"></span><span class="resident"><span class="resident-tag">{{ site.name }}</span><img src="/static/img/pets/{{ site.pet }}.svg" alt="" width="72" height="72" loading="lazy"></span></span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  <p class="world-sign" aria-live="polite">
+    <strong>{{ subsites[0].name }}</strong>
+    <span class="world-sign-doing">{{ subsites[0].doing }}</span>
+    <span class="world-sign-summary">{{ subsites[0].summary }}</span>
+    <span class="world-sign-host">{{ subsites[0].host }}</span>
+  </p>
   <ul class="subsite-list">
     {% for site in subsites %}
     <li class="subsite">
-      <h3><a href="{{ site.url }}">{{ site.name }}</a></h3>
-      <p>{{ site.summary }}</p>
-      <p class="subsite-host">{{ site.host }}</p>
+      <img class="subsite-pet" src="/static/img/pets/{{ site.pet }}.svg" alt="" width="44" height="44" loading="lazy">
+      <div>
+        <h3><a href="{{ site.url }}">{{ site.name }}</a></h3>
+        <p id="site-{{ loop.index0 }}-summary">{{ site.summary }}</p>
+        <p class="subsite-doing">{{ site.doing }}</p>
+        <p class="subsite-host">{{ site.host }}</p>
+      </div>
     </li>
     {% endfor %}
   </ul>
