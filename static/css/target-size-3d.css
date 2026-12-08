@@ -1,0 +1,46 @@
+/* 3D target/ theater on /experiments/rust-target-size/ (after the Compact Wild "Inside the link" study). */
+.ts-theater { --tt-ink: #e9eae1; --tt-muted: #b2baab; --tt-rule: #3a4134; --tt-accent: #9be564; margin: 0 0 2rem; color: var(--tt-ink); background: #171b16; border: 1px solid #42483b; border-radius: 10px; overflow: hidden; }
+.ts-theater-head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.25rem .9rem; border-bottom: 1px solid var(--tt-rule); }
+.ts-theater-kicker, .ts-theater button, .ts-lane-title, .ts-theater-legend, .ts-theater-summary { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .05em; }
+.ts-theater-kicker { display: flex; align-items: center; gap: .6rem; margin: 0 0 .35rem; color: var(--tt-muted); text-transform: uppercase; }
+.ts-theater-mark { width: 18px; height: 16px; border-radius: 2px; background: repeating-linear-gradient(150deg, transparent 0 3px, #c7f294 3px 5px); }
+.ts-theater-head h3 { margin: 0; color: var(--tt-ink); font-size: 1.6rem; font-weight: 560; letter-spacing: -.04em; line-height: 1.1; }
+.ts-theater button { padding: .45rem .75rem; color: var(--tt-ink); background: #242a20; border: 1px solid #49503f; border-radius: 5px; cursor: pointer; }
+.ts-theater button:hover, .ts-theater button:focus-visible { border-color: #c9e6ac; }
+.ts-theater button:focus-visible { outline: 2px solid var(--tt-accent); outline-offset: 2px; }
+.ts-theater button[aria-pressed="true"] { color: #152010; background: #cae9ad; border-color: #cae9ad; font-weight: 700; }
+.ts-theater-modes, .ts-theater-projects { display: flex; flex-wrap: wrap; gap: .4rem; }
+.ts-theater-stage { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ts-lane { position: relative; min-width: 0; background: radial-gradient(ellipse at 50% 55%, #2c2c24 0, #1b1e18 45%, #151813 82%); }
+.ts-lane-proto { border-left: 1px solid #41463a; background: radial-gradient(ellipse at 50% 55%, #293527 0, #1a221a 45%, #141913 82%); }
+.ts-lane-title { position: absolute; top: .8rem; left: 1rem; right: 1rem; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .5rem; margin: 0; color: #d1a88b; pointer-events: none; }
+.ts-lane-proto .ts-lane-title { color: #b8e795; }
+.ts-lane-title b { color: var(--tt-ink); font-weight: 600; }
+.ts-lane-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.ts-theater canvas { display: block; width: 100%; height: clamp(260px, 30vw, 380px); cursor: grab; touch-action: pan-y; }
+.ts-theater canvas:active { cursor: grabbing; }
+.ts-theater-legend { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.1rem; padding: .6rem 1.25rem; color: #bfc6b7; border-block: 1px solid var(--tt-rule); }
+.ts-key::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: .45rem; vertical-align: -1px; background: var(--key); }
+.ts-key-ordinary { --key: #8f9a84; }
+.ts-key-kept { --key: #b2d791; }
+.ts-key-gone { --key: #dda77e; }
+.ts-theater-hint { margin-left: auto; color: var(--tt-muted); }
+.ts-theater-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .8rem 1.25rem; }
+.ts-theater-projects { flex: 1; }
+.ts-theater-play { min-width: 6.5rem; }
+.ts-theater-summary { margin: 0; padding: .85rem 1.25rem 1rem; color: #d6d8ce; font-size: 13px; letter-spacing: .02em; border-top: 1px solid var(--tt-rule); }
+.ts-theater [hidden] { display: none !important; }
+
+@media (max-width: 690px) {
+  .ts-theater-head { display: block; padding: .9rem 1rem .75rem; }
+  .ts-theater-head h3 { font-size: 1.3rem; }
+  .ts-theater-modes { margin-top: .7rem; }
+  .ts-theater-stage { grid-template-columns: 1fr; }
+  .ts-lane-proto { border-left: 0; border-top: 1px solid #41463a; }
+  .ts-theater canvas { height: 230px; }
+  .ts-lane-title { top: .55rem; left: .8rem; }
+  .ts-theater-legend { padding: .55rem 1rem; }
+  .ts-theater-hint { display: none; }
+  .ts-theater-controls, .ts-theater-summary { padding-inline: 1rem; }
+}
+@media (max-width: 760px) { .target-size-writeup .ts-theater { margin-inline: -.25rem; } }

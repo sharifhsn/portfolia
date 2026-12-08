@@ -25,6 +25,43 @@
     </div>
   </div>
 
+  <link rel="stylesheet" href="/static/css/target-size-3d.css?v=20261207-1">
+  <figure class="ts-theater" id="ts-theater" aria-labelledby="ts-theater-title">
+    <div class="ts-theater-head">
+      <div>
+        <p class="ts-theater-kicker"><i class="ts-theater-mark" aria-hidden="true"></i> target/ in 3D · <span class="ts-theater-unit">1 cube = 1 GiB</span></p>
+        <h3 id="ts-theater-title">Watch target/ shrink</h3>
+      </div>
+      <div class="ts-theater-modes" role="group" aria-label="Prototype" hidden>
+        <button type="button" data-mode="retention" aria-pressed="true">Cargo retention</button>
+        <button type="button" data-mode="compact" aria-pressed="false">Compact artifacts</button>
+      </div>
+    </div>
+    <div class="ts-theater-stage" hidden>
+      <div class="ts-lane">
+        <p class="ts-lane-title"><span class="ts-lane-dot ts-lane-dot-ordinary" aria-hidden="true"></span>Ordinary target/ <b data-out="ordinary"></b></p>
+        <canvas aria-hidden="true"></canvas>
+      </div>
+      <div class="ts-lane ts-lane-proto">
+        <p class="ts-lane-title"><span class="ts-lane-dot ts-lane-dot-proto" aria-hidden="true"></span><span data-out="proto-name">Active retention</span> <b data-out="proto"></b></p>
+        <canvas aria-hidden="true"></canvas>
+      </div>
+    </div>
+    <div class="ts-theater-legend" hidden>
+      <span class="ts-key ts-key-ordinary">Ordinary build</span>
+      <span class="ts-key ts-key-kept">Kept</span>
+      <span class="ts-key ts-key-gone">Reclaimed</span>
+      <small class="ts-theater-hint">Drag a scene to orbit</small>
+    </div>
+    <div class="ts-theater-controls" hidden>
+      <div class="ts-theater-projects" role="group" aria-label="Project"></div>
+      <button type="button" class="ts-theater-play">▶ Play</button>
+      <button type="button" class="ts-theater-reset">Reset view</button>
+    </div>
+    <figcaption class="ts-theater-summary" aria-live="polite">Bevy (6 configs): ordinary target/ 100.48 GiB; with active retention 34.62 GiB, so 65.86 GiB (65.5%) reclaimed. Full numbers are in the tables below.</figcaption>
+  </figure>
+  <script type="module" src="/static/js/target-size-3d.js?v=20261207-1"></script>
+
   <section class="ts-track" aria-labelledby="ts-cargo-title">
     <h3 id="ts-cargo-title">1. Cargo: active artifact retention (<code>-Zactive-artifacts</code>)</h3>
     <p>Cargo tracks the complete artifact graphs needed by live sessions, published outputs, and registered executions. When a configuration switch succeeds, Cargo reclaims recorded units that no longer have a live owner. If a build fails, the previous successful session roots stay intact so a broken edit never evicts your working build.</p>

@@ -196,12 +196,11 @@ fn rust_target_size() -> Study {
             metric("Saved", saved),
         ];
         result.svg = svg(
-            "Rust target directory size comparison in GiB",
+            &format!("3D comparison of Rust target/ size: ordinary {before:.2} GiB, prototype {after:.2} GiB"),
             &format!(
-                r#"<text x="20" y="42" font-size="14" font-weight="600">{}</text>{}{}"#,
+                r#"<text x="20" y="24" font-size="14" font-weight="600">{}</text>{}"#,
                 escape(title),
-                bar("Ordinary GiB", before, before * 1.05, 86),
-                bar("Prototype GiB", after, before * 1.05, 166)
+                iso_towers(before, after)
             ),
         );
         result
@@ -234,4 +233,80 @@ fn rust_target_size() -> Study {
         ],
         audio: None,
     }
+}
+
+/// Two isometric target/ towers: the ordinary build, and the prototype with
+/// its reclaimed volume left as a dashed wireframe. Height is linear in GiB.
+fn iso_towers(before: f64, after: f64) -> String {
+    const W: f64 = 58.0;
+    const BASE: f64 = 168.0;
+    const MAX_H: f64 = 126.0;
+    let k = MAX_H / before;
+    let step = [1.0, 2.0, 5.0, 10.0, 20.0]
+        .into_iter()
+        .find(|s| before / s <= 11.0)
+        .unwrap_or(20.0);
+    let pt = |ox: f64, x: f64, y: f64, z: f64| {
+        format!("{:.1},{:.1}", ox + (x - z) * 0.866, BASE + (x + z) * 0.5 - y)
+    };
+    let quad = |ox: f64, a: [f64; 3], b: [f64; 3], c: [f64; 3], d: [f64; 3]| {
+        [a, b, c, d].map(|[x, y, z]| pt(ox, x, y, z)).join(" ")
+    };
+    let prism = |ox: f64, y0: f64, y1: f64| {
+        format!(
+            r#"<polygon points="{}" fill-opacity=".5"/><polygon points="{}" fill-opacity=".78"/><polygon points="{}" fill-opacity=".3"/>"#,
+            quad(ox, [0.0, y0, W], [W, y0, W], [W, y1, W], [0.0, y1, W]),
+            quad(ox, [W, y0, 0.0], [W, y0, W], [W, y1, W], [W, y1, 0.0]),
+            quad(ox, [0.0, y1, 0.0], [W, y1, 0.0], [W, y1, W], [0.0, y1, W]),
+        )
+    };
+    let layers = |ox: f64, top: f64| {
+        let mut out = String::new();
+        let mut g = step;
+        while g < top / k - 1e-6 {
+            let y = g * k;
+            out += &format!(
+                r##"<polyline points="{} {} {}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width=".8"/>"##,
+                pt(ox, 0.0, y, W),
+                pt(ox, W, y, W),
+                pt(ox, W, y, 0.0)
+            );
+            g += step;
+        }
+        out
+    };
+    let plinth = |ox: f64| {
+        format!(
+            r#"<polygon points="{}" fill-opacity=".12"/>"#,
+            quad(ox, [-8.0, 0.0, -8.0], [W + 8.0, 0.0, -8.0], [W + 8.0, 0.0, W + 8.0], [-8.0, 0.0, W + 8.0])
+        )
+    };
+    let (ord, pro) = (140.0, 330.0);
+    let (hb, ha) = (before * k, after * k);
+    let ghost = [
+        quad(pro, [0.0, ha, W], [W, ha, W], [W, hb, W], [0.0, hb, W]),
+        quad(pro, [W, ha, 0.0], [W, ha, W], [W, hb, W], [W, hb, 0.0]),
+        quad(pro, [0.0, hb, 0.0], [W, hb, 0.0], [W, hb, W], [0.0, hb, W]),
+    ]
+    .map(|points| {
+        format!(r#"<polygon points="{points}" fill-opacity=".05" stroke="currentColor" stroke-opacity=".55" stroke-dasharray="4 3"/>"#)
+    })
+    .join("");
+    format!(
+        r##"{}{}{}{}{}{}{}<text x="{:.0}" y="252" text-anchor="middle" font-size="13">Ordinary</text><text x="{:.0}" y="270" text-anchor="middle" font-size="13" font-weight="600">{before:.2} GiB</text><text x="{:.0}" y="252" text-anchor="middle" font-size="13">Prototype</text><text x="{:.0}" y="270" text-anchor="middle" font-size="13" font-weight="600">{after:.2} GiB</text><text x="{:.0}" y="{:.0}" font-size="12" opacity=".8">−{:.2} GiB</text>"##,
+        plinth(ord),
+        plinth(pro),
+        prism(ord, 0.0, hb),
+        layers(ord, hb),
+        prism(pro, 0.0, ha),
+        layers(pro, ha),
+        ghost,
+        ord,
+        ord,
+        pro,
+        pro,
+        pro + W * 0.866 + 8.0,
+        BASE + W * 0.25 - hb + (hb - ha) / 2.0,
+        before - after
+    )
 }
