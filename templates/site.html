@@ -50,8 +50,8 @@
   <meta name="twitter:image:alt" content="Portrait of Sharif Haason">
   <title>{{ title }}</title>
   {% include "styles.html" %}
-  {% if page == "experiments" || page == "experiment" %}<link rel="stylesheet" href="/static/css/experiments.css?v=20261207-1">{% endif %}
-  {% if page == "home" %}<link rel="stylesheet" href="/static/css/world.css?v=20261208-1">{% endif %}
+  {% if page == "experiments" || page == "experiment" %}<link rel="stylesheet" href="/static/css/experiments.css?v=20261208-1">{% endif %}
+  {% if page == "home" %}<link rel="stylesheet" href="/static/css/world.css?v=20261208-2">{% endif %}
   <script type="application/ld+json">{{ structured_data|safe }}</script>
 </head>
 <body{% if page == "home" %} class="world-home"{% endif %}>
@@ -73,6 +73,6 @@
     </main>
     {% call chrome::footer() %}
   </div>
-  {% if page == "home" %}<script type="module" src="/static/js/world.js?v=20261208-1"></script>{% else if page == "chat" %}<script type="module" src="/static/js/chat.js?v=20260926-1"></script>{% else if page == "hornet" %}<script type="module" src="/static/js/hornet.js?v=20261002-1"></script>{% endif %}
+  {% if page == "chat" %}<script type="module" src="/static/js/chat.js?v=20260926-1"></script>{% else if page == "hornet" %}<script type="module" src="/static/js/hornet.js?v=20261002-1"></script>{% endif %}
 </body>
 </html>

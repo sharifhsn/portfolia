@@ -2,8 +2,7 @@
 .ts-theater { --tt-ink: #e9eae1; --tt-muted: #b2baab; --tt-rule: #3a4134; --tt-accent: #9be564; margin: 0 0 2rem; color: var(--tt-ink); background: #171b16; border: 1px solid #42483b; border-radius: 10px; overflow: hidden; }
 .ts-theater-head { display: flex; align-items: end; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.25rem .9rem; border-bottom: 1px solid var(--tt-rule); }
 .ts-theater-kicker, .ts-theater button, .ts-lane-title, .ts-theater-legend, .ts-theater-summary { font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .05em; }
-.ts-theater-kicker { display: flex; align-items: center; gap: .6rem; margin: 0 0 .35rem; color: var(--tt-muted); text-transform: uppercase; }
-.ts-theater-mark { width: 18px; height: 16px; border-radius: 2px; background: repeating-linear-gradient(150deg, transparent 0 3px, #c7f294 3px 5px); }
+.ts-theater-kicker { margin: .3rem 0 0; color: var(--tt-muted); }
 .ts-theater-head h3 { margin: 0; color: var(--tt-ink); font-size: 1.6rem; font-weight: 560; letter-spacing: -.04em; line-height: 1.1; }
 .ts-theater button { padding: .45rem .75rem; color: var(--tt-ink); background: #242a20; border: 1px solid #49503f; border-radius: 5px; cursor: pointer; }
 .ts-theater button:hover, .ts-theater button:focus-visible { border-color: #c9e6ac; }

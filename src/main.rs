@@ -250,7 +250,7 @@ fn page_description(page: &str) -> &'static str {
         }
         "chat" => "A tiny experimental chatbot that runs in your browser on Sharif Haason's site.",
         _ => {
-            "Sharif Haason is a product engineer at Monark Markets writing about Rust, compiler systems, mathematical research, and practical tools."
+            "Sharif Haason is a software engineer writing about Rust, compiler systems, mathematical research, and practical tools."
         }
     }
 }
@@ -813,7 +813,7 @@ fn sitemap_xml(posts: &[BlogPost]) -> String {
 
 fn llms_txt(posts: &[BlogPost]) -> String {
     let mut text = String::from(
-        "# Sharif Haason\n\n> Product engineer at Monark Markets writing about Rust, compiler systems, mathematical research, quantitative finance, and practical tools. This is the canonical public site; each article carries its date, topics, and source attribution.\n\n## Start here\n\n",
+        "# Sharif Haason\n\n> Software engineer writing about Rust, compiler systems, mathematical research, quantitative finance, and practical tools. This is the canonical public site; each article carries its date, topics, and source attribution.\n\n## Start here\n\n",
     );
     text.push_str("For focused questions, use the structured writing index to select articles. For one article's rendered HTML and MathML, use https://sharifhsn.dev/ai/articles/{slug}.txt with its index slug. The article data URL also includes the original Typst source. The complete corpora are much larger.\n\n");
     for (label, path, description) in [

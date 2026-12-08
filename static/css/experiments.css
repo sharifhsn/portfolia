@@ -316,15 +316,15 @@
 .ldsc-engine-sources li + li { margin-top: .45rem; }
 
 /* Rust target size full writeup */
-.target-size-writeup { margin: 1rem 0 2.5rem; padding: 2rem; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); scroll-margin-top: 1rem; }
+.target-size-writeup { margin: 1rem 0 2.5rem; padding-top: 2rem; border-top: 1px solid var(--rule); scroll-margin-top: 1rem; }
 .ts-header { display: flex; align-items: start; justify-content: space-between; gap: 1.5rem; }
 .ts-header > div { max-width: 46rem; }
 .ts-header h2 { margin: 0 0 .75rem; font-family: var(--font-display); font-size: 1.75rem; font-weight: 500; }
 .ts-header p:not(.page-eyebrow) { color: var(--muted); }
 .ts-header .button-secondary { flex-shrink: 0; }
-.ts-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.75rem 0 2rem; }
-.ts-stat { padding: 1.15rem 1.25rem; background: var(--paper-subtle); border: 1px solid var(--rule); border-radius: var(--radius-md); }
-.ts-stat-label { display: block; color: var(--subtle); font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.ts-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; margin: 1.75rem 0 2rem; }
+.ts-stat { padding-left: 1rem; border-left: 2px solid var(--rule); }
+.ts-stat-label { display: block; color: var(--subtle); font-size: .85rem; font-weight: 600; }
 .ts-stat strong { display: block; margin: .3rem 0 .25rem; font-family: var(--font-display); font-size: 2.15rem; font-weight: 500; color: var(--link); line-height: 1.1; }
 .ts-stat > span:last-child { display: block; color: var(--muted); font-size: .84rem; line-height: 1.45; }
 .ts-track { margin-top: 2rem; padding-top: 2rem; border-top: 1px solid var(--rule); }
@@ -366,7 +366,7 @@
 }
 @media (max-width: 760px) {
   .ts-header { flex-direction: column; }
-  .target-size-writeup { padding: 1.25rem; }
+  .target-size-writeup { padding-top: 1.25rem; }
   .oss-widget-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 900px) {

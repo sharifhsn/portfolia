@@ -2,10 +2,6 @@
 <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/experiments/">← All experiments</a></nav>
 <section class="experiment-detail-intro" aria-labelledby="page-title">
   <div class="page-intro">
-    <div class="detail-badges">
-      <span class="category-chip category-chip-{{ experiment.category.key() }}">{{ experiment.category.label() }}</span>
-      <span class="status-pill{% if experiment.available() %} status-pill-live{% else if experiment.has_demo() %} status-pill-ready{% endif %}">{{ experiment.status_label() }}</span>
-    </div>
     <h1 id="page-title">{{ experiment.name }}</h1>
     <p>{{ experiment.summary }}</p>
     <p class="detail-stack">{{ experiment.stack }}</p>

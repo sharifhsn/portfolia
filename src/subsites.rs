@@ -14,7 +14,6 @@ pub(super) struct Subsite {
     pub(super) host: &'static str,
     pub(super) summary: &'static str,
     pub(super) pet: &'static str,
-    pub(super) doing: &'static str,
 }
 
 pub(super) const ALL: &[Subsite] = &[
@@ -24,7 +23,6 @@ pub(super) const ALL: &[Subsite] = &[
         host: "riir.sharifhsn.dev",
         summary: "Rust ports, partial rewrites and alternatives to established software, with the evidence for each one.",
         pet: "fox",
-        doing: "The cargo fox sorts projects into crates.",
     },
     Subsite {
         name: "SoftMap",
@@ -32,7 +30,6 @@ pub(super) const ALL: &[Subsite] = &[
         host: "softmap.sharifhsn.dev",
         summary: "A zoomable map of computer science that places about 40,000 software projects in the fields they serve.",
         pet: "builder",
-        doing: "A builder stacks the map one block at a time.",
     },
     Subsite {
         name: "Wedeo",
@@ -40,7 +37,6 @@ pub(super) const ALL: &[Subsite] = &[
         host: "wedeo.sharifhsn.dev",
         summary: "Inspect, decode and remux video and audio files in your browser. Files stay on your device.",
         pet: "owl",
-        doing: "An owl watches the waveform.",
     },
     Subsite {
         name: "Making Cargo faster",
@@ -48,6 +44,5 @@ pub(super) const ALL: &[Subsite] = &[
         host: "cargo.sharifhsn.dev",
         summary: "How Cargo schedules Rust builds, what Buck2 and Bazel cache, and which changes are worth measuring.",
         pet: "hare",
-        doing: "A hare hauls the crates.",
     },
 ];
