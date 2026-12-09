@@ -57,7 +57,8 @@ p { margin: 0 0 1rem; }
 .site-shell { width: min(100% - 3rem, 70rem); margin-inline: auto; }
 
 /* Header */
-.site-header { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 4.75rem; padding-block: .6rem; border-bottom: 1px solid var(--rule); }
+.site-header { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 4.75rem; padding-block: .6rem; border-bottom: 1px solid var(--rule); position: sticky; top: 0; z-index: 20; background: var(--canvas); box-shadow: 0 0 0 100vmax var(--canvas); clip-path: inset(0 -100vmax); }
+html { scroll-padding-top: 5.5rem; }
 .site-name { color: var(--ink); font-family: var(--font-display); font-size: 1.18rem; font-weight: 600; text-decoration: none; letter-spacing: -.02em; }
 .site-name:hover { color: var(--link); }
 .site-header nav { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
@@ -346,9 +347,10 @@ p { margin: 0 0 1rem; }
   .site-resources nav { justify-content: flex-start; }
 }
 @media (max-width: 520px) {
-  .site-header { flex-direction: column; align-items: flex-start; gap: .3rem; padding-block: .75rem; }
-  .site-header nav { gap: .15rem; margin-left: -.5rem; }
-  .site-header nav a { padding: .3rem .52rem; font-size: .86rem; }
+  .site-header { min-height: 3.5rem; gap: .5rem; padding-block: .4rem; }
+  .site-header nav { flex-wrap: nowrap; gap: 0; margin-right: -.45rem; }
+  .site-header nav a { padding: .3rem .45rem; font-size: .86rem; }
+  html { scroll-padding-top: 4.25rem; }
   .introduction { grid-template-columns: 1fr; }
   .portrait-frame { width: 6.5rem; order: -1; }
   .post-row { grid-template-columns: 1fr; gap: .35rem; }
