@@ -6,8 +6,9 @@
 //
 // The wordmark reads "Wedeo.sharifhsn.dev": the name links to the site's
 // home, "sharifhsn.dev" links to the main site, and the dot opens the pet.
-// The pet offers feedback: the reader picks any element on the page, writes
-// a note, and the note is filed as a GitHub issue by the feedback Worker.
+// The pet offers feedback: the reader clicks any element on the page or drags
+// a rectangle over any part of it, writes a note, and the feedback Worker
+// files the note as a GitHub issue.
 (() => {
   const me = document.currentScript;
   if (!me || window.__sitePet) return;
@@ -26,7 +27,7 @@
 
   const css = document.createElement("link");
   css.rel = "stylesheet";
-  css.href = new URL("site-pet.css?v=20261208-1", base).href;
+  css.href = new URL("site-pet.css?v=20261209-1", base).href;
   document.head.append(css);
 
   const h = (tag, props = {}, ...kids) => {
@@ -96,55 +97,129 @@
     }
   }
 
-  // Element picker ---------------------------------------------------------
+  // Picker: click an element, or drag a rectangle over any part of the page --
   const outline = h("div", { class: "sp-outline", hidden: true });
+  const box = h("div", { class: "sp-region", hidden: true });
   const banner = h("div", { class: "sp-banner", hidden: true },
-    h("span", {}, "Click the part of the page you want to comment on."),
+    h("span", {}, "Click a part of the page, or drag to mark an area."),
     btn("Whole page", () => compose(null)), btn("Cancel", () => { stopPicking(); greet(); }));
-  document.body.append(outline, banner);
+  document.body.append(outline, box, banner);
   let picking = false;
   let hovered = null;
+  let down = null;      // pointer-down point while picking
+  let dragged = false;  // the current press became a drag
+  let region = null;    // marked area in page coordinates
 
   const ours = (el) => el && (panel.contains(el) || banner.contains(el) || composer.contains(el) || anchor.contains(el));
 
+  function rectFrom(a, b) {
+    const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+    return { x, y, w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) };
+  }
+  function placeBox() {
+    if (!region) return;
+    Object.assign(box.style, { top: `${region.y - scrollY}px`, left: `${region.x - scrollX}px`, width: `${region.w}px`, height: `${region.h}px` });
+  }
+
+  function onDown(e) {
+    if (e.button !== 0 || ours(e.target)) return;
+    e.preventDefault();
+    down = { x: e.clientX, y: e.clientY };
+    dragged = false;
+  }
   function onMove(e) {
+    if (down) {
+      if (!dragged && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) return;
+      dragged = true;
+      outline.hidden = true;
+      const r = rectFrom(down, { x: e.clientX, y: e.clientY });
+      region = { x: r.x + scrollX, y: r.y + scrollY, w: r.w, h: r.h };
+      box.hidden = false;
+      placeBox();
+      return;
+    }
     const el = document.elementFromPoint(e.clientX, e.clientY);
-    if (!el || ours(el) || el === outline) return;
+    if (!el || ours(el) || el === outline || el === box) return;
     hovered = el;
     const r = el.getBoundingClientRect();
     outline.hidden = false;
     Object.assign(outline.style, { top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px` });
   }
+  function onUp(e) {
+    if (!down) return;
+    const wasDrag = dragged;
+    down = null;
+    if (wasDrag) composeRegion();
+  }
+  // Links and buttons under the picker must not react, including the click
+  // the browser sends right after a drag ends.
   function onClick(e) {
     if (ours(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
-    compose(hovered || e.target);
+    if (picking && !dragged) compose(hovered || e.target);
+    dragged = false;
   }
   function onKey(e) { if (e.key === "Escape") { stopPicking(); closeComposer(); greet(); } }
 
   function startPicking() {
     picking = true;
+    region = null;
+    box.hidden = true;
     panel.hidden = true;
     banner.hidden = false;
     document.documentElement.classList.add("sp-picking");
-    document.addEventListener("mousemove", onMove, true);
+    document.addEventListener("pointerdown", onDown, true);
+    document.addEventListener("pointermove", onMove, true);
+    document.addEventListener("pointerup", onUp, true);
     document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKey, true);
   }
   function stopPicking() {
     if (!picking) return;
     picking = false;
+    down = null;
     banner.hidden = true;
     outline.hidden = true;
     document.documentElement.classList.remove("sp-picking");
-    document.removeEventListener("mousemove", onMove, true);
-    document.removeEventListener("click", onClick, true);
+    document.removeEventListener("pointerdown", onDown, true);
+    document.removeEventListener("pointermove", onMove, true);
+    document.removeEventListener("pointerup", onUp, true);
+    // The click that follows this pointerup still has to be swallowed.
+    setTimeout(() => document.removeEventListener("click", onClick, true), 0);
+  }
+
+  // What lies under the marked area: the elements, and the visible text.
+  function underRegion() {
+    const r = { left: region.x - scrollX, top: region.y - scrollY };
+    r.right = r.left + region.w;
+    r.bottom = r.top + region.h;
+    const seen = new Set();
+    const elements = [];
+    for (let i = 1; i <= 3; i++) {
+      for (let j = 1; j <= 3; j++) {
+        const el = document.elementFromPoint(r.left + (region.w * i) / 4, r.top + (region.h * j) / 4);
+        if (!el || ours(el) || el === box || el === outline || seen.has(el)) continue;
+        seen.add(el);
+        elements.push(describe(el).selector || el.localName);
+      }
+    }
+    let text = "";
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let n = walk.nextNode(); n && text.length < 400; n = walk.nextNode()) {
+      if (!n.data.trim() || ours(n.parentElement)) continue;
+      range.selectNodeContents(n);
+      const b = range.getBoundingClientRect();
+      if (b.right < r.left || b.left > r.right || b.bottom < r.top || b.top > r.bottom || !b.width) continue;
+      text += " " + n.data;
+    }
+    return { elements: [...new Set(elements)], text: text.replace(/\s+/g, " ").trim().slice(0, 400) };
   }
 
   // Composer ---------------------------------------------------------------
   const quote = h("blockquote", { class: "sp-quote" });
-  const note = h("textarea", { class: "sp-note", rows: 4, maxlength: 2000, placeholder: "What should change?", "aria-label": "Your feedback" });
+  const note = h("textarea", { class: "sp-note", rows: 4, maxlength: 2000, placeholder: "What should change?", "aria-label": "Your feedback", oninput: () => draft(note.value) });
   const trap = h("input", { class: "sp-trap", tabindex: "-1", autocomplete: "off", "aria-hidden": "true" });
   const status = h("p", { class: "sp-status", "aria-live": "polite" });
   const send = btn("Send", submit, true);
@@ -152,6 +227,19 @@
     quote, note, trap, status, h("div", { class: "sp-actions" }, btn("Cancel", () => { closeComposer(); greet(); toggle(true); }), send));
   document.body.append(composer);
   let target = null;
+
+  // The note is kept in this browser until it is sent, so a failed send or a
+  // reload doesn't lose it.
+  const draftKey = `sp-draft:${location.pathname}`;
+  function draft(value) {
+    try {
+      if (value === undefined) return localStorage.getItem(draftKey) || "";
+      if (value) localStorage.setItem(draftKey, value);
+      else localStorage.removeItem(draftKey);
+    } catch {}
+    return "";
+  }
+  addEventListener("scroll", placeBox, { passive: true });
 
   function describe(el) {
     if (!el) return { selector: "(whole page)", text: "" };
@@ -171,19 +259,30 @@
 
   function compose(el) {
     stopPicking();
+    region = null;
+    box.hidden = true;
     target = describe(el);
     quote.textContent = target.text || (el ? `<${el.localName}>` : "The whole page");
+    openComposer(el ? el.getBoundingClientRect() : null);
+  }
+  function composeRegion() {
+    stopPicking();
+    const under = underRegion();
+    target = { selector: "(area)", text: under.text, elements: under.elements };
+    quote.textContent = under.text || `The marked area, ${Math.round(region.w)} × ${Math.round(region.h)}`;
+    openComposer(box.getBoundingClientRect());
+  }
+  function openComposer(r) {
     status.textContent = "";
-    note.value = "";
+    note.value = draft();
     send.disabled = false;
     composer.hidden = false;
-    const r = el ? el.getBoundingClientRect() : null;
     const top = r ? Math.min(r.bottom + 8, innerHeight - composer.offsetHeight - 12) : innerHeight / 2 - composer.offsetHeight / 2;
     const left = r ? Math.min(Math.max(12, r.left), innerWidth - composer.offsetWidth - 12) : innerWidth / 2 - composer.offsetWidth / 2;
     Object.assign(composer.style, { top: `${Math.max(12, top)}px`, left: `${Math.max(12, left)}px` });
     note.focus();
   }
-  function closeComposer() { composer.hidden = true; }
+  function closeComposer() { composer.hidden = true; box.hidden = true; region = null; }
 
   async function submit() {
     const comment = note.value.trim();
@@ -197,15 +296,26 @@
         body: JSON.stringify({
           site: cfg.site, url: location.href, selector: target.selector, quote: target.text, comment,
           viewport: `${innerWidth}×${innerHeight}`, website: trap.value,
+          ...(region && {
+            region: { x: Math.round(region.x), y: Math.round(region.y), w: Math.round(region.w), h: Math.round(region.h) },
+            scroll: { x: Math.round(scrollX), y: Math.round(scrollY) },
+            dpr: devicePixelRatio, elements: target.elements,
+          }),
         }),
       });
+      if (res.status === 429) {
+        send.disabled = false;
+        status.textContent = "That's a lot of notes in one minute. Wait a moment, then send it again.";
+        return;
+      }
       if (!res.ok) throw new Error(String(res.status));
+      draft("");
       closeComposer();
       setPanel("Thanks. Sharif will see it.", btn("Send more", startPicking, true));
       panel.hidden = false;
     } catch {
       send.disabled = false;
-      status.textContent = "That didn't send. Try again in a minute.";
+      status.textContent = "That didn't send. Your note is kept in this browser, so you can send it again later.";
     }
   }
 })();

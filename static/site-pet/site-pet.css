@@ -10,7 +10,7 @@
 .sp-mark-fixed { position: fixed; top: 12px; left: 16px; z-index: 2147483000; padding: 6px 10px; border-radius: 8px; background: rgba(10, 12, 15, .85); color: #e2e6ea; font-family: system-ui, sans-serif; }
 
 .sp-panel, .sp-banner, .sp-composer { font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: #e2e6ea; text-align: left; letter-spacing: 0; }
-.sp-panel[hidden], .sp-banner[hidden], .sp-composer[hidden], .sp-outline[hidden] { display: none; }
+.sp-panel[hidden], .sp-banner[hidden], .sp-composer[hidden], .sp-outline[hidden], .sp-region[hidden] { display: none; }
 .sp-panel { position: fixed; z-index: 2147483001; display: flex; gap: 12px; align-items: flex-start; width: min(330px, calc(100vw - 16px)); box-sizing: border-box; padding: 14px 36px 14px 12px; background: #0f1216; border: 1px solid #2a3038; border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
 .sp-pet { width: 60px; height: 60px; flex: none; image-rendering: pixelated; }
 .sp-bubble { min-width: 0; }
@@ -24,7 +24,9 @@
 .sp-btn:disabled { opacity: .55; cursor: default; }
 .sp-close { position: absolute; top: 6px; right: 8px; font: 20px/1 system-ui, sans-serif; color: #9aa3ad; background: none; border: 0; cursor: pointer; padding: 4px; }
 
-.sp-picking, .sp-picking * { cursor: crosshair !important; }
+.sp-picking, .sp-picking * { cursor: crosshair !important; user-select: none !important; -webkit-user-select: none !important; }
+.sp-picking { touch-action: none; }
+.sp-region { position: fixed; z-index: 2147483002; pointer-events: none; border: 2px solid #9be564; background: rgba(155, 229, 100, .1); border-radius: 2px; box-sizing: border-box; }
 .sp-outline { position: fixed; z-index: 2147483002; pointer-events: none; outline: 2px solid #9be564; outline-offset: 1px; background: rgba(155, 229, 100, .08); border-radius: 3px; }
 .sp-banner { position: fixed; z-index: 2147483003; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: center; width: max-content; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 10px 14px; background: #0f1216; border: 1px solid #2a3038; border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
 .sp-banner, .sp-banner * { cursor: default !important; }
