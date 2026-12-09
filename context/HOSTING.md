@@ -8,7 +8,7 @@ This is the durable record of the **Hosting** task (`01a0a6b2-7d8b-7210-850d-e0a
 - The Hosting session published a direct-upload build to the Cloudflare Pages project `portfolia`; the Pages preview hostname was `portfolia-8xn.pages.dev`.
 - That upload was confirmed in the Cloudflare dashboard as 180 files in one deployment. The session's build snapshot was approximately 3.3 MB and contained 110 article routes; the repository has since grown, so those counts are historical.
 - The custom domain `https://sharifhsn.dev` was verified in the session as active on Cloudflare Pages with SSL enabled. The homepage, the reading-first blog, and the Minneapolis housing article were visible through the domain at that time.
-- The repository now treats GitHub Actions as the repeatable deployment path: `.github/workflows/deploy-cloudflare-pages.yml` builds `dist/` on pushes to `main` and runs `wrangler pages deploy dist --project-name=portfolia --branch=main`.
+- Since 2026-12-09 the site is a Cloudflare Worker (`sharifhsn-dev`, zone routes for `sharifhsn.dev` and `www.sharifhsn.dev`) deployed with `cf`. `.github/workflows/build-site.yml` builds `dist/` on pushes to `main` and keeps it as the `dist` artifact; `deploy-site sharifhsn.dev` on Aster deploys that artifact. The Pages project `portfolia` no longer serves the domain.
 
 ## DNS and domain findings
 
