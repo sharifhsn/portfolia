@@ -1,5 +1,6 @@
 // POST /issues {site, url, selector, quote, comment, viewport, website}
-// -> a GitHub issue in env.REPO labelled "feedback" and the site's name.
+// -> a GitHub issue labelled "feedback". Sites listed in env.REPOS get their own
+// repo; everything else goes to env.REPO with the site's name as a second label.
 // `website` is a honeypot field that people never see; bots fill it.
 
 const SITES = new Set(["main", "riir", "bomain", "wedeo", "imre", "cargo"]);
@@ -69,7 +70,10 @@ export default {
       "_Filed by the site pet on sharifhsn.dev._",
     ].filter((l) => l !== null).join("\n");
 
-    const gh = await fetch(`https://api.github.com/repos/${env.REPO}/issues`, {
+    const ownRepo = env.REPOS?.[site];
+    const repo = ownRepo || env.REPO;
+    const labels = ownRepo ? ["feedback"] : ["feedback", site];
+    const gh = await fetch(`https://api.github.com/repos/${repo}/issues`, {
       method: "POST",
       headers: {
         authorization: `Bearer ${env.GITHUB_TOKEN}`,
@@ -77,7 +81,7 @@ export default {
         "x-github-api-version": "2022-11-28",
         "user-agent": "site-feedback-worker",
       },
-      body: JSON.stringify({ title, body, labels: ["feedback", site] }),
+      body: JSON.stringify({ title, body, labels }),
     });
     if (!gh.ok) {
       console.log("github", gh.status, await gh.text());
