@@ -146,6 +146,8 @@
     const el = document.elementFromPoint(e.clientX, e.clientY);
     if (!el || ours(el) || el === outline || el === box) return;
     hovered = el;
+    // Views that describe their own contents draw their own hover outline.
+    if (el.localName === "canvas" && pickHook()) { outline.hidden = true; return; }
     const r = el.getBoundingClientRect();
     outline.hidden = false;
     Object.assign(outline.style, { top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px` });
@@ -162,7 +164,7 @@
     if (ours(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
-    if (picking && !dragged) compose(hovered || e.target);
+    if (picking && !dragged) compose(hovered || e.target, pickAt(e.clientX, e.clientY));
     dragged = false;
   }
   function onKey(e) { if (e.key === "Escape") { stopPicking(); closeComposer(); greet(); } }
@@ -321,11 +323,29 @@
     return { selector: parts.join(" > "), text };
   }
 
-  function compose(el) {
+  // A page can say what lies under a point inside something the DOM can't
+  // describe, such as a 3D view on a canvas:
+  //   window.sitePetPick(clientX, clientY) -> null | { text: "one line", ... }
+  // (Bomain's window.bomainPick has the same shape.) The text replaces the
+  // element text; the whole object, under 2 KB, is sent as "pick".
+  const pickHook = () => [window.sitePetPick, window.bomainPick].find((f) => typeof f === "function");
+  function pickAt(x, y) {
+    const fn = pickHook();
+    if (!fn) return null;
+    try {
+      const r = fn(x, y);
+      if (!r || typeof r !== "object" || typeof r.text !== "string" || !r.text.trim()) return null;
+      const json = JSON.stringify(r);
+      return { text: r.text.replace(/\s+/g, " ").trim().slice(0, 400), data: json.length <= 2048 ? JSON.parse(json) : null };
+    } catch { return null; }
+  }
+
+  function compose(el, pick) {
     stopPicking();
     region = null;
     box.hidden = true;
     target = describe(el);
+    if (pick) { target.text = pick.text; target.pick = pick.data; }
     quote.textContent = target.text || (el ? `<${el.localName}>` : "The whole page");
     openComposer(el ? el.getBoundingClientRect() : null);
   }
@@ -530,6 +550,7 @@
         body: JSON.stringify({
           site: cfg.site, url: location.href, selector: target.selector, quote: target.text, comment,
           viewport: `${innerWidth}×${innerHeight}`, website: trap.value,
+          ...(target.pick && { pick: target.pick }),
           v: 1, request: comment,
           ...(question && answer.value.trim() && { answer: { id: question.id, text: answer.value.trim() } }),
           context: ctxItems.filter((c) => c.on).map((c) => c.item),
