@@ -3,7 +3,7 @@
 // (the tailnet Workspace) file through feedback-router's local inbox on Aster
 // and never reach this Worker.
 
-export const SITES = new Set(["main", "riir", "bomain", "softmap", "abc", "wedeo", "imre", "cargo", "triage", "library"]);
+export const SITES = new Set(["main", "riir", "bomain", "softmap", "abc", "wedeo", "imre", "cargo", "triage", "library", "areweguiyet"]);
 
 // Every type the pet can gather, with the label the visitor sees.
 const TYPES = {
