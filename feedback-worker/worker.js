@@ -1,9 +1,12 @@
 // POST /issues {site, url, selector, quote, comment, viewport, website}
-// -> a GitHub issue labelled "feedback". Sites listed in env.REPOS get their own
+// -> a GitHub issue labelled "feedback". With v: 1 the body is the request/context
+// format (report.js): the visitor's own words, then typed context from the page.
+// POST /reports/draft {v: 1, site, url, offer} -> what this site wants (sites.js). Sites listed in env.REPOS get their own
 // repo; everything else goes to env.REPO with the site's name as a second label.
 // `website` is a honeypot field that people never see; bots fill it.
 
-const SITES = new Set(["main", "riir", "bomain", "softmap", "abc", "wedeo", "imre", "cargo", "triage", "library"]);
+import { SITES, negotiate } from "./sites.js";
+import { clip, redact, renderV1 } from "./report.js";
 
 function allowedOrigin(origin) {
   try {
@@ -14,8 +17,6 @@ function allowedOrigin(origin) {
   }
 }
 
-// Strip carriage returns and defuse @mentions so readers can't ping people.
-const clip = (v, n) => String(v ?? "").replace(/\r/g, "").replace(/@(?=\w)/g, "@\u200b").slice(0, n);
 const quoteBlock = (s) => s.split("\n").map((l) => `> ${l}`).join("\n");
 
 export default {
@@ -28,8 +29,20 @@ export default {
 
     const { pathname } = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (pathname !== "/issues" || request.method !== "POST") return reply(404, { error: "not found" });
+    if (request.method !== "POST" || (pathname !== "/issues" && pathname !== "/reports/draft")) return reply(404, { error: "not found" });
     if (!cors["access-control-allow-origin"]) return reply(403, { error: "origin" });
+
+    // A draft: no content, only counts of what the page could send. Nothing is stored.
+    if (pathname === "/reports/draft") {
+      let draft;
+      try {
+        draft = await request.json();
+      } catch {
+        return reply(400, { error: "json" });
+      }
+      if (!SITES.has(draft?.site)) return reply(400, { error: "unknown site" });
+      return reply(200, negotiate(draft.site, draft.offer));
+    }
 
     const ip = request.headers.get("cf-connecting-ip") || "unknown";
     if (env.LIMIT) {
@@ -45,7 +58,8 @@ export default {
     }
     if (data.website) return reply(200, { ok: true }); // honeypot
     const site = SITES.has(data.site) ? data.site : null;
-    const comment = clip(data.comment, 2000).trim();
+    const v1 = data.v === 1;
+    const comment = clip(v1 ? (data.request ?? data.comment) : data.comment, 2000).trim();
     if (!site || !comment) return reply(400, { error: "missing site or comment" });
 
     let page = clip(data.url, 500);
@@ -57,7 +71,8 @@ export default {
     }
     const selector = clip(data.selector, 400);
     const quote = clip(data.quote, 400).trim();
-    const title = `[${site}] ${comment.split("\n")[0].slice(0, 70)}${comment.length > 70 ? "…" : ""}`;
+    const head = v1 ? redact(comment) : comment;
+    const title = `[${site}] ${head.split("\n")[0].slice(0, 70)}${head.length > 70 ? "…" : ""}`;
     // A dragged area: page coordinates in CSS pixels, plus the elements under it.
     const num = (v) => Math.round(Number(v) || 0);
     const r = data.region && typeof data.region === "object" ? data.region : null;
@@ -69,7 +84,13 @@ export default {
     const under = Array.isArray(data.elements)
       ? data.elements.slice(0, 8).map((e) => `- \`${clip(e, 300).replace(/`/g, "'")}\``).join("\n")
       : "";
-    const body = [
+    const browserLines = [`**Viewport:** ${clip(data.viewport, 20)}`, `**Browser:** ${clip(request.headers.get("user-agent"), 200)}`];
+    const areaLines = [
+      r ? area : selector ? `**Element:** \`${selector.replace(/`/g, "'")}\`` : null,
+      r && under ? `**Elements in the area:**\n${under}\n` : null,
+      quote ? `**${r ? "Text in the area" : "Element text"}:**\n${quoteBlock(quote)}\n` : null,
+    ].filter((l) => l !== null).map(redact);
+    const body = v1 ? renderV1({ site, data, page: redact(page), areaLines, browserLines }).body : [
       quoteBlock(comment),
       "",
       `**Page:** ${page}`,
