@@ -124,6 +124,11 @@ const KINDS = {
         c.gpu && `WebGPU: ${c.gpu}`,
       ].filter(Boolean).join("\n"),
   },
+  pick: {
+    count: () => null,
+    body: (c) => c.json,
+    lang: "json",
+  },
   state: {
     clean: (item) => {
       if (!item.data || typeof item.data !== "object") return null;
@@ -177,6 +182,9 @@ export function renderV1({ site, data, page, areaLines, browserLines }) {
   const q = data.answer && questionFor(site, data.answer.id);
   const answer = q ? clip(data.answer.text, 1000).trim() : "";
   let context = cleanContext(site, data.context);
+  // What a page's pick hook (window.sitePetPick, window.bomainPick) said was under the click.
+  const pick = data.pick && typeof data.pick === "object" ? text(JSON.stringify(data.pick, null, 2), 2000) : "";
+  if (pick.length > 2) context.push({ type: "pick", label: "What was picked", json: pick });
 
   const head = [
     request,

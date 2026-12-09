@@ -128,3 +128,12 @@ test("Chrome's 'Uncaught Error:' messages aren't prefixed twice", async () => {
   assert.match(filed[0].body, /\+0\.0 s  Uncaught Error: boom\n/);
   assert.match(filed[0].body, /\+0\.0 s  Unhandled rejection: nope/);
 });
+
+test("a page's pick renders as a collapsed, redacted 'What was picked'", async () => {
+  filed.length = 0;
+  await post("/issues", { v: 1, site: "bomain", url: "https://bomain.sharifhsn.dev/vm/", request: "wrong label", comment: "wrong label", quote: "TLB",
+    pick: { site: "bomain", part: { id: "tlb", label: "TLB", kind: "cache" }, path: ["CPU", "TLB"], text: "TLB, see https://x.example/a?k=secret" } });
+  const body = filed[0].body;
+  assert.match(body, /<details><summary>What was picked<\/summary>\n\n```json\n\{\n  "site": "bomain"/);
+  assert.ok(body.includes('"label": "TLB"') && !body.includes("k=secret"));
+});
