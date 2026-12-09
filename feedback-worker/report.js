@@ -46,7 +46,7 @@ const KINDS = {
       const levels = new Set(lim.levels);
       const entries = list(item.entries, lim.max)
         .filter((e) => levels.has(e?.level))
-        .map((e) => ({ level: e.level, t: num(e.t), text: text(e.text, 500) }));
+        .map((e) => ({ level: e.level, t: num(e.t), text: text(e.text, 2000) }));
       return entries.length ? { entries } : null;
     },
     count: (c) => c.entries.length,
@@ -57,9 +57,9 @@ const KINDS = {
       const entries = list(item.entries, lim.max).map((e) => ({
         kind: e?.kind === "rejection" ? "rejection" : "error",
         t: num(e?.t),
-        message: text(e?.message, 500),
+        message: text(e?.message, 2000),
         at: e?.source ? `${text(e.source, 300)}:${num(e.line)}:${num(e.col)}` : "",
-        stack: text(e?.stack, 1500),
+        stack: text(e?.stack, 2000),
       }));
       return entries.length ? { entries } : null;
     },
