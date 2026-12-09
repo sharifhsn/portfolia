@@ -1,4 +1,5 @@
 mod experiments;
+mod assets;
 mod static_export;
 mod subsites;
 #[cfg(test)]
@@ -2707,7 +2708,7 @@ mod tests {
             experiments::all().len()
         );
         let Html(tylax) = render_experiment("tylax").unwrap();
-        assert!(tylax.contains("Recorded result"));
+        assert!(tylax.contains("<th scope=\"col\">Result</th>"));
         assert!(tylax.contains("id=\"demo\""));
         assert!(tylax.contains("Typst &#38; Office | Experiments | Sharif Haason"));
         assert!(tylax.contains("id=\"typst-workbench\""));

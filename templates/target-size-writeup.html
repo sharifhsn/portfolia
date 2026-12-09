@@ -25,7 +25,7 @@
     </div>
   </div>
 
-  <link rel="stylesheet" href="/static/css/target-size-3d.css?v=20261208-1">
+  <link rel="stylesheet" href="{{ crate::assets::url("css/target-size-3d.css") }}">
   <figure class="ts-theater" id="ts-theater" aria-labelledby="ts-theater-title">
     <div class="ts-theater-head">
       <div>
@@ -60,7 +60,7 @@
     </div>
     <figcaption class="ts-theater-summary" aria-live="polite">Bevy (6 configs): ordinary target/ 100.48 GiB; with active retention 34.62 GiB, so 65.86 GiB (65.5%) reclaimed. Full numbers are in the tables below.</figcaption>
   </figure>
-  <script type="module" src="/static/js/target-size-3d.js?v=20261207-1"></script>
+  <script type="module" src="{{ crate::assets::url("js/target-size-3d.js") }}"></script>
 
   <section class="ts-track" aria-labelledby="ts-cargo-title">
     <h3 id="ts-cargo-title">1. Cargo: active artifact retention (<code>-Zactive-artifacts</code>)</h3>
