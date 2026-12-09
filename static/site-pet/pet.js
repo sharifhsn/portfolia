@@ -224,9 +224,58 @@
   const note = h("textarea", { class: "sp-note", rows: 4, maxlength: 2000, placeholder: "What should change?", "aria-label": "Your feedback", oninput: () => draft(note.value) });
   const trap = h("input", { class: "sp-trap", tabindex: "-1", autocomplete: "off", "aria-hidden": "true" });
   const status = h("p", { class: "sp-status", "aria-live": "polite" });
-  const send = btn("Send", submit, true);
+  // Cmd+Enter on Apple devices, Ctrl+Enter elsewhere, sends at once.
+  const apple = /mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
+  const send = h("button", { type: "button", class: "sp-btn sp-primary", onclick: submit },
+    "Send", h("kbd", { class: "sp-kbd", "aria-hidden": "true" }, apple ? "⌘↵" : "Ctrl↵"));
+  send.setAttribute("aria-keyshortcuts", apple ? "Meta+Enter" : "Control+Enter");
+  note.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (apple ? e.metaKey : e.ctrlKey) && !e.isComposing) { e.preventDefault(); if (!send.disabled) submit(); }
+  });
+
+  // Dictation through the browser's own speech recognition (Chrome, Edge,
+  // Safari). The button is left out where the browser has none.
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const mic = Recognition ? h("button", { type: "button", class: "sp-btn sp-mic", "aria-label": "Dictate", "aria-pressed": "false", onclick: () => (rec ? stopDictation() : startDictation()) },
+) : null;
+  if (mic) mic.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>';
+  let rec = null;      // the running recognizer
+  let spoken = "";     // note text before the current recognizer started
+  function startDictation() {
+    const r = new Recognition();
+    r.continuous = true;
+    r.interimResults = true;
+    r.lang = document.documentElement.lang || navigator.language || "en-US";
+    spoken = note.value.replace(/\s+$/, "");
+    r.onresult = (e) => {
+      let text = "";
+      for (const res of e.results) text += res[0].transcript;
+      text = text.trim();
+      note.value = spoken && text ? `${spoken} ${text}` : spoken || text;
+      draft(note.value);
+    };
+    r.onerror = (e) => {
+      if (e.error === "no-speech" || e.error === "aborted") return;
+      status.textContent = e.error === "not-allowed" || e.error === "service-not-allowed" ? "Microphone blocked." : "Dictation stopped.";
+      stopDictation();
+    };
+    // Browsers end a session after a pause; keep going until the second tap.
+    r.onend = () => { if (rec === r) { spoken = note.value.replace(/\s+$/, ""); try { r.start(); } catch { stopDictation(); } } };
+    try { r.start(); } catch { status.textContent = "Dictation stopped."; return; }
+    rec = r;
+    status.textContent = "";
+    mic.setAttribute("aria-pressed", "true");
+    mic.setAttribute("aria-label", "Stop dictation");
+  }
+  function stopDictation() {
+    const r = rec;
+    rec = null;
+    if (r) try { r.stop(); } catch {}
+    if (mic) { mic.setAttribute("aria-pressed", "false"); mic.setAttribute("aria-label", "Dictate"); }
+  }
+
   const composer = h("form", { class: "sp-composer", hidden: true, onsubmit: (e) => { e.preventDefault(); submit(); } },
-    quote, note, trap, status, h("div", { class: "sp-actions" }, btn("Cancel", () => { closeComposer(); greet(); toggle(true); }), send));
+    quote, note, trap, status, h("div", { class: "sp-actions" }, mic, btn("Cancel", () => { closeComposer(); greet(); toggle(true); }), send));
   document.body.append(composer);
   let target = null;
 
@@ -284,11 +333,12 @@
     Object.assign(composer.style, { top: `${Math.max(12, top)}px`, left: `${Math.max(12, left)}px` });
     note.focus();
   }
-  function closeComposer() { composer.hidden = true; box.hidden = true; region = null; }
+  function closeComposer() { stopDictation(); composer.hidden = true; box.hidden = true; region = null; }
 
   async function submit() {
     const comment = note.value.trim();
     if (!comment) { status.textContent = "Write a note first."; note.focus(); return; }
+    stopDictation();
     send.disabled = true;
     status.textContent = "Sending…";
     try {

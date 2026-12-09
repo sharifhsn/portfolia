@@ -21,6 +21,10 @@
 .sp-btn:hover { border-color: #4a525c; }
 .sp-primary { background: #9be564; border-color: #9be564; color: #0a0c0f; }
 .sp-primary:hover { background: #b2ee86; border-color: #b2ee86; }
+.sp-kbd { margin-left: 8px; font: inherit; font-size: 12px; font-weight: 500; opacity: .7; }
+@media (pointer: coarse) { .sp-kbd { display: none; } }
+.sp-mic { margin-right: auto; display: inline-flex; align-items: center; justify-content: center; min-width: 34px; padding: 6px 9px; }
+.sp-mic[aria-pressed="true"] { background: #ff6b6b; border-color: #ff6b6b; color: #0a0c0f; }
 .sp-btn:disabled { opacity: .55; cursor: default; }
 .sp-close { position: absolute; top: 6px; right: 8px; font: 20px/1 system-ui, sans-serif; color: #9aa3ad; background: none; border: 0; cursor: pointer; padding: 4px; }
 
