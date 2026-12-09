@@ -227,6 +227,7 @@
   // Follow-up question from the feedback server, if it asks one.
   const askLabel = h("label", { class: "sp-ask-label", for: "sp-answer" });
   const answer = h("textarea", { class: "sp-note sp-answer", id: "sp-answer", rows: 2, maxlength: 2000 });
+  answer.addEventListener("keydown", (e) => sendKey(e));
   const ask = h("div", { class: "sp-ask", hidden: true }, askLabel, answer);
   // Page details the reader can attach; each one has its own checkbox.
   const ctxList = h("ul", { class: "sp-ctx-list" });
@@ -240,9 +241,10 @@
   const send = h("button", { type: "button", class: "sp-btn sp-primary", onclick: submit },
     "Send", h("kbd", { class: "sp-kbd", "aria-hidden": "true" }, apple ? "⌘↵" : "Ctrl↵"));
   send.setAttribute("aria-keyshortcuts", apple ? "Meta+Enter" : "Control+Enter");
-  note.addEventListener("keydown", (e) => {
+  const sendKey = (e) => {
     if (e.key === "Enter" && (apple ? e.metaKey : e.ctrlKey) && !e.isComposing) { e.preventDefault(); if (!send.disabled) submit(); }
-  });
+  };
+  note.addEventListener("keydown", sendKey);
 
   // Dictation through the browser's own speech recognition (Chrome, Edge,
   // Safari). The button is left out where the browser has none.
@@ -343,8 +345,22 @@
     const top = r ? Math.min(r.bottom + 8, innerHeight - composer.offsetHeight - 12) : innerHeight / 2 - composer.offsetHeight / 2;
     const left = r ? Math.min(Math.max(12, r.left), innerWidth - composer.offsetWidth - 12) : innerWidth / 2 - composer.offsetWidth / 2;
     Object.assign(composer.style, { top: `${Math.max(12, top)}px`, left: `${Math.max(12, left)}px` });
+    keepInView();
     note.focus();
   }
+  // The question and page details appear after the composer opens and can be
+  // expanded, so keep its bottom edge (and the Send button) inside the window.
+  function keepInView() {
+    if (composer.hidden) return;
+    const max = `${innerHeight - 24}px`;
+    if (composer.style.maxHeight !== max) composer.style.maxHeight = max;
+    const top = parseFloat(composer.style.top) || 12;
+    const fit = Math.max(12, innerHeight - composer.offsetHeight - 12);
+    if (top > fit) composer.style.top = `${fit}px`;
+  }
+  new ResizeObserver(keepInView).observe(composer);
+  composer.addEventListener("toggle", keepInView, true); // <details> opening or closing
+  addEventListener("resize", keepInView);
   function closeComposer() { stopDictation(); ctxGen++; composer.hidden = true; box.hidden = true; region = null; }
 
   // Page details ------------------------------------------------------------
@@ -498,6 +514,7 @@
       ask.hidden = false;
     }
     if (items.length) { renderContext(); ctxBox.hidden = false; }
+    keepInView();
   }
 
   async function submit() {

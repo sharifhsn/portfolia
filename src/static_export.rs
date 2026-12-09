@@ -153,6 +153,10 @@ pub(super) fn write_site(posts: &[BlogPost], output_dir: &Path) -> io::Result<()
 /static/*
   Cache-Control: public, max-age=86400, must-revalidate
 
+/static/site-pet/*
+  ! Cache-Control
+  Cache-Control: public, max-age=600, must-revalidate
+
 /ai/articles/*
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=300, must-revalidate
