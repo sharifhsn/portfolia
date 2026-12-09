@@ -3,7 +3,7 @@
 // repo; everything else goes to env.REPO with the site's name as a second label.
 // `website` is a honeypot field that people never see; bots fill it.
 
-const SITES = new Set(["main", "riir", "bomain", "wedeo", "imre", "cargo", "triage"]);
+const SITES = new Set(["main", "riir", "bomain", "softmap", "abc", "wedeo", "imre", "cargo", "triage", "library"]);
 
 function allowedOrigin(origin) {
   try {
