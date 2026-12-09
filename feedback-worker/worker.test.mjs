@@ -120,3 +120,11 @@ test("drafts have their own rate limit, separate from /issues", async () => {
   assert.equal(res.status, 429);
   assert.deepEqual(used, ["draft"]);
 });
+
+test("Chrome's 'Uncaught Error:' messages aren't prefixed twice", async () => {
+  filed.length = 0;
+  await post("/issues", { v: 1, site: "bomain", url: "https://bomain.sharifhsn.dev/", request: "x", comment: "x",
+    context: [{ type: "errors", entries: [{ kind: "error", t: 1, message: "Uncaught Error: boom" }, { kind: "rejection", t: 2, message: "nope" }] }] });
+  assert.match(filed[0].body, /\+0\.0 s  Uncaught Error: boom\n/);
+  assert.match(filed[0].body, /\+0\.0 s  Unhandled rejection: nope/);
+});

@@ -66,7 +66,7 @@ const KINDS = {
     count: (c) => c.entries.length,
     body: (c) =>
       c.entries
-        .map((e) => [`${seconds(e.t)}  ${e.kind === "rejection" ? "Unhandled rejection" : "Error"}: ${e.message}`, e.at && `  at ${e.at}`, e.stack]
+        .map((e) => [`${seconds(e.t)}  ${/^Uncaught\b/.test(e.message) ? e.message : `${e.kind === "rejection" ? "Unhandled rejection" : "Error"}: ${e.message}`}`, e.at && `  at ${e.at}`, e.stack]
           .filter(Boolean).join("\n"))
         .join("\n\n"),
   },
