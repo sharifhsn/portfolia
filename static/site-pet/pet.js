@@ -24,6 +24,9 @@
     endpoint: me.dataset.endpoint || "https://feedback.sharifhsn.dev/issues",
     main: me.dataset.main === "true",
   };
+  // Pages with their own endpoint (private pages) have no draft server and
+  // use the built-in list of page details below.
+  cfg.draft = me.dataset.draft || (me.dataset.endpoint ? null : new URL("/reports/draft", cfg.endpoint).href);
   const petSrc = new URL(`../img/pets/${cfg.pet}.svg`, base).href;
 
   // Same cache key as this script (see site-pet.js).
@@ -221,6 +224,14 @@
 
   // Composer ---------------------------------------------------------------
   const quote = h("blockquote", { class: "sp-quote" });
+  // Follow-up question from the feedback server, if it asks one.
+  const askLabel = h("label", { class: "sp-ask-label", for: "sp-answer" });
+  const answer = h("textarea", { class: "sp-note sp-answer", id: "sp-answer", rows: 2, maxlength: 2000 });
+  const ask = h("div", { class: "sp-ask", hidden: true }, askLabel, answer);
+  // Page details the reader can attach; each one has its own checkbox.
+  const ctxList = h("ul", { class: "sp-ctx-list" });
+  const ctxSummary = h("summary", {});
+  const ctxBox = h("details", { class: "sp-ctx", hidden: true }, ctxSummary, ctxList);
   const note = h("textarea", { class: "sp-note", rows: 4, maxlength: 2000, placeholder: "What should change?", "aria-label": "Your feedback", oninput: () => draft(note.value) });
   const trap = h("input", { class: "sp-trap", tabindex: "-1", autocomplete: "off", "aria-hidden": "true" });
   const status = h("p", { class: "sp-status", "aria-live": "polite" });
@@ -275,7 +286,7 @@
   }
 
   const composer = h("form", { class: "sp-composer", hidden: true, onsubmit: (e) => { e.preventDefault(); submit(); } },
-    quote, note, trap, status, h("div", { class: "sp-actions" }, mic, btn("Cancel", () => { closeComposer(); greet(); toggle(true); }), send));
+    quote, note, ask, ctxBox, trap, status, h("div", { class: "sp-actions" }, mic, btn("Cancel", () => { closeComposer(); greet(); toggle(true); }), send));
   document.body.append(composer);
   let target = null;
 
@@ -328,12 +339,166 @@
     note.value = draft();
     send.disabled = false;
     composer.hidden = false;
+    prepareContext();
     const top = r ? Math.min(r.bottom + 8, innerHeight - composer.offsetHeight - 12) : innerHeight / 2 - composer.offsetHeight / 2;
     const left = r ? Math.min(Math.max(12, r.left), innerWidth - composer.offsetWidth - 12) : innerWidth / 2 - composer.offsetWidth / 2;
     Object.assign(composer.style, { top: `${Math.max(12, top)}px`, left: `${Math.max(12, left)}px` });
     note.focus();
   }
-  function closeComposer() { stopDictation(); composer.hidden = true; box.hidden = true; region = null; }
+  function closeComposer() { stopDictation(); ctxGen++; composer.hidden = true; box.hidden = true; region = null; }
+
+  // Page details ------------------------------------------------------------
+  // site-pet.js records console errors, uncaught errors, blocked content and
+  // failed downloads into window.__sitePetLog from the moment it loads. When
+  // the composer opens, the pet tells the feedback server how many of each it
+  // has (counts only), the server says which ones it wants, and the reader
+  // sees every item, redacted, with a checkbox, before anything is sent.
+  const log = window.__sitePetLog || { console: [], errors: [], csp: [], failed: [] };
+  const FALLBACK = { question: null, wants: [
+    { type: "console", label: "Console errors and warnings", levels: ["error", "warn"], max: 50 },
+    { type: "errors", label: "Uncaught errors", max: 20 },
+    { type: "csp", label: "Blocked by the page's security policy", max: 20 },
+    { type: "resources", label: "Failed or slow downloads", slow_ms: 2000, max: 20 },
+    { type: "environment", label: "Browser, screen and graphics card" },
+  ] };
+  const LIMIT = 48000; // bytes of JSON for all page details together
+  const own = (u) => u.includes("/static/site-pet/") || u.startsWith(cfg.endpoint) || (cfg.draft && u.startsWith(cfg.draft));
+  const redact = (v) => String(v ?? "")
+    .replace(/\b(https?:\/\/[^\s?#"'<>]+)[?#][^\s"'<>]*/g, "$1")
+    .replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "<email>")
+    .replace(/\b(?:gh[pousr]_|github_pat_|sk-|xox[abposr]-|AKIA)[\w-]{8,}/g, "<token>")
+    .replace(/\beyJ[\w-]+\.[\w-]+\.[\w-]*/g, "<token>")
+    .replace(/((?:token|key|secret|password|passwd|auth)\w*["']?\s*[:=]\s*["']?)[A-Za-z0-9+/_=-]{16,}/gi, "$1<token>");
+  const cleanUrl = (u) => redact(String(u || "").replace(/[?#].*$/, ""));
+
+  function resources(slowMs = 2000) {
+    const failed = new Map();
+    for (const f of log.failed) if (f.url && !own(f.url)) failed.set(f.url, { url: cleanUrl(f.url), kind: f.kind, status: f.status });
+    const slow = [];
+    for (const e of performance.getEntriesByType("resource")) {
+      if (own(e.name)) continue;
+      if (e.responseStatus >= 400) failed.set(e.name, { url: cleanUrl(e.name), kind: e.initiatorType, status: e.responseStatus });
+      else if (e.duration >= slowMs) slow.push({ url: cleanUrl(e.name), kind: e.initiatorType, ms: Math.round(e.duration) });
+    }
+    return { failed: [...failed.values()], slow };
+  }
+
+  function offer() {
+    const r = resources();
+    const level = (l) => log.console.filter((c) => c.level === l).length;
+    return { console: { error: level("error"), warn: level("warn") }, errors: log.errors.length, csp: log.csp.length,
+      resources: { failed: r.failed.length, slow: r.slow.length }, environment: true, webgpu: !!navigator.gpu,
+      state: typeof window.sitePetState === "function", area: !!region };
+  }
+
+  async function gpuInfo() {
+    if (!navigator.gpu) return "unavailable";
+    const adapter = await Promise.race([navigator.gpu.requestAdapter(), new Promise((r) => setTimeout(r, 1500))]);
+    const i = adapter?.info;
+    if (!i) return "unavailable";
+    return { vendor: i.vendor || "", architecture: i.architecture || "", device: i.device || "", description: i.description || "" };
+  }
+
+  // One item of page details, or null when there is nothing to attach.
+  async function gather(w) {
+    const max = w.max || 20;
+    if (w.type === "console") {
+      const levels = w.levels || ["error", "warn"];
+      const entries = log.console.filter((c) => levels.includes(c.level)).slice(-max).map((c) => ({ ...c, text: redact(c.text) }));
+      return entries.length ? { type: "console", entries } : null;
+    }
+    if (w.type === "errors") {
+      const entries = log.errors.slice(-max).map((e) => ({ ...e, message: redact(e.message), source: cleanUrl(e.source), stack: redact(e.stack) }));
+      return entries.length ? { type: "errors", entries } : null;
+    }
+    if (w.type === "csp") {
+      const entries = log.csp.slice(-max).map((e) => ({ ...e, blocked: cleanUrl(e.blocked), source: cleanUrl(e.source) }));
+      return entries.length ? { type: "csp", entries } : null;
+    }
+    if (w.type === "resources") {
+      const r = resources(w.slow_ms || 2000);
+      return r.failed.length || r.slow.length ? { type: "resources", failed: r.failed.slice(-max), slow: r.slow.slice(-max) } : null;
+    }
+    if (w.type === "environment") {
+      return { type: "environment", ua: navigator.userAgent, viewport: `${innerWidth}×${innerHeight}`, dpr: devicePixelRatio,
+        language: navigator.language, color_scheme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light",
+        webgpu: await gpuInfo().catch(() => "unavailable") };
+    }
+    if (w.type === "state" && typeof window.sitePetState === "function") {
+      let json = redact(JSON.stringify(await window.sitePetState()) ?? "null");
+      if (json.length > 2048) return { type: "state", data: { truncated: json.slice(0, 2000) } };
+      try { return { type: "state", data: JSON.parse(json) }; } catch { return { type: "state", data: { text: json } }; }
+    }
+    return null;
+  }
+
+  // Keep everything under LIMIT by dropping the oldest entries of the largest list.
+  function fit(items) {
+    const size = () => JSON.stringify(items.map((i) => i.item)).length;
+    while (size() > LIMIT) {
+      let longest = null;
+      for (const { item } of items) for (const k of ["entries", "failed", "slow"])
+        if (Array.isArray(item[k]) && item[k].length && (!longest || item[k].length > longest.length)) longest = item[k];
+      if (!longest) break;
+      longest.shift();
+    }
+  }
+
+  const count = (item) => (item.entries || []).length + (item.failed || []).length + (item.slow || []).length;
+  let ctxGen = 0;
+  let ctxItems = [];
+  let question = null;
+  function renderContext() {
+    ctxList.replaceChildren(...ctxItems.map((c) => {
+      const box = h("input", { type: "checkbox", checked: c.on, onchange: (e) => { c.on = e.target.checked; summarize(); } });
+      const n = count(c.item);
+      const { type, ...shown } = c.item;
+      return h("li", {},
+        h("label", {}, box, " ", c.want.label, n ? h("span", { class: "sp-ctx-n" }, ` ${n}`) : null),
+        h("details", {}, h("summary", {}, "Show"), h("pre", {}, JSON.stringify(shown, null, 1))));
+    }));
+    summarize();
+  }
+  function summarize() {
+    const on = ctxItems.filter((c) => c.on).length;
+    ctxSummary.textContent = `Page details: ${on} of ${ctxItems.length} included`;
+  }
+
+  async function prepareContext() {
+    const gen = ++ctxGen;
+    ctxItems = [];
+    question = null;
+    ctxBox.hidden = true;
+    ask.hidden = true;
+    answer.value = "";
+    note.placeholder = "What should change?";
+    let plan = FALLBACK;
+    if (cfg.draft) {
+      try {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 3000);
+        const res = await fetch(cfg.draft, { method: "POST", headers: { "content-type": "application/json" }, signal: ctl.signal,
+          body: JSON.stringify({ v: 1, site: cfg.site, url: cleanUrl(location.href), offer: offer() }) });
+        clearTimeout(timer);
+        if (res.ok) { const j = await res.json(); if (Array.isArray(j?.wants)) plan = j; }
+      } catch {}
+    }
+    if (gen !== ctxGen) return;
+    const items = [];
+    for (const w of plan.wants) {
+      try { const item = await gather(w); if (item) items.push({ want: w, item, on: true }); } catch {}
+    }
+    if (gen !== ctxGen || composer.hidden) return;
+    fit(items);
+    ctxItems = items;
+    if (plan.request?.label) note.placeholder = String(plan.request.label);
+    if (plan.question?.id && plan.question?.text) {
+      question = plan.question;
+      askLabel.textContent = String(question.text);
+      ask.hidden = false;
+    }
+    if (items.length) { renderContext(); ctxBox.hidden = false; }
+  }
 
   async function submit() {
     const comment = note.value.trim();
@@ -348,6 +513,9 @@
         body: JSON.stringify({
           site: cfg.site, url: location.href, selector: target.selector, quote: target.text, comment,
           viewport: `${innerWidth}×${innerHeight}`, website: trap.value,
+          v: 1, request: comment,
+          ...(question && answer.value.trim() && { answer: { id: question.id, text: answer.value.trim() } }),
+          context: ctxItems.filter((c) => c.on).map((c) => c.item),
           ...(region && {
             region: { x: Math.round(region.x), y: Math.round(region.y), w: Math.round(region.w), h: Math.round(region.h) },
             scroll: { x: Math.round(scrollX), y: Math.round(scrollY) },
