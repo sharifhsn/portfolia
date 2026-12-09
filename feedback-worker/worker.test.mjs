@@ -68,7 +68,7 @@ test("a v1 report puts the visitor's words first and the context below, redacted
   });
   assert.equal(res.status, 201);
   const issue = filed[0];
-  assert.equal(issue.title, "[bomain] The page went blank after I picked the TLB. Mail me at <email>");
+  assert.equal(issue.title, "[bomain] The page went blank after I picked the TLB. Mail me at sharif@\u200bexample…");
   assert.deepEqual(issue.labels, ["feedback", "bomain"]);
   assert.ok(issue.body.startsWith("The page went blank after I picked the TLB."), "request first, unquoted");
   assert.match(issue.body, /\*\*What did you do just before the error\?\*\*\nI clicked step 4/);
@@ -78,7 +78,8 @@ test("a v1 report puts the visitor's words first and the context below, redacted
   assert.match(issue.body, /blocked https:\/\/cdn\.example\/a\.png by img-src/);
   assert.match(issue.body, /WebGPU: apple, metal-3/);
   assert.match(issue.body, /<summary>Where you were in Bomain<\/summary>/);
-  for (const leak of ["sharif@example.com", "ghp_", "sig=secret", "session=abc", "dropped", "made-up", "**Browser:**"]) assert.ok(!issue.body.includes(leak), leak);
+  assert.match(issue.body, /^The page went blank after I picked the TLB\. Mail me at sharif@\u200bexample\.com/, "the visitor's words are not redacted");
+  for (const leak of ["ghp_", "sig=secret", "session=abc", "dropped", "made-up", "**Browser:**"]) assert.ok(!issue.body.includes(leak), leak);
 });
 
 test("a site that doesn't want a type drops it, and a made-up question is ignored", async () => {
@@ -96,4 +97,26 @@ test("a huge report is cut to fit GitHub's limit", async () => {
   const errors = Array.from({ length: 20 }, () => ({ message: "m".repeat(500), stack: "s".repeat(1500) }));
   await post("/issues", { v: 1, site: "bomain", url: "https://bomain.sharifhsn.dev/", request: "big", context: [{ type: "console", entries }, { type: "errors", entries: errors }] });
   assert.ok(filed[0].body.length <= 60100, String(filed[0].body.length));
+});
+
+test("the pet's real shapes render: failed element loads, truncated state, no WebGPU", async () => {
+  filed.length = 0;
+  await post("/issues", { v: 1, site: "bomain", url: "https://bomain.sharifhsn.dev/", request: "shapes", comment: "shapes",
+    context: [
+      { type: "resources", failed: [{ url: "https://bomain.sharifhsn.dev/missing.png?x=1", kind: "img", status: 0 }] },
+      { type: "environment", ua: "Firefox/140", viewport: "800×600", dpr: 1, webgpu: "unavailable" },
+      { type: "state", data: { truncated: "{\"page\":\"/vm/\"" } },
+    ] });
+  const body = filed[0].body;
+  assert.match(body, /failed  no response  img  https:\/\/bomain\.sharifhsn\.dev\/missing\.png\n/);
+  assert.match(body, /WebGPU: unavailable/);
+  assert.match(body, /"truncated"/);
+});
+
+test("drafts have their own rate limit, separate from /issues", async () => {
+  const used = [];
+  const limited = { ...env, LIMIT: { limit: async () => (used.push("issues"), { success: true }) }, DRAFT_LIMIT: { limit: async () => (used.push("draft"), { success: false }) } };
+  const res = await worker.fetch(new Request("https://feedback.sharifhsn.dev/reports/draft", { method: "POST", body: JSON.stringify({ v: 1, site: "bomain", offer: {} }), headers: { origin: "https://bomain.sharifhsn.dev" } }), limited);
+  assert.equal(res.status, 429);
+  assert.deepEqual(used, ["draft"]);
 });

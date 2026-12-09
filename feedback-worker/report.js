@@ -172,9 +172,10 @@ function shrink(context) {
 
 // data: the request body from the pet. page/area/browser: lines the Worker already builds.
 export function renderV1({ site, data, page, areaLines, browserLines }) {
-  const request = text(data.request ?? data.comment, 2000).trim();
+  // The request and the answer are the visitor's own words, shown to them as typed: not redacted.
+  const request = clip(data.request ?? data.comment, 2000).trim();
   const q = data.answer && questionFor(site, data.answer.id);
-  const answer = q ? text(data.answer.text, 1000).trim() : "";
+  const answer = q ? clip(data.answer.text, 1000).trim() : "";
   let context = cleanContext(site, data.context);
 
   const head = [

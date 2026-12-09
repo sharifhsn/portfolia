@@ -41,6 +41,11 @@ export default {
         return reply(400, { error: "json" });
       }
       if (!SITES.has(draft?.site)) return reply(400, { error: "unknown site" });
+      // Its own, looser limit, so opening the composer never uses up the /issues limit.
+      if (env.DRAFT_LIMIT) {
+        const { success } = await env.DRAFT_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "unknown" });
+        if (!success) return reply(429, { error: "slow down" });
+      }
       return reply(200, negotiate(draft.site, draft.offer));
     }
 
@@ -59,7 +64,7 @@ export default {
     if (data.website) return reply(200, { ok: true }); // honeypot
     const site = SITES.has(data.site) ? data.site : null;
     const v1 = data.v === 1;
-    const comment = clip(v1 ? (data.request ?? data.comment) : data.comment, 2000).trim();
+    const comment = clip(v1 ? (data.request ?? data.comment) : data.comment, 2000).trim(); // their own words: never redacted
     if (!site || !comment) return reply(400, { error: "missing site or comment" });
 
     let page = clip(data.url, 500);
@@ -71,8 +76,7 @@ export default {
     }
     const selector = clip(data.selector, 400);
     const quote = clip(data.quote, 400).trim();
-    const head = v1 ? redact(comment) : comment;
-    const title = `[${site}] ${head.split("\n")[0].slice(0, 70)}${head.length > 70 ? "…" : ""}`;
+    const title = `[${site}] ${comment.split("\n")[0].slice(0, 70)}${comment.length > 70 ? "…" : ""}`;
     // A dragged area: page coordinates in CSS pixels, plus the elements under it.
     const num = (v) => Math.round(Number(v) || 0);
     const r = data.region && typeof data.region === "object" ? data.region : null;
@@ -89,7 +93,7 @@ export default {
       r ? area : selector ? `**Element:** \`${selector.replace(/`/g, "'")}\`` : null,
       r && under ? `**Elements in the area:**\n${under}\n` : null,
       quote ? `**${r ? "Text in the area" : "Element text"}:**\n${quoteBlock(quote)}\n` : null,
-    ].filter((l) => l !== null).map(redact);
+    ].filter((l) => l !== null);
     const body = v1 ? renderV1({ site, data, page: redact(page), areaLines, browserLines }).body : [
       quoteBlock(comment),
       "",
