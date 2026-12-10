@@ -1,0 +1,12 @@
+[package]
+name = "desktop-stills"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Render the desktop design mocks (SVG files) to PNG stills with FFrames."
+
+[dependencies]
+fframes = { version = "=1.4.4", features = ["cli"] }
+clap = "4"
+
+[workspace]
