@@ -42,8 +42,7 @@
 {# The site pet. Every page loads it: the header here, the home menu bar below. #}
 {% macro pet() %}<script src="{{ crate::assets::url("site-pet/site-pet.js") }}" data-site="main" data-name="sharifhsn.dev" data-pet="cat" data-main="true" defer></script>{% endmacro %}
 
-{# Home page: the header as a menu bar across the top of the desktop. The view
-   toggle sits at its right end; desk.js reveals it. #}
+{# Home page: the header as a menu bar across the top of the desktop. #}
 {% macro menubar() %}
 <header class="menubar">
   <span class="site-name" data-site-mark><a href="/" aria-current="page">sharifhsn.dev</a></span>
@@ -53,10 +52,6 @@
     <a href="/experiments/">Experiments</a>
     <a href="/resume/">Resume</a>
   </nav>
-  <div class="desk-views" role="group" aria-label="View" hidden>
-    <button type="button" data-view="folders" aria-pressed="true" data-tip="Folders"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#grid"></use></svg><span class="sr-only">Folders</span></button>
-    <button type="button" data-view="world" aria-pressed="false" data-tip="World"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#iso"></use></svg><span class="sr-only">World</span></button>
-  </div>
 </header>
 {% endmacro %}
 

@@ -1,0 +1,4 @@
+# A hopper: an open cone, wide end up, base on z = 0.
+funnel = cone(0.2, 0.5, 0.7, segs=40)
+  | shell(0.04, open_top=true)
+  | mat("funnel", color=(1, 1, 1), metallic=0.8, roughness=0.3)

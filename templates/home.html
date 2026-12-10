@@ -1,7 +1,8 @@
-{# The home page is one desktop filling the window: a menu bar, the surface
-   with a folder per site (or the world map) and the site's documents, and a
-   dock. Without JavaScript every item is a plain link. Styles: desk.css and
-   world.css; behaviour: desk.js. #}
+{# The home page is one desktop filling the window: a menu bar, the Space (every
+   project as a small machine on one glass slab, drawn in WebGPU by space.js
+   from the Sculta parts in static/space), the site's documents and a dock.
+   Without WebGPU the folders stand in for the Space; without JavaScript every
+   item is a plain link. Styles: desk.css; behaviour: desk.js and space.js. #}
 <div id="sites" class="desk" data-view="folders">
   {% call chrome::menubar() %}
   <main id="main" class="desk-surface">
@@ -16,24 +17,8 @@
       </li>
       {% endfor %}
     </ul>
-    <div class="world-stage" hidden>
-      <div class="world-scaler">
-        <ul class="world-board world-board-4">
-          {% for site in subsites %}
-          <li class="plot{% if !site.pet.is_empty() %} plot-{{ site.pet }}{% endif %} f-{{ site.key }}">
-            <a href="{{ site.url }}" tabindex="-1">
-              <span class="plot-wall plot-wall-front"></span><span class="plot-wall plot-wall-side"></span>
-              <span class="plot-top">
-                {% include "world-scene.html" %}
-                {% if !site.pet.is_empty() %}<span class="walker" aria-hidden="true"><span class="resident"><img src="/static/img/pets/{{ site.pet }}.svg" alt="" width="60" height="60" loading="lazy"></span></span>{% endif %}
-                <span class="plot-name"><span class="resident-tag">{{ site.name }}</span></span>
-              </span>
-            </a>
-          </li>
-          {% endfor %}
-        </ul>
-      </div>
-    </div>
+    <canvas class="space" aria-hidden="true" hidden data-glb-block="{{ crate::assets::url("space/block.glb") }}" data-glb-panel="{{ crate::assets::url("space/panel.glb") }}" data-glb-crate="{{ crate::assets::url("space/crate.glb") }}" data-glb-ball="{{ crate::assets::url("space/ball.glb") }}" data-glb-rodx="{{ crate::assets::url("space/rodx.glb") }}" data-glb-rody="{{ crate::assets::url("space/rody.glb") }}" data-glb-rodz="{{ crate::assets::url("space/rodz.glb") }}" data-glb-funnel="{{ crate::assets::url("space/funnel.glb") }}" data-glb-slab="{{ crate::assets::url("space/slab.glb") }}" data-glb-plot="{{ crate::assets::url("space/plot.glb") }}" data-glb-cube="{{ crate::assets::url("space/cube.glb") }}" data-glb-alu="{{ crate::assets::url("space/alu.glb") }}"></canvas>
+    <div class="space-labels" aria-hidden="true"></div>
     <ul class="docs">
       {% for doc in documents %}
       <li>

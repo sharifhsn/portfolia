@@ -132,3 +132,13 @@ clicks through the windows, the view toggle and its memory, the phone
 launcher, the pane and its steps, the narrow layout and print, and
 screenshots each state.
 
+### The Space (December 10, 2026)
+
+Sharif found the folders and the CSS world "flat and boring" and asked for projects with a visual component,
+designed first with Nano Banana 3, then built in the Bomain 3D engine. Since then the home page draws each
+project as one small machine on a dark tile, in WebGPU. The parts are Sculta GLBs and the renderer is
+Bomain's. After the first pass he asked for "less busy, simpler, cleaner ... get space, lower density":
+one shape per project, no connecting lines, wide gaps, almost no motion, and no documents column (the menu bar
+links them). The folders remain as the no-WebGPU fallback, and for keyboard focus, which lights the plot.
+The world view and its toggle are gone. See `design/space/README.md`.
+

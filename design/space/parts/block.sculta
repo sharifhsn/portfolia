@@ -1,0 +1,4 @@
+# A unit block (1 x 1 x 1, base on z = 0), bevelled. The page scales and tints it.
+block = box(1.0, 1.0, 1.0, z0=0)
+  | bevel(all, 0.06)
+  | mat("block", color=(1, 1, 1), metallic=0.35, roughness=0.42)

@@ -1,24 +1,7 @@
 // Home page desktop. Without this script every icon is a plain link.
-// With it: a click on a folder opens its window (a second click, a double
-// click or Open goes to the site), Writing and Experiments open a window that
-// lists their latest entries, and the menu bar toggle switches between the
-// folders and the world map, remembered per visitor.
-
-const STORE = 'desk-view';
-const VIEWS = ['folders', 'world'];
-
-export function readView(storage) {
-  try {
-    const view = storage?.getItem(STORE);
-    return VIEWS.includes(view) ? view : 'folders';
-  } catch {
-    return 'folders';
-  }
-}
-
-export function writeView(storage, view) {
-  try { storage?.setItem(STORE, view); } catch { /* private mode: the view just isn't remembered */ }
-}
+// With it: a click on a folder (or its plot in the Space, space.js) opens its
+// window (a second click, a double click or Open goes to the site), and
+// Writing and Experiments open a window that lists their latest entries.
 
 /** Should a click on an icon open its window instead of following the link? */
 export function opensWindow(event, isOpen, narrow) {
@@ -26,11 +9,9 @@ export function opensWindow(event, isOpen, narrow) {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
-export function init(doc = document, storage = globalThis.localStorage, media = globalThis.matchMedia) {
+export function init(doc = document, media = globalThis.matchMedia) {
   const desk = doc.querySelector('.desk');
   if (!desk) return;
-  const toggle = desk.querySelector('.desk-views');
-  const stage = desk.querySelector('.world-stage');
   const win = desk.querySelector('.desk-window');
   const narrow = () => Boolean(media?.('(max-width: 760px)').matches);
   const iconUse = win.querySelector('.window-icon .glyph use');
@@ -43,17 +24,6 @@ export function init(doc = document, storage = globalThis.localStorage, media = 
     open.classList.remove('is-open');
     win.hidden = true;
     open = null;
-  };
-
-  const setView = (view, remember) => {
-    desk.dataset.view = view;
-    for (const button of toggle.querySelectorAll('button')) {
-      button.setAttribute('aria-pressed', String(button.dataset.view === view));
-    }
-    // Only the visible view's links take focus.
-    for (const link of stage.querySelectorAll('a')) link.setAttribute('tabindex', view === 'world' ? '0' : '-1');
-    if (view === 'world') close();
-    if (remember) writeView(storage, view);
   };
 
   const show = (item, pane, host) => {
@@ -104,15 +74,9 @@ export function init(doc = document, storage = globalThis.localStorage, media = 
     item.focus();
   });
   doc.addEventListener('click', event => {
-    if (open && !event.target.closest?.('.folder, .doc, .desk-window')) close();
+    if (open && !event.target.closest?.('.folder, .doc, .desk-window, .space')) close();
   });
 
-  for (const button of toggle.querySelectorAll('button')) {
-    button.addEventListener('click', () => setView(button.dataset.view, true));
-  }
-  toggle.hidden = false;
-  stage.hidden = false;
-  setView(readView(storage), false);
 }
 
 if (typeof document !== 'undefined') init();

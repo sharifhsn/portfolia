@@ -244,23 +244,26 @@ test('Hornet clears stale prices for invalid expiry and positions dismissible to
   help.fire('keydown', {key: 'Escape'}); assert.equal(help.dataset.dismissed, 'true');
 });
 
-test('desk view is remembered per visitor and survives blocked storage', async () => {
-  const { readView, writeView, opensWindow } = await import('../static/js/desk.js');
-  const store = new Map();
-  const storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
-  assert.equal(readView(storage), 'folders');
-  writeView(storage, 'world');
-  assert.equal(readView(storage), 'world');
-  store.set('desk-view', 'nonsense');
-  assert.equal(readView(storage), 'folders');
-  const blocked = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
-  assert.equal(readView(blocked), 'folders');
-  assert.doesNotThrow(() => writeView(blocked, 'world'));
-  const click = { button: 0 };
-  assert.equal(opensWindow(click, false, false), true);
-  assert.equal(opensWindow(click, true, false), false, 'second click follows the link');
-  assert.equal(opensWindow(click, false, true), false, 'phones follow the link');
-  assert.equal(opensWindow({ button: 0, metaKey: true }, false, false), false, 'cmd-click opens a tab');
+test('the Space lays out every project and frames the slab', async () => {
+  const { layout, scene, camera, project, KEYS } = await import('../static/js/space.js');
+  const { opensWindow } = await import('../static/js/desk.js');
+  for (const aspect of [1920 / 931, 1280 / 800, 390 / 600]) {
+    const lay = layout(aspect);
+    assert.equal(lay.plots.length, KEYS.length);
+    assert.equal(lay.tall, aspect < 0.9);
+    const { insts, labels } = scene(3, lay, { cargo: 1 });
+    assert.deepEqual(labels.map((l) => l.key), KEYS);
+    assert.ok(insts.length >= 8 * 3 && insts.length < 200, `${insts.length} instances`);
+    assert.ok(insts.every((o) => o.dims.every((d) => d > 0) && o.tint.length === 4));
+    const cam = camera(lay, aspect);
+    for (const { at } of labels) {
+      const [x, y] = project(cam.vp, at);
+      assert.ok(Math.abs(x) <= 1 && Math.abs(y) <= 1, `label off screen at ${aspect}: ${x}, ${y}`);
+    }
+  }
+  assert.equal(opensWindow({ button: 0 }, false, false), true);
+  assert.equal(opensWindow({ button: 0 }, true, false), false);
+  assert.equal(opensWindow({ button: 0 }, false, true), false);
 });
 
 test('résumé pane steps through plates and reads its hash', async () => {

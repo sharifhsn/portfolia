@@ -1,13 +1,13 @@
 /* Home page desktop: the whole window is the desk. A menu bar on top, the
-   surface (a folder per site, or the world map) with the site's documents down
-   the right edge, and a dock at the bottom. Loaded on the home page after
-   world.css. No filters, no script-driven animation: the window and tooltips
-   are transitions on opacity only. Phones get a launcher instead. */
+   surface with the site's documents down the right edge, and a dock at the
+   bottom. On the surface: the Space (a WebGPU canvas, space.js) when the
+   browser has WebGPU, else a folder per site. No filters: the window and
+   tooltips are transitions on opacity only. Phones get a launcher. */
 
 .glyph { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Folder colours, one per site. Folders, the window icon and the world map's
-   plain plots read --c. */
+/* Project colours, one per site. Folders, labels and the window icon read --c;
+   space.js keeps the same colours for the plots. */
 .f-bomain { --c: #2f8a78; }
 .f-softmap { --c: #3e74b3; }
 .f-imre { --c: #c0602f; }
@@ -35,14 +35,9 @@
 .menu { display: flex; gap: .25rem; }
 .menu a { padding: .4rem .6rem; border-radius: 4px; color: var(--muted); text-decoration: none; }
 .menu a:hover { background: var(--paper-raised); color: var(--ink); }
-.desk-views { display: flex; gap: 2px; margin-left: auto; padding: 2px; border-radius: var(--radius-sm); background: #070809; }
-.desk-views button { position: relative; display: grid; place-items: center; width: 30px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--subtle); }
-.desk-views button:hover { color: var(--ink); }
-.desk-views button[aria-pressed="true"] { background: var(--paper-raised); color: var(--link); }
-.desk-views .glyph { width: 16px; height: 16px; }
 
 /* The surface. The wallpaper is a dark wall with a faint dot grid meeting a
-   grid floor in perspective; the folders and the world map stand on it. */
+   grid floor in perspective; the folders stand on it. */
 .desk-surface {
   position: relative;
   display: grid;
@@ -72,7 +67,6 @@
   pointer-events: none;
 }
 .folders, .docs { position: relative; }
-.desk[data-view="world"] .folders, .desk[data-view="folders"] .world-stage { display: none; }
 
 .folders, .docs { margin: 0; padding: 0; list-style: none; }
 .folders {
@@ -174,16 +168,26 @@
 .dock-more nav { position: absolute; right: 0; bottom: calc(100% + 12px); display: grid; min-width: 11rem; padding: .35rem; border: 1px solid var(--rule-strong); border-radius: var(--radius-md); background: var(--paper-raised); font-size: .84rem; }
 .dock-more nav a { display: block; width: auto; height: auto; padding: .35rem .6rem; border-radius: 4px; color: var(--muted); text-decoration: none; }
 
-/* World map view: the 3 x 3 board fills the surface. */
-.desk .world-stage { grid-column: 1 / -1; grid-row: 1; height: auto; margin: -1.25rem -1.25rem -5.5rem; overflow: visible; contain: none; }
-.desk .world-scaler { --world-scale: .62; top: 45%; }
-.desk[data-view="world"] .desk-surface::before { opacity: .45; }
-.world-board-4 { grid-template-columns: repeat(4, var(--tile)); width: calc(4 * var(--tile) + 3 * var(--gap) + 96px); }
-.plot:not([class*="plot-"]) { --ground: color-mix(in srgb, var(--c) 30%, #0d1310); --wall-front: color-mix(in srgb, var(--c) 18%, #070a08); --wall-side: color-mix(in srgb, var(--c) 12%, #050705); --rise: 24px; --name-z: 96px; }
-.solo { --x: 64px; --y: 64px; --w: 72px; --d: 72px; --h: 46px; }
-@media (min-width: 1100px) and (min-height: 700px) { .desk .world-scaler { --world-scale: .74; } }
-@media (min-width: 1400px) and (min-height: 820px) { .desk .world-scaler { --world-scale: .86; } }
-@media (min-width: 1700px) and (min-height: 900px) { .desk .world-scaler { --world-scale: .92; } }
+/* The Space: the canvas fills the surface under the documents and the window.
+   Labels ride on it, placed by space.js. The folders stay in the page for
+   keyboard focus (a focused folder lights its plot) but are not drawn. */
+.space { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: manipulation; }
+.space[hidden] { display: none; }
+.space-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.space-label {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, 6px);
+  color: var(--subtle); font: 500 .78rem/1.3 var(--font-ui); letter-spacing: .01em; white-space: nowrap;
+  transition: color .15s ease;
+}
+.space-label.is-hot { color: var(--ink); }
+.desk[data-view="space"] .desk-surface { background: #0a0c0f; }
+.desk[data-view="space"] .desk-surface::before { display: none; }
+.desk[data-view="space"] .folders {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.desk[data-view="space"] .desk-window { z-index: 2; }
+/* The menu bar already links the documents; on the Space they'd only add clutter. */
+@media (min-width: 761px) { .desk[data-view="space"] .docs { display: none; } }
 
 @media (max-width: 760px) {
   /* Phone: a launcher. The folders are a 3 x 3 grid of links, the documents
@@ -191,10 +195,11 @@
   .desk { display: block; height: auto; min-height: 100dvh; padding-bottom: 6.5rem; background: radial-gradient(#ffffff0b 1px, transparent 1.5px) 0 0 / 28px 28px; }
   .menubar { height: 3rem; padding-inline: 1rem; }
   .menubar .site-name { font-size: 1rem; }
-  .menu, .desk-views, .desk .world-stage, .desk-window { display: none; }
+  .menu, .desk-window { display: none; }
   .desk-surface { display: block; overflow: visible; perspective: none; padding: 1.75rem 1rem 0; background: none; }
   .desk-surface::before { display: none; }
-  .desk[data-view="world"] .folders { display: grid; }
+  .desk[data-view="space"] .desk-surface { height: calc(100dvh - 3rem - 12.5rem); min-height: 24rem; padding: 0; }
+  .desk[data-view="space"] .dock { margin-top: 1rem; }
   .folders { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem .25rem; margin: 0; justify-self: stretch; }
   .folder { gap: .4rem; padding: .5rem .25rem; }
   .folder-icon { width: 68px; height: 54px; }
