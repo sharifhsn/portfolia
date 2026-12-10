@@ -388,21 +388,34 @@
     r.interimResults = true;
     r.lang = document.documentElement.lang || navigator.language || "en-US";
     spoken = note.value.replace(/\s+$/, "");
+    let heard = false;   // this session produced text
+    let got = false;     // any session of this dictation produced text
+    // Every way a dictation ends on its own says why in the status line: a
+    // session can end at once, with or without an error (issue #65, iPhone).
+    const fail = (text) => { if (rec !== r) return; status.textContent = text; stopDictation(); };
     r.onresult = (e) => {
       let text = "";
       for (const res of e.results) text += res[0].transcript;
       text = text.trim();
+      if (text) heard = got = true;
       note.value = spoken && text ? `${spoken} ${text}` : spoken || text;
       draft(note.value);
     };
-    r.onerror = (e) => {
-      if (e.error === "no-speech" || e.error === "aborted") return;
-      status.textContent = e.error === "not-allowed" || e.error === "service-not-allowed" ? "Microphone blocked." : "Dictation stopped.";
-      stopDictation();
-    };
+    r.onerror = (e) => fail(got ? "Dictation stopped." : {
+      "not-allowed": "Microphone blocked.", "service-not-allowed": "Dictation unavailable.",
+      "audio-capture": "No microphone found.", "no-speech": "No speech heard.",
+    }[e.error] || "Dictation stopped.");
     // Browsers end a session after a pause; keep going until the second tap.
-    r.onend = () => { if (rec === r) { spoken = note.value.replace(/\s+$/, ""); try { r.start(); } catch { stopDictation(); } } };
-    try { r.start(); } catch { status.textContent = "Dictation stopped."; return; }
+    // A restart has no tap behind it, so only restart a session that heard
+    // something: one that heard nothing would end, and restart, again.
+    r.onend = () => {
+      if (rec !== r) return;
+      if (!heard) return fail(got ? "Dictation stopped." : "No speech heard.");
+      heard = false;
+      spoken = note.value.replace(/\s+$/, "");
+      try { r.start(); } catch { fail("Dictation stopped."); }
+    };
+    try { r.start(); } catch { status.textContent = "Dictation unavailable."; return; }
     rec = r;
     status.textContent = "";
     mic.setAttribute("aria-pressed", "true");
