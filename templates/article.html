@@ -70,12 +70,12 @@
         </header>
         <div class="post-body e-content">{{ post.body_html|safe }}</div>
         {% if post.source_url != "" %}
-        <p class="original-source"><a class="u-syndication" href="{{ post.source_url }}" target="_blank" rel="syndication noopener noreferrer">View the original {{ post.source }} source</a></p>
+        <p class="original-source"><a class="u-syndication" href="{{ post.source_url }}" target="_blank" rel="syndication noopener noreferrer">{{ post.source }} source</a></p>
         {% endif %}
       </article>
       {% if related.len() > 0 %}
       <section class="related-posts" aria-labelledby="related-posts-title">
-        <h2 id="related-posts-title">Related writing</h2>
+        <h2 id="related-posts-title">Related</h2>
         <ul>
           {% for related_post in related %}
           <li>
@@ -92,7 +92,7 @@
         {% if let Some(previous) = previous %}<a rel="prev" href="/blog/{{ previous.slug }}/"><span>Older</span>{{ previous.title }}</a>{% endif %}
         {% if let Some(next) = next %}<a rel="next" href="/blog/{{ next.slug }}/"><span>Newer</span>{{ next.title }}</a>{% endif %}
       </nav>
-      <p class="back-link bottom-back-link"><a href="/blog/">Back to all writing</a></p>
+      <p class="back-link bottom-back-link"><a href="/blog/">All writing</a></p>
     </main>
     {% call chrome::footer() %}
   </div>

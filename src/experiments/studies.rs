@@ -183,7 +183,7 @@ fn ldsc() -> Study {
         result
     }).collect();
     Study {
-        title: "Follow the calculation with three variants",
+        title: "Three variants",
         intro: "Start with six samples and three variants. Compare the raw sum, the finite-sample correction, and a shorter window to see why each choice changes the LD score.",
         method: "Rust calculates this small example from synthetic genotypes. It illustrates the LD-score formula, while the full regression and sketch modes run in the native engine.",
         scenes,
@@ -287,7 +287,7 @@ fn system_health() -> Study {
     })
     .collect();
     Study {
-        title: "Current, stale and missing readings",
+        title: "Readings",
         intro: "How the panel shows a CPU reading depending on its age.",
         method: "",
         scenes,
@@ -331,7 +331,7 @@ fn volt() -> Study {
     recovered.input =
         "SHA-256\n1f616d44328815fcf2cabb78bf3ebf33803c1337ab963bd983f76bf9b77ec85d".into();
     Study {
-        title: "Follow the bytes through a frame",
+        title: "Bytes through a frame",
         intro: "Follow the file from text to a QR frame and back to the original bytes.",
         method: "Volt's native Rust commands encode and decode this recorded example. The input to the decoder is the generated PNG. The next device test uses a camera capture.",
         scenes: vec![original, encoded, recovered],
@@ -350,7 +350,7 @@ fn wedeo() -> Study {
         result
     }).collect();
     Study {
-        title: "Wedeo and FFmpeg, frame by frame",
+        title: "Wedeo and FFmpeg",
         intro: "The same H.264 stream decoded by both, with a checksum of each frame’s raw YUV420p bytes.",
         method: "All 4,608 bytes across the three frames match.",
         scenes,
@@ -394,7 +394,7 @@ fn tylax() -> Study {
         result
     }).collect();
     Study {
-        title: "Follow the mathematics into Typst",
+        title: "Mathematics into Typst",
         intro: "Choose a fraction, matrix, or sum and compare its LaTeX source, converted Typst, and preview.",
         method: "These retained examples record Tylax 0.3.6 output and Typst 0.15.1 previews. Their Degraded grade preserves the missing amsmath-handler diagnostic from that recording. SciPenAI authors Tylax.",
         scenes,
@@ -431,7 +431,7 @@ fn rustlyn() -> Study {
     identity.input = "expression → owning body → source range".into();
     identity.output = "bound_body.resolution_failure_for_expr(...)\n  → NotFound { lookup: Value, name: missingName }".into();
     Study {
-        title: "Trace a diagnostic back to its source",
+        title: "Diagnostics",
         intro: "When a name can’t be resolved, the error should point at that name.",
         method: "",
         scenes: vec![unresolved, identity],
@@ -503,7 +503,7 @@ fn compiler(swift: bool) -> Study {
     values.metrics = vec![metric("Cases", 4), metric("Reference comparison", "Equal")];
     Study {
         title: if swift {
-            "Compare two compiler outputs"
+            "Two compiler outputs"
         } else {
             "One function on .NET"
         },
@@ -535,7 +535,7 @@ fn battle() -> Study {
         result.metrics = vec![metric("Damage", dealt), metric("Remaining HP", health)]; result
     }).collect();
     Study {
-        title: "A battle, one action at a time",
+        title: "Battle",
         intro: "Keep the target's armor fixed and compare the starting scene, an attack, and a defended attack.",
         method: "Rust calculates this original demonstration rule and draws the scene with original SVG pieces. The native Plume project implements the Rust/Bevy game rewrite.",
         scenes,
@@ -559,7 +559,7 @@ fn graphics() -> Study {
         result.metrics = vec![metric("Rotation", format!("{angle}°")), metric("Vertices", 3), metric("View", "SVG study")]; result
     }).collect();
     Study {
-        title: "Follow a triangle through the graphics layers",
+        title: "Graphics layers",
         intro: "Rotate a triangle and see where each layer fits.",
         method: "",
         scenes,
@@ -587,7 +587,7 @@ fn terminal() -> Study {
         result.metrics = vec![metric("Selected frame", frame.frame), metric("Captured frames", 30)]; result
     }).collect();
     Study {
-        title: "Four frames from the Rust port",
+        title: "Four frames",
         intro: "Four frames from a 30-frame run of the print effect.",
         method: "Recorded from the Rust binary with seed 0 on a 24 × 3 canvas.",
         scenes,
@@ -647,7 +647,7 @@ fn geometry() -> Study {
         result.metrics = vec![metric("Intersection area", area), metric("Union area", a.area() + b.area() - area)]; result
     }).collect();
     Study {
-        title: "See the shared region",
+        title: "Shared region",
         intro: "Move the second rectangle from overlap to edge contact and then separation. Follow the change in intersection and union area.",
         method: "Rust calculates this independent example with axis-aligned rectangles. The next example connects a general polygon to Raygeo by Samuel Abels.",
         scenes,
@@ -670,7 +670,7 @@ fn basketball() -> Study {
         result.metrics = vec![metric("Mean", format!("{mean:.1}")), metric("Above threshold", format!("{count} / 5")), metric("Standard deviation", format!("{deviation:.2}"))]; result
     }).collect();
     Study {
-        title: "See what the threshold changes",
+        title: "Threshold",
         intro: "Choose a points threshold and inspect the same five synthetic games, their mean, and their spread.",
         method: "Rust calculates the mean, population standard deviation, and observed threshold fraction from the synthetic scores. The next integration runs the sample through BookSharp's analysis path.",
         scenes,

@@ -1,7 +1,6 @@
 <section class="experiment-intro" aria-labelledby="page-title">
   <div class="page-intro">
     <h1 id="page-title">Experiments</h1>
-    <p>Compilers, developer tools, Rust rewrites and a few things in finance and genomics. Each page shows one worked example.</p>
   </div>
 </section>
 
@@ -23,8 +22,7 @@
     {% for experiment in experiments %}
     <li class="experiment-row" data-category="{{ experiment.category.key() }}" id="{{ experiment.slug }}">
       <div class="experiment-row-main">
-        <h3><a href="/experiments/{{ experiment.slug }}/">{{ experiment.name }}</a></h3>
-        <p>{{ experiment.summary }}</p>
+        <h3><a href="/experiments/{{ experiment.slug }}/" title="{{ experiment.summary }}">{{ experiment.name }}</a></h3>
         <p class="stack-line">{{ experiment.stack }}</p>
       </div>
       <div class="experiment-row-side">
@@ -41,7 +39,7 @@
 <section class="oss-widget" aria-labelledby="oss-widget-title">
   <header class="section-heading">
     <div>
-      <h2 id="oss-widget-title">Smaller repositories</h2>
+      <h2 id="oss-widget-title">Repositories</h2>
     </div>
   </header>
   <ul class="oss-widget-grid">
@@ -73,11 +71,11 @@
 </section>
 
 <aside class="experiments-errata" aria-labelledby="errata-title">
-  <h2 id="errata-title">Shelved and small</h2>
+  <h2 id="errata-title">Shelved</h2>
   <ul>
     <li><a href="https://four-mana.pages.dev/" target="_blank" rel="noopener noreferrer">Four Mana (Liesa) ↗</a> — a mana-base calculator for Magic: The Gathering Commander decks.</li>
     <li><a href="https://sharifhsn.github.io/witness/" target="_blank" rel="noopener noreferrer">Grant Witness PoC ↗</a> (<a href="https://github.com/sharifhsn/witness" target="_blank" rel="noopener noreferrer">source ↗</a>) — matches NIH and NSF grant terminations against USAspending.gov.</li>
-    <li><strong>Plume</strong> — a Flash game rewritten in Rust and Bevy. Shelved.</li>
-    <li><strong>FactShort</strong> — a tool for researching claims and checking sources. Shelved.</li>
+    <li><strong>Plume</strong> — a Flash game rewritten in Rust and Bevy.</li>
+    <li><strong>FactShort</strong> — a tool for researching claims and checking sources.</li>
   </ul>
 </aside>

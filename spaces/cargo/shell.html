@@ -146,6 +146,10 @@ li::marker{color:var(--accent)}
 .note{background:var(--panel);border:1px solid var(--rule);border-left:3px solid var(--accent);border-radius:12px;padding:22px 24px;margin:30px 0;font-size:15px;line-height:1.8}
 .note h3{font-size:16px;margin:0 0 8px}
 .note p:last-child{margin-bottom:0}
+.more{margin:0 0 22px;max-width:740px}
+.more summary{cursor:pointer;font:12px/1.4 var(--mono);color:var(--muted);padding:6px 0}
+.more summary:hover{color:var(--accent)}
+.more[open] summary{margin-bottom:12px}
 .sources{font-size:13px;line-height:1.6;max-width:none;padding-left:24px}
 .sources li{margin-bottom:12px}
 .source-kind{font:10px var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-left:6px}
@@ -201,13 +205,12 @@ li::marker{color:var(--accent)}
 <div class="wrap" id="top">
 <div class="hero">
   <h1>Making Cargo<br>faster</h1>
-  <p class="dek">This space collects my Cargo work in one place: an essay on how Buck2 and Bazel reuse work and what I would change in Cargo’s execution engine, and two prototypes that measure what a Rust build keeps on disk.</p>
   <div class="facts"><span><b>Essay</b> · 8 Nov 2026</span><span><b>Prototypes</b> · Sep–Oct 2026</span><span><b>Projects</b> · Bevy, Polars, Nushell, Ruff, uv</span></div>
 </div>
 
 <figure class="reel" id="reel" aria-labelledby="reel-title">
   <div class="reel-head">
-    <span class="title" id="reel-title">What does Cargo keep?<span class="long">&nbsp;· from my application film</span></span>
+    <span class="title" id="reel-title">What Cargo keeps</span>
     <span class="reel-ctl"><button type="button" id="reel-toggle" aria-controls="reel-canvas">Pause</button></span>
   </div>
   <div class="stage"><canvas id="reel-canvas" role="img" aria-label="Animation: Cargo storage experiments. Evicting old configurations shrinks Ruff's target directory from 14.70 to 5.64 GiB, but the first return to an evicted configuration takes 61.72 seconds instead of 5.07. Compact rustc and Wild artifacts shrink Bevy from 12.514 to 2.582 GiB."></canvas></div>
@@ -216,7 +219,7 @@ li::marker{color:var(--accent)}
     <button type="button" class="chip" data-scene="1" aria-pressed="false"><span class="meter"></span><span class="n">rustc + Wild</span><span class="t">Keep compact artifacts</span></button>
     <button type="button" class="chip" data-scene="2" aria-pressed="false"><span class="meter"></span><span class="n">Tradeoff</span><span class="t">Which cost matters?</span></button>
   </div>
-  <figcaption class="reel-note"><p>Separate experiments with different workloads; their savings cannot be added. Details and sources are in <a href="#keep">the field notes</a>.</p></figcaption>
+  <figcaption class="reel-note"><p>Separate experiments with different workloads; their savings cannot be added. <a href="#keep">Field notes</a></p></figcaption>
 </figure>
 
 <div class="layout">
@@ -229,7 +232,6 @@ li::marker{color:var(--accent)}
 <div id="essay" class="part-head">
   <p class="part"><span>8 November 2026</span></p>
   <h2 class="part-title">Making Cargo faster</h2>
-  <p class="part-dek">How Buck2 and Bazel reuse work, where Cargo spends time, and what I would change in its execution engine.</p>
 </div>
 {{article}}
 
@@ -238,10 +240,10 @@ li::marker{color:var(--accent)}
 <div id="keep" class="part-head">
   <p class="part"><span>4 October 2026</span></p>
   <h2 class="part-title">What Cargo keeps</h2>
-  <p class="part-dek">Two separate prototypes to reduce Rust build storage. Both comparisons keep full debug information and incremental compilation.</p>
+  <p class="part-dek">Both comparisons keep full debug information and incremental compilation.</p>
 </div>
 
-<section id="retention"><div class="section-num">A</div><h2>Cargo: remove artifacts for obsolete configurations</h2>
+<section id="retention"><div class="section-num">A</div><h2>Evict old configurations</h2>
 <p class="lead">Cargo retains the complete graphs that active sessions, published outputs, and registered executions still need. After a successful configuration change, it removes recorded units that have no live owner.</p>
 <p>A compilation failure preserves the previous successful session roots. The tradeoff is explicit: a return to an evicted configuration recompiles its graph.</p>
 <div class="stats">
@@ -258,9 +260,11 @@ li::marker{color:var(--accent)}
 <tr><td>Ruff</td><td class="num">3</td><td class="num">14.70 GiB</td><td class="num">5.64 GiB</td><td class="num">61.6%</td><td class="num">5.07 → 61.72 s</td></tr>
 <tr><td>uv</td><td class="num">3</td><td class="num">28.55 GiB</td><td class="num">11.11 GiB</td><td class="num">61.1%</td><td class="num">6.33 → 123.93 s</td></tr>
 </tbody></table></div>
+<details class="more"><summary>Details</summary>
 <p>Each paired history used identical sources, source edits, configurations, compiler, Cargo binary, and CPU. The targets started empty, so these results do not establish cleanup of arbitrary old targets. The scopes cover selected applications, library tests, and transitive dependencies rather than every workspace target.</p>
 <p>The next build reused all artifacts in both arms for all five projects. Five interleaved warm samples per operation and arm also reused all compiler artifacts for check, build, test, and Clippy. Warm median differences were about zero to 50 ms, with about 50 ms measurement steps, so these measurements do not establish a speed improvement. The Bevy/Polars/Nushell run completed 326 commands and 45 exact runtime oracles; the Ruff/uv run completed 201 commands and 26.</p>
 <p>The Cargo code uses provisional nightly flags, <code>-Zactive-artifacts</code> and <code>-Zbuild-dir-new-layout</code>. It needs design review, a platform lifetime contract, and a port to an agreed Cargo revision before upstream submission. Native Windows lifetime and full-workspace concurrency coverage remain incomplete, and temporary graph replacement needs space for both configurations before collection.</p>
+</details>
 <ul class="links">
 <li><a href="https://github.com/sharifhsn/cargo/tree/codex/active-artifacts">Cargo implementation ↗</a></li>
 <li><a href="https://github.com/sharifhsn/cargo/blob/codex/active-artifacts/src/compiler/active_artifacts.rs">Retention module ↗</a></li>
@@ -269,7 +273,7 @@ li::marker{color:var(--accent)}
 </ul>
 </section>
 
-<section id="compact"><div class="section-num">B</div><h2>rustc and Wild: compact compiler artifacts</h2>
+<section id="compact"><div class="section-num">B</div><h2>Compact artifacts</h2>
 <p class="lead">This prototype combines compressed objects and metadata, shared object/debug storage, and smaller incremental compiler state.</p>
 <p>Wild reads the compact library representation directly, which avoids an expanded archive before the link. The compiler rebuilds a dependency-graph lookup index in memory rather than storing that index on disk.</p>
 <div class="table-wrap"><table>
@@ -279,7 +283,9 @@ li::marker{color:var(--accent)}
 <tr><td>Polars</td><td class="num">8.145 GiB</td><td class="num">1.489 GiB</td><td class="num">81.7%</td></tr>
 <tr><td>Nushell</td><td class="num">5.850 GiB</td><td class="num">1.498 GiB</td><td class="num">74.4%</td></tr>
 </tbody></table></div>
+<details class="more"><summary>Details</summary>
 <p>These are separate September 28 experiments, with different workloads and source snapshots from the retention table. Do not add the savings or infer a combined result. Both arms used Zstd final DWARF with full debug information and incremental compilation. Clean builds took 9–22% longer in single comparisons on a shared host. Some edited builds and relinks were faster, but those timings do not establish a general speed improvement.</p>
+</details>
 <div class="principle"><p>Eviction pays for a recompile when an old configuration becomes active again. Compression keeps the configuration and pays encode/decode and index reconstruction along the compiler and linker path.</p></div>
 <ul class="links">
 <li><a href="https://github.com/sharifhsn/rust/tree/codex/compact-artifacts-2026-09-28">Measured compiler snapshot ↗</a></li>
@@ -297,7 +303,7 @@ git clone --single-branch --branch codex/active-artifacts https://github.com/sha
 git clone --single-branch --branch codex/target-size-research https://github.com/sharifhsn/rust.git rust</code></pre>
 </section>
 
-<footer class="foot"><span>Sharif Haason · a space on <a href="https://sharifhsn.dev/">sharifhsn.dev</a></span><span>Essay diagrams rendered with <a href="https://d2lang.com/">D2</a> + ELK · <a href="#top">Back to top ↑</a></span></footer>
+<footer class="foot"><span>Sharif Haason · <a href="https://sharifhsn.dev/">sharifhsn.dev</a></span><span><a href="#top">Top ↑</a></span></footer>
 </main></div>
 </div>
 

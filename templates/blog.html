@@ -43,7 +43,6 @@
     <main id="main" class="content blog-content writing-index">
       <section class="page-intro" aria-labelledby="page-title">
         <h1 id="page-title">Writing</h1>
-        <p>Essays and commentary on software, finance, economics, and policy.</p>
       </section>
       <div class="blog-layout">
         <aside class="tag-filter" aria-label="Filter writing">
@@ -86,7 +85,6 @@
           <button class="filter-clear" type="button" data-clear-filters hidden>Clear filters</button></div>
           <div class="search-empty" data-search-empty hidden>
             <h2>No matching writing</h2>
-            <p>Try another search or clear the filters to browse writing.</p>
           </div>
           <ol id="writing-results" class="post-list">
         {% for post in posts %}
@@ -94,8 +92,7 @@
           <article class="post-row h-entry" data-study-note="{{ post.study_note }}" data-tags="{{ post.tag_keys }}" data-search="{{ post.search_text }}" aria-labelledby="post-title-{{ post.slug }}">
             <time class="post-date dt-published" datetime="{{ post.date }}">{{ post.date_display }}</time>
             <div class="post-summary">
-              <h2 id="post-title-{{ post.slug }}"><a class="post-title p-name u-url" href="/blog/{{ post.slug }}/">{{ post.title }}</a></h2>
-              <p class="post-description p-summary">{{ post.description }}</p>
+              <h2 id="post-title-{{ post.slug }}"><a class="post-title p-name u-url" href="/blog/{{ post.slug }}/" title="{{ post.description }}">{{ post.title }}</a></h2>
               {% if post.source_url != "" || post.display_tags.len() > 0 %}
               <ul class="post-labels" aria-label="Post type and topics">
                 {% if post.source_url != "" %}<li class="post-source"><a class="post-source-link" href="{{ post.source_url }}" target="_blank" rel="noopener noreferrer" aria-label="View original {{ post.source }} source"><span>{{ post.source }}</span></a></li>{% endif %}

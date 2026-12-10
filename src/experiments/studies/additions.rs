@@ -63,7 +63,7 @@ fn tessera() -> Study {
     })
     .collect();
     Study {
-        title: "How the protocol works",
+        title: "Protocol",
         intro: "Four rules in the protocol, each with an example transaction.",
         method: "All four are implemented and tested in the Rust workspace.",
         scenes,
@@ -130,7 +130,7 @@ fn rowla() -> Study {
     })
     .collect();
     Study {
-        title: "Rowla on screen",
+        title: "Screenshots",
         intro: "Screenshots of the released beta.",
         method: "",
         scenes,

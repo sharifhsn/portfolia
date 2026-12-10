@@ -1,7 +1,7 @@
 <section class="introduction world-intro" aria-labelledby="page-title">
   <div class="intro-copy">
     <h1 id="page-title">Sharif Haason</h1>
-    <p class="intro-lead">I’m a software engineer. I write about Rust, compilers and quantitative finance, and the larger things I build each have a space below.</p>
+    <p class="intro-lead">Software engineer</p>
     <nav class="quick-links" aria-label="Profile links">
       <a class="button-primary" href="https://github.com/sharifhsn/" rel="me">{% call chrome::icon("github") %}GitHub</a>
       <a class="button-secondary" href="/experiments/">Experiments</a>
@@ -80,38 +80,35 @@
 
 <div class="home-work">
   <section class="home-writing" aria-labelledby="recent-writing-title">
-    <header class="section-heading"><h2 id="recent-writing-title">Recent writing</h2><a class="section-more" href="/blog/">All writing →</a></header>
+    <header class="section-heading"><h2 id="recent-writing-title">Writing</h2><a class="section-more" href="/blog/">All →</a></header>
     <ul class="recent-posts">
       {% for post in recent_posts %}
       <li><article>
         <time datetime="{{ post.date }}">{{ post.date_display }}</time>
-        <h3><a href="/blog/{{ post.slug }}/">{{ post.title }}</a></h3>
-        <p>{{ post.description }}</p>
+        <h3><a href="/blog/{{ post.slug }}/" title="{{ post.description }}">{{ post.title }}</a></h3>
       </article></li>
       {% endfor %}
     </ul>
   </section>
   <section class="home-project" aria-labelledby="home-project-title">
-    <header class="section-heading"><h2 id="home-project-title">Side quests</h2><a class="section-more" href="/experiments/">Experiments →</a></header>
+    <header class="section-heading"><h2 id="home-project-title">Experiments</h2><a class="section-more" href="/experiments/">All →</a></header>
     <div class="home-tool">
       <h3><a href="https://github.com/sharifhsn/ldsc">LD score regression in Rust</a></h3>
-      <p>LD scores for 1000 Genomes in 85 seconds instead of 26 minutes, with identical output.</p>
+      <p>1000 Genomes: 85 seconds instead of 26 minutes, identical output.</p>
     </div>
     <div class="home-tool">
       <h3><a href="/experiments/rust-target-size/">Rust target size prototypes</a></h3>
-      <p>Two ways to make Rust’s <code>target/</code> folder 61–82% smaller, measured on Bevy, Polars, Nushell, Ruff and uv.</p>
+      <p><code>target/</code> 61–82% smaller on Bevy, Polars, Nushell, Ruff and uv.</p>
     </div>
     <div class="home-tool">
-      <h3><a href="https://cargo.sharifhsn.dev/">Making Cargo faster</a></h3>
-      <p>How Cargo schedules Rust builds, what Buck2 and Bazel cache, and which changes are worth measuring.</p>
+      <h3><a href="https://cargo.sharifhsn.dev/" title="How Cargo schedules Rust builds, what Buck2 and Bazel cache, and which changes are worth measuring.">Making Cargo faster</a></h3>
     </div>
     <div class="home-tool">
-      <h3><a href="https://github.com/sharkdp/hexyl/pull/173">hexyl performance work</a></h3>
-      <p>Profiled the hex viewer and cut formatting and buffered I/O overhead across several upstream pull requests.</p>
+      <h3><a href="https://github.com/sharkdp/hexyl/pull/173" title="Profiled the hex viewer and cut formatting and buffered I/O overhead across several upstream pull requests.">hexyl performance work</a></h3>
     </div>
     <div class="home-tool">
       <h3><a href="/projects/hornet/">Hornet FX desk</a></h3>
-      <p>A USD/MXN options worksheet from a graduate course that reprices the portfolio as you edit it.</p>
+      <p>USD/MXN options worksheet</p>
     </div>
   </section>
 </div>

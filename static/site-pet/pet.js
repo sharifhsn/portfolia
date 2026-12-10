@@ -82,13 +82,13 @@
 
   function setPanel(text, ...buttons) {
     say.textContent = text;
+    say.hidden = !text;
     actions.replaceChildren(...buttons);
   }
   const btn = (label, onclick, primary) => h("button", { type: "button", class: primary ? "sp-btn sp-primary" : "sp-btn", onclick }, label);
 
   function greet() {
-    setPanel(`Hi. ${cfg.main ? "This site" : cfg.name} is still a work in progress. If something looks wrong or could be better, point at it and tell me.`,
-      btn("Give feedback", startPicking, true));
+    setPanel("", btn("Give feedback", startPicking, true));
   }
 
   function toggle(open = panel.hidden) {
@@ -361,7 +361,7 @@
   const ctxList = h("ul", { class: "sp-ctx-list" });
   const ctxSummary = h("summary", {});
   const ctxBox = h("details", { class: "sp-ctx", hidden: true }, ctxSummary, ctxList);
-  const note = h("textarea", { class: "sp-note", rows: 4, maxlength: 2000, placeholder: "What should change?", "aria-label": "Your feedback", oninput: () => draft(note.value) });
+  const note = h("textarea", { class: "sp-note", rows: 4, maxlength: 2000, placeholder: "What should change?", "aria-label": "Feedback", oninput: () => draft(note.value) });
   const trap = h("input", { class: "sp-trap", tabindex: "-1", autocomplete: "off", "aria-hidden": "true" });
   const status = h("p", { class: "sp-status", "aria-live": "polite" });
   // Cmd+Enter on Apple devices, Ctrl+Enter elsewhere, sends at once.
@@ -623,7 +623,7 @@
   }
   function summarize() {
     const on = ctxItems.filter((c) => c.on).length;
-    ctxSummary.textContent = `Page details: ${on} of ${ctxItems.length} included`;
+    ctxSummary.textContent = `Page details: ${on} of ${ctxItems.length}`;
   }
 
   async function prepareContext() {
@@ -689,7 +689,7 @@
       });
       if (res.status === 429) {
         send.disabled = false;
-        status.textContent = "That's a lot of notes in one minute. Wait a moment, then send it again.";
+        status.textContent = "Wait a moment, then send it again.";
         return;
       }
       if (!res.ok) throw new Error(String(res.status));
@@ -699,7 +699,7 @@
       panel.hidden = false;
     } catch {
       send.disabled = false;
-      status.textContent = "That didn't send. Your note is kept in this browser, so you can send it again later.";
+      status.textContent = "That didn't send. The note is kept in this browser.";
     }
   }
 })();

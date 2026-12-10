@@ -1,7 +1,6 @@
 {% if let Some(study) = experiment_study %}
 <section class="experiment-study" id="demo" aria-labelledby="study-title">
-  <h2 id="study-title">{{ study.title }}</h2>
-  <p>{{ study.intro }}</p>
+  <h2 id="study-title" title="{{ study.intro }}">{{ study.title }}</h2>
   {% if let Some(audio) = study.audio %}
   <audio controls preload="none" aria-label="Original synthetic speech sample"><source src="{{ audio }}" type="audio/mpeg"><a href="{{ audio }}">Download the speech sample</a></audio>
   {% endif %}
