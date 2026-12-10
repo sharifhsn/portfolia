@@ -8,7 +8,7 @@ Make sharifhsn.dev a desktop that acts as the sitemap for every public subdomain
 
 ## State (2026-12-09)
 
-- **Phase 1, design note: done.** See `NOTE.md`, which has concepts A, B, C and the résumé view D. It's registered in the vault with `lain-vault add`. **We're waiting on Sharif to pick A, B or C** and to answer the other two questions in the note.
+- **Phase 1, design note: done.** See `NOTE.md`, which has concepts A, B, C and the résumé view D. It's registered in the vault (`obsidian://open?vault=Lain&file=Reports/desktop/NOTE.md`). **We're waiting on Sharif to pick A, B or C** and to answer the other two questions in the note.
 - **Phase 2, first slice: not started.** Nothing in `templates/`, `src/` or `static/` has changed on this branch yet.
 
 ## Where things are
