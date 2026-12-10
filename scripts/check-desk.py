@@ -80,7 +80,7 @@ def main() -> int:
         # Phone: a launcher; folders follow their link, documents are a dock.
         phone = page(390, 844, "index.html")
         assert phone.locator(".desk-views").is_hidden()
-        assert phone.locator(".folder").count() == 9
+        assert phone.locator(".folder").count() == 8
         assert phone.locator(".docs").evaluate("e => getComputedStyle(e).position") == "fixed"
         shot(phone, "desk-390")
         phone.evaluate("addEventListener('click', e => { window.prevented = e.defaultPrevented; e.preventDefault(); })")

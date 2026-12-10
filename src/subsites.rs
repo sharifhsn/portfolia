@@ -95,15 +95,6 @@ pub(super) const ALL: &[Subsite] = &[
         glyph: "window",
         pet: "",
     },
-    Subsite {
-        key: "abc",
-        name: "abc conjecture",
-        url: "https://abc.sharifhsn.dev/",
-        host: "abc.sharifhsn.dev",
-        summary: "The abc conjecture, explained visually.",
-        glyph: "abc",
-        pet: "",
-    },
 ];
 
 /// Pages of this site that sit on the desktop as documents.
