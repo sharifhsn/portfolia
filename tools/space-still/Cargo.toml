@@ -1,0 +1,11 @@
+[package]
+name = "space-still"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "The home page Space as a still image, drawn with FFrames from the same Rust scene the page runs."
+
+[dependencies]
+space = { path = "../../wasm/space" }
+fframes = { version = "=1.4.4", features = ["cli"] }
+clap = "4"

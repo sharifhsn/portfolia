@@ -5,8 +5,8 @@
 //! `glyph` names the symbol drawn on the folder (`static/img/desktop.svg`),
 //! and the folder's colour is set per `key` in `static/css/desk.css`.
 //!
-//! Each `key` also has a machine in the Space (`MACHINES` in
-//! `static/js/space.js`); a new site needs one there.
+//! Each `key` also has a structure in the Space (`SITES` and `build` in
+//! `wasm/space/src/lib.rs`, in this order); a new site needs one there.
 //!
 //! New public site in `deploy-site list` → add it here.
 
@@ -16,6 +16,8 @@ pub(super) struct Subsite {
     pub(super) url: &'static str,
     pub(super) host: &'static str,
     pub(super) summary: &'static str,
+    /// One short line, shown beside the structure in the Space.
+    pub(super) line: &'static str,
     pub(super) glyph: &'static str,
 }
 
@@ -26,6 +28,7 @@ pub(super) const ALL: &[Subsite] = &[
         url: "https://bomain.sharifhsn.dev/",
         host: "bomain.sharifhsn.dev",
         summary: "A framework for visualizing software, focusing on memory management.",
+        line: "Software drawn down to memory",
         glyph: "cube",
     },
     Subsite {
@@ -34,6 +37,7 @@ pub(super) const ALL: &[Subsite] = &[
         url: "https://softmap.sharifhsn.dev/",
         host: "softmap.sharifhsn.dev",
         summary: "A visual map of a program and its parts.",
+        line: "A map of a program",
         glyph: "map",
     },
     Subsite {
@@ -42,6 +46,7 @@ pub(super) const ALL: &[Subsite] = &[
         url: "https://imre.sharifhsn.dev/",
         host: "imre.sharifhsn.dev",
         summary: "An experimental ahead-of-time compiler for typed Python, written in Rust, with LLVM, .NET and WebAssembly backends.",
+        line: "Typed Python, compiled ahead of time",
         glyph: "chip",
     },
     Subsite {
@@ -50,6 +55,7 @@ pub(super) const ALL: &[Subsite] = &[
         url: "https://cargo.sharifhsn.dev/",
         host: "cargo.sharifhsn.dev",
         summary: "Making Cargo faster: how Buck2 and Bazel reuse work, and what a Rust build keeps on disk.",
+        line: "Faster Rust builds",
         glyph: "crate",
     },
     Subsite {
@@ -58,6 +64,7 @@ pub(super) const ALL: &[Subsite] = &[
         url: "https://wedeo.sharifhsn.dev/",
         host: "wedeo.sharifhsn.dev",
         summary: "A rewrite of FFmpeg in Rust.",
+        line: "FFmpeg in Rust",
         glyph: "play",
     },
     Subsite {
@@ -66,6 +73,7 @@ pub(super) const ALL: &[Subsite] = &[
         url: "https://triage.sharifhsn.dev/",
         host: "triage.sharifhsn.dev",
         summary: "Maps a repository's code, links each issue to the code it touches, and replays recorded bug repros step by step.",
+        line: "Issues linked to the code they touch",
         glyph: "list",
     },
     Subsite {
@@ -74,6 +82,7 @@ pub(super) const ALL: &[Subsite] = &[
         url: "https://riir.sharifhsn.dev/",
         host: "riir.sharifhsn.dev",
         summary: "Rust ports, partial rewrites and alternatives to established software.",
+        line: "Rust rewrites, indexed",
         glyph: "swap",
     },
     Subsite {
@@ -82,6 +91,7 @@ pub(super) const ALL: &[Subsite] = &[
         url: "https://areweguiyet.sharifhsn.dev/",
         host: "areweguiyet.sharifhsn.dev",
         summary: "Rust GUI toolkits: releases, downloads, platforms, accessibility and use in Rust rewrites.",
+        line: "Rust GUI toolkits compared",
         glyph: "window",
     },
 ];

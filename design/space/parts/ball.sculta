@@ -1,4 +1,0 @@
-# A unit ball (diameter 1) resting on z = 0.
-ball = sphere(0.5, segs=32)
-  | move(0, 0, 0.5)
-  | mat("ball", color=(1, 1, 1), metallic=0.2, roughness=0.25)

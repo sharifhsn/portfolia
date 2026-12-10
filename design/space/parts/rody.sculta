@@ -1,3 +1,0 @@
-# A unit rod along y.
-rod = cyl(0.5, 1.0, segs=20, axis=y)
-  | mat("rod", color=(1, 1, 1), metallic=0.6, roughness=0.3)

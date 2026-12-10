@@ -134,11 +134,10 @@ screenshots each state.
 
 ### The Space (December 10, 2026)
 
-Sharif found the folders and the CSS world "flat and boring" and asked for projects with a visual component,
-designed first with Nano Banana 3, then built in the Bomain 3D engine. Since then the home page draws each
-project as one small machine on a dark tile, in WebGPU. The parts are Sculta GLBs and the renderer is
-Bomain's. After the first pass he asked for "less busy, simpler, cleaner ... get space, lower density":
-one shape per project, no connecting lines, wide gaps, almost no motion, and no documents column (the menu bar
-links them). The folders remain as the no-WebGPU fallback, and for keyboard focus, which lights the plot.
-The world view and its toggle are gone. See `design/space/README.md`.
+Sharif rejected the tile version as "plain bullshit" and asked for a beautiful, interactive sci-fi scene, built with
+WebGPU and as much Rust as possible, that works well on phones. The home page is now one night scene: a black sea
+with a lit structure per project, under fog and stars. Visitors fly to a structure, see its name and one line, and
+open the site. Rust (`wasm/space`) owns the scene, camera and picking; the JavaScript only forwards input and
+draws. An FFrames still of the same scene is the first paint and the no-WebGPU fallback. See
+`design/space/README.md`.
 

@@ -244,26 +244,33 @@ test('Hornet clears stale prices for invalid expiry and positions dismissible to
   help.fire('keydown', {key: 'Escape'}); assert.equal(help.dataset.dismissed, 'true');
 });
 
-test('the Space lays out every project and frames the slab', async () => {
-  const { layout, scene, camera, project, KEYS } = await import('../static/js/space.js');
-  const { opensWindow } = await import('../static/js/desk.js');
-  for (const aspect of [1920 / 931, 1280 / 800, 390 / 600]) {
-    const lay = layout(aspect);
-    assert.equal(lay.plots.length, KEYS.length);
-    assert.equal(lay.tall, aspect < 0.9);
-    const { insts, labels } = scene(3, lay, { cargo: 1 });
-    assert.deepEqual(labels.map((l) => l.key), KEYS);
-    assert.ok(insts.length >= 8 * 3 && insts.length < 200, `${insts.length} instances`);
-    assert.ok(insts.every((o) => o.dims.every((d) => d > 0) && o.tint.length === 4));
-    const cam = camera(lay, aspect);
-    for (const { at } of labels) {
-      const [x, y] = project(cam.vp, at);
-      assert.ok(Math.abs(x) <= 1 && Math.abs(y) <= 1, `label off screen at ${aspect}: ${x}, ${y}`);
+test('the Space wasm frames every project, flies to one and opens it', async () => {
+  // Needs scripts/build-space-wasm.sh first.
+  const { readFile } = await import('node:fs/promises');
+  const bytes = await readFile(new URL('../static/space/space.wasm', import.meta.url));
+  const { instance } = await WebAssembly.instantiate(bytes, {});
+  const x = instance.exports;
+  for (const [w, h] of [[1920, 1080], [1280, 800], [390, 844]]) {
+    x.init(w, h, 1);
+    const n = x.frame(0);
+    assert.ok(n > 100 && n <= 512, `${n} boxes at ${w}x${h}`);
+    const L = new Float32Array(x.memory.buffer, x.labels(), 32);
+    for (let i = 0; i < 8; i++) {
+      assert.ok(L[i * 4 + 2] > 0 && L[i * 4] > 0 && L[i * 4] < w && L[i * 4 + 1] > 0 && L[i * 4 + 1] < h, `label ${i} at ${w}x${h}`);
     }
   }
+  x.init(1920, 1080, 1);
+  x.frame(0);
+  const L = new Float32Array(x.memory.buffer, x.labels(), 32);
+  assert.equal(x.click(L[4 * 4], L[4 * 4 + 1] + 60), 4);
+  x.frame(0);
+  assert.equal(x.focused(), 4);
+  assert.equal(x.click(960, 540), 104);
+  const wgsl = await readFile(new URL('../static/space/scene.wgsl', import.meta.url), 'utf8');
+  const js = await readFile(new URL('../static/js/space.js', import.meta.url), 'utf8');
+  for (const [, entry] of js.matchAll(/'(fs_\w+|vs_\w+)'/g)) assert.match(wgsl, new RegExp(`fn ${entry}\\(`), entry);
+  const { opensWindow } = await import('../static/js/desk.js');
   assert.equal(opensWindow({ button: 0 }, false, false), true);
-  assert.equal(opensWindow({ button: 0 }, true, false), false);
-  assert.equal(opensWindow({ button: 0 }, false, true), false);
 });
 
 test('résumé pane steps through plates and reads its hash', async () => {

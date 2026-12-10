@@ -67,47 +67,42 @@ def main() -> int:
         assert home.locator(".dock a[rel=me]").count() == 4, "profiles missing from the dock"
         assert home.locator(".docs").is_hidden(), "documents drawn twice (the menu bar has them)"
         shot(home, "space-1920")
-        # Hovering a plot lights its label; a click opens its window, Escape closes it.
-        canvas = home.locator("canvas.space").bounding_box()
+        assert home.locator(".space-poster").is_hidden(), "the still stays over the live scene"
+        # Hovering a structure lights its label; a click flies there and shows
+        # the line and Open; a second click opens the site.
         label = home.locator(".space-label.f-wedeo").bounding_box()
-        home.mouse.move(label["x"] + label["width"] / 2, label["y"] - 60)
+        target = (label["x"] + label["width"] / 2, label["y"] + label["height"] + 50)
+        home.mouse.move(*target)
         home.wait_for_selector(".space-label.f-wedeo.is-hot")
         shot(home, "space-1920-hover")
-        home.mouse.click(label["x"] + label["width"] / 2, label["y"] - 60)
-        home.wait_for_selector(".desk-window:not([hidden])")
-        assert home.locator(".window-host").inner_text() == "wedeo.sharifhsn.dev"
-        shot(home, "space-1920-window")
+        home.mouse.click(*target)
+        home.wait_for_selector(".space-label.f-wedeo.is-focus .space-open")
+        assert home.evaluate("location.hash") == "#wedeo"
+        home.wait_for_timeout(2500)
+        shot(home, "space-1920-wedeo")
         home.keyboard.press("Escape")
-        assert home.locator(".desk-window").is_hidden()
-        # Keyboard: a focused folder lights its plot.
+        home.wait_for_selector(".space-label.f-wedeo:not(.is-focus)")
+        # Keyboard: a focused folder flies to its structure.
         home.locator(".folder.f-cargo").focus()
-        home.wait_for_selector(".space-label.f-cargo.is-hot")
-        assert canvas["height"] > 800
+        home.wait_for_selector(".space-label.f-cargo.is-focus")
         home.close()   # each live canvas costs SwiftShader a CPU; keep one at a time
 
-        mid = page(1280, 800, "index.html")
-        mid.wait_for_selector('.desk[data-view="space"]', timeout=60000)
-        mid.wait_for_timeout(1500)
+        mid = page(1280, 800, "index.html#imre")
+        mid.wait_for_selector(".space-label.f-imre.is-focus", timeout=60000)
+        mid.wait_for_timeout(2500)
         assert mid.evaluate("document.documentElement.scrollHeight") <= 800, "home scrolls at 1280"
-        shot(mid, "space-1280")
+        shot(mid, "space-1280-imre")
         mid.close()
 
-        # Without WebGPU: the folders, with the documents and their windows.
+        # Without WebGPU: the FFrames still with every label a link.
         flat = page(1920, 931, "index.html", gpu=False)
-        assert flat.locator(".desk").get_attribute("data-view") == "folders"
+        flat.wait_for_selector(".desk.space-still .space-label")
+        assert flat.locator(".space-poster").is_visible()
         assert flat.locator("canvas.space").is_hidden()
-        shot(flat, "desk-1920-folders")
-        flat.locator(".folder.f-wedeo").click()
-        flat.wait_for_selector(".desk-window:not([hidden])")
-        assert flat.locator(".window-host").inner_text() == "wedeo.sharifhsn.dev"
-        flat.keyboard.press("Escape")
-        flat.locator('.doc[data-doc="experiments"]').click()
-        flat.wait_for_selector('.desk-window:not([hidden]) [data-pane="experiments"]:not([hidden])')
-        assert flat.locator('[data-pane="experiments"] a').count() == 5
-        shot(flat, "desk-1920-experiments")
-        flat.locator('.doc[data-doc="writing"]').click()
-        assert flat.locator('[data-pane="writing"]').is_visible()
-        flat.keyboard.press("Escape")
+        assert flat.locator(".space-label:not([hidden])").count() == 8
+        shot(flat, "space-1920-still")
+        with flat.expect_request(lambda r: "wedeo.sharifhsn.dev" in r.url):
+            flat.locator(".space-label.f-wedeo").click()
         flat.close()
 
         # Phone: the Space in a tall layout over the profiles; documents are a dock; a tap goes to the site.
@@ -117,8 +112,13 @@ def main() -> int:
         assert phone.locator(".docs").evaluate("e => getComputedStyle(e).position") == "fixed"
         shot(phone, "space-390")
         tag = phone.locator(".space-label.f-wedeo").bounding_box()
+        spot = (tag["x"] + tag["width"] / 2, tag["y"] + tag["height"] + 18)
+        phone.mouse.click(*spot)
+        phone.wait_for_selector(".space-label.f-wedeo.is-focus")
+        phone.wait_for_timeout(2500)
+        shot(phone, "space-390-wedeo")
         with phone.expect_request(lambda r: "wedeo.sharifhsn.dev" in r.url):
-            phone.mouse.click(tag["x"] + tag["width"] / 2, tag["y"] - 35)
+            phone.locator(".space-label.f-wedeo .space-open").click()
         phone.close()
 
         # Résumé: a line opens its work in the pane; arrows step plates.

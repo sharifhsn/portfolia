@@ -7,3 +7,4 @@
 /static/models/*.gguf
 
 .env
+/static/space/space.wasm

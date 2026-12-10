@@ -1,0 +1,17 @@
+[package]
+name = "space"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# The home page scene: layout, animation, camera and picking, compiled to
+# wasm32-unknown-unknown for static/js/space.js and natively for the still.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

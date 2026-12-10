@@ -38,6 +38,7 @@ jobs:
           npm run build:chat-runtime
           ./scripts/fetch-chat-model.sh
           ./scripts/build-hornet-wasm.sh
+          ./scripts/build-space-wasm.sh
       - name: Verify Juice source bundle
         run: node scripts/verify-juice-bundle.mjs
       - name: Build static site

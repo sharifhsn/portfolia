@@ -1,17 +1,25 @@
 # The Space
 
-The home page draws every project as a small machine on its own tile, in WebGPU (`static/js/space.js`).
+The home page is one night scene: a black sea with a lit structure per project. A visitor can fly to any structure and open its site.
 
-- **Concepts:** Nano Banana 3 stills in `concepts/`, made with `agy-image`; the prompts are in `concepts/agy-image.jsonl`. The city (`space-city.jpg`) was the starting point. Sharif then asked for much less: more space, lower density, one shape per project.
-- **Parts:** Sculta sources in `parts/`, built to `static/space/*.glb` with Bomain's builder (`projects/softmap/tools/bomain/sculta`):
-
-  ```bash
-  ~/lain/projects/softmap/tools/bomain/sculta/target/release/bomain-sculta --root . --parts design/space/parts --out static/space --cache ~/.cache/space-sculta
-  ```
-
-  `cube.glb` and `alu.glb` are copied from Bomain's `assets/bomain`.
-- **Renderer:** Bomain's (`web/machine3d.html`), cut down to the instanced-parts pass: GGX with key, fill and rim lights, a shadow map, AgX and 4x MSAA. Tints with alpha ≥ 2 are emissive.
-- **Scene:** `MACHINES` in `space.js`, one function per project key. `scene()`, `layout()` and `camera()` are pure, so tests and a still renderer can use them.
-- **Fallback:** without WebGPU the page keeps the folder grid. Without JS, plain links.
-- **Check:** `scripts/shoot.sh -o OUT index resume`, then `scripts/check-desk.py OUT`. It runs WebGPU on SwiftShader.
-- **Next:** an FFrames still of the same scene, for the no-WebGPU fallback and the link preview.
+- **Concepts:** Nano Banana 3 stills in `concepts/`, made with `agy-image`; the prompts are in `concepts/agy-image.jsonl`. The build follows `archipelago.jpg`. `concepts-v1/` holds the earlier tile design that Sharif rejected.
+- **References:** `MOODBOARD.md` and `refs/` hold ten WebGL and WebGPU sites. The page takes five ideas from them: clicking a label flies to it, the scene is dark with only the glowing parts lit, bloom picks up only those parts, it opens on the whole map, and the view leans with the cursor.
+- **Scene (Rust):** `wasm/space` places, builds and animates every structure from boxes. It runs the camera, flights, picking and label positions. Built to `static/space/space.wasm` by `scripts/build-space-wasm.sh`; CI runs the same script.
+  - Wide screens get an arc of structures.
+  - Tall screens get two columns receding into the sea, seen from higher up.
+  - A structure that stands between the camera and the focused one sinks into the water.
+- **Drawing (WebGPU):** `static/js/space.js` forwards input and uploads the buffers that the wasm writes. `static/space/scene.wgsl` holds the passes:
+  - the sea and sky, with the reflection at half size streaked by the waves
+  - the boxes, as plated metal, glow, or app windows
+  - height fog, with each light's glow integrated along the view ray in closed form
+  - bloom
+  - AgX, lens fringe, vignette and grain
+- **Still (FFrames):** `tools/space-still` runs the same scene natively and draws its faces as SVG, which FFrames renders. `scripts/build-space-stills.sh` writes `static/space/still-{wide,tall}.webp`. The page shows the still on first paint. Without WebGPU the still stays, with each label a link placed by the wasm. Without JavaScript, the folders are plain links.
+- **Input:**
+  - Hover lights a structure and shows its line.
+  - A click or tap flies to a structure; on a focused one it opens the site.
+  - Drag orbits the camera.
+  - Wheel and arrow keys step between projects.
+  - Escape, or a click on the water, returns to the overview.
+  - The URL hash names the focused project.
+- **Checks:** `node --test scripts/frontend.test.mjs` exercises the built wasm. `scripts/shoot.sh -o OUT index resume`, then `scripts/check-desk.py OUT`, drives the real page on SwiftShader WebGPU, and also checks it without WebGPU.
