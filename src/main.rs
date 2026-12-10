@@ -1,6 +1,7 @@
 mod experiments;
 mod assets;
 mod static_export;
+mod resume_visuals;
 mod subsites;
 #[cfg(test)]
 mod render_dump;
@@ -50,6 +51,8 @@ struct Site<'a> {
     projects: &'a [Project],
     experiments: &'a [experiments::Experiment],
     subsites: &'a [subsites::Subsite],
+    documents: &'a [subsites::Document],
+    visuals: &'a [resume_visuals::Visual],
     selected_experiment: Option<&'a experiments::Experiment>,
     experiment_study: Option<experiments::Study>,
     ldsc_engine: Option<experiments::ldsc::Engine>,
@@ -2309,7 +2312,12 @@ fn render_site_with_experiment(
     {
         return Err(StatusCode::NOT_FOUND);
     }
-    let resume_html = render_markdown(include_str!("../content/resume-current.md"));
+    // Only the résumé page shows the résumé; skip the Markdown pass elsewhere.
+    let resume_html = if page == "resume" {
+        resume_visuals::link_entries(&render_markdown(include_str!("../content/resume-current.md")))
+    } else {
+        String::new()
+    };
     let projects = load_projects();
     let title = selected_experiment.map_or_else(
         || page_title(page).to_owned(),
@@ -2348,6 +2356,8 @@ fn render_site_with_experiment(
         projects: &projects,
         experiments: experiments::all(),
         subsites: subsites::ALL,
+        documents: subsites::DOCUMENTS,
+        visuals: resume_visuals::ALL,
         selected_experiment,
         experiment_study: selected_experiment
             .and_then(|experiment| experiments::study(&experiment.slug)),
@@ -2693,7 +2703,7 @@ mod tests {
     #[test]
     fn home_links_every_subsite_on_its_own_host() {
         let Html(home) = render_site("home", &[]).unwrap();
-        assert_eq!(home.matches("class=\"subsite\"").count(), subsites::ALL.len());
+        assert_eq!(home.matches("class=\"desk-site\"").count(), subsites::ALL.len());
         for site in subsites::ALL {
             assert!(home.contains(&format!("href=\"{}\"", site.url)));
         }

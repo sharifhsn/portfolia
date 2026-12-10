@@ -1,0 +1,127 @@
+/* Home page desktop: one folder per site (the sitemap), the site's own pages
+   as documents, and the world map as the second view. Loaded on the home page
+   after world.css, which sets the dark tokens. No filters, no script-driven
+   animation: the window and tooltips are transitions on opacity only. */
+
+.glyph { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Folder colours, one per site. Folders, the window icon and the world map's
+   plain plots read --c. */
+.f-bomain { --c: #2f8a78; }
+.f-softmap { --c: #3e74b3; }
+.f-imre { --c: #c0602f; }
+.f-cargo { --c: #a07d1f; }
+.f-wedeo { --c: #8a4da0; }
+.f-triage { --c: #2f7a50; }
+.f-riir { --c: #b04343; }
+.f-areweguiyet { --c: #56697d; }
+.f-abc { --c: #6b6b6b; }
+
+.desk { margin-block: 2.25rem 1rem; }
+.desk-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.desk h2 { margin: 0; font: 700 1rem var(--font-mono); }
+.desk-views { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); }
+.desk-views button { position: relative; display: grid; place-items: center; width: 34px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--subtle); }
+.desk-views button:hover { color: var(--ink); }
+.desk-views button[aria-pressed="true"] { background: var(--paper-raised); color: var(--ink); }
+.desk-views .glyph { width: 18px; height: 18px; }
+
+.desk-surface {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1.5rem 2.5rem;
+  min-height: 27rem;
+  margin-top: .9rem;
+  padding: 1.5rem 1.5rem 2rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+}
+.desk[data-view="world"] .folders, .desk[data-view="folders"] .world-stage { display: none; }
+
+.folders, .docs { margin: 0; padding: 0; list-style: none; }
+.folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr)); align-content: start; gap: .75rem 1rem; }
+.docs { display: flex; flex-direction: column; gap: 1rem; }
+
+.folder, .doc { position: relative; display: grid; justify-items: center; gap: .45rem; padding: .7rem .4rem .55rem; border-radius: var(--radius-md); color: var(--ink); text-decoration: none; }
+.folder:hover, .doc:hover, .folder:focus-visible, .doc:focus-visible { background: var(--paper-raised); color: var(--ink); }
+.folder.is-open { background: color-mix(in srgb, var(--c) 22%, transparent); }
+.folder-name { font-size: .86rem; font-weight: 550; line-height: 1.25; text-align: center; }
+.folder-host { display: none; }
+
+.folder-icon, .window-icon { position: relative; display: block; width: 72px; height: 57px; color: var(--c); }
+.doc-icon { position: relative; display: block; width: 46px; height: 60px; color: #56606b; }
+.folder-shape, .doc-shape { display: block; width: 100%; height: 100%; }
+.folder-icon .glyph, .window-icon .glyph { position: absolute; left: 50%; top: 61%; width: 26px; height: 26px; translate: -50% -50%; color: #fff; }
+.doc-icon .glyph { position: absolute; left: 50%; top: 55%; width: 26px; height: 26px; translate: -50% -50%; }
+
+/* Tooltips: the host on a folder, the view name on a toggle. Shown after a
+   short hover, never on touch. */
+@media (hover: hover) {
+  [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 4px);
+    z-index: 5;
+    translate: -50% 0;
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: var(--ink);
+    color: var(--canvas);
+    font: 500 11px/1.4 var(--font-mono);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .12s ease 0s;
+  }
+  [data-tip]:hover::after { opacity: 1; transition-delay: .45s; }
+  .folder.is-open::after { opacity: 0; }
+}
+
+/* The window a folder opens: where it goes, what it is, and Open. */
+.desk-window {
+  position: absolute;
+  left: 50%;
+  bottom: 1.25rem;
+  z-index: 10;
+  width: min(34rem, 100% - 2.5rem);
+  translate: -50% 0;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-md);
+  background: var(--paper-raised);
+  box-shadow: 0 18px 48px #000a;
+}
+.window-bar { display: flex; align-items: center; gap: .9rem; padding: .45rem .5rem .45rem .9rem; border-bottom: 1px solid var(--rule); font: .8rem var(--font-mono); }
+.window-host { flex: 1; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+.window-open { display: inline-flex; align-items: center; gap: .3rem; font-weight: 600; text-decoration: none; }
+.window-open .glyph, .window-close .glyph { width: 16px; height: 16px; }
+.window-close { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--subtle); }
+.window-close:hover { background: var(--paper); color: var(--ink); }
+.window-body { display: flex; align-items: flex-start; gap: 1.1rem; padding: 1.1rem 1.25rem 1.25rem; }
+.window-icon { flex: none; }
+.window-name { margin: .15rem 0 .35rem; font: 650 1.15rem var(--font-ui); }
+.window-summary { margin: 0; color: var(--muted); }
+
+/* World map view: all sites on a 3 x 3 board, inside the desk. */
+.desk .world-stage { height: 30rem; margin: -1rem -1rem 0; }
+.desk .world-scaler { --world-scale: .64; top: 52%; }
+.world-board-3 { grid-template-columns: repeat(3, var(--tile)); width: calc(3 * var(--tile) + 2 * var(--gap) + 96px); }
+.plot:not([class*="plot-"]) { --ground: color-mix(in srgb, var(--c) 30%, #0d1310); --wall-front: color-mix(in srgb, var(--c) 18%, #070a08); --wall-side: color-mix(in srgb, var(--c) 12%, #050705); --rise: 24px; --name-z: 96px; }
+.solo { --x: 64px; --y: 64px; --w: 72px; --d: 72px; --h: 46px; }
+
+@media (max-width: 760px) {
+  /* Phone: a plain list of the same links. The world map needs a wide screen. */
+  .desk-views { display: none; }
+  .desk-surface { grid-template-columns: 1fr; padding: .5rem; min-height: 0; }
+  .desk .world-stage, .desk-window { display: none; }
+  .desk[data-view="world"] .folders { display: grid; }
+  .folders { grid-template-columns: 1fr; gap: 0; }
+  .folder { grid-template-columns: 44px 1fr; grid-template-rows: auto auto; justify-items: start; align-items: center; gap: 0 .9rem; padding: .6rem .5rem; }
+  .folder-icon { grid-row: span 2; width: 44px; height: 35px; }
+  .folder-icon .glyph { width: 17px; height: 17px; }
+  .folder-name { text-align: left; font-size: 1rem; }
+  .folder-host { display: block; color: var(--subtle); font: .76rem var(--font-mono); }
+  .docs { flex-direction: row; flex-wrap: wrap; justify-content: space-around; padding-top: .5rem; border-top: 1px solid var(--rule); }
+}

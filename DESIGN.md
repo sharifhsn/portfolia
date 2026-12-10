@@ -90,3 +90,33 @@ Copy and decoration on the home page follow `/home/lain/lain/host/LLM-UI-SMELLS.
 (Dec 8, 2026). Avoid eyebrow labels, fake status bars, blinking cursors,
 decorative heading slashes and copy that tells visitors how to use the map.
 The intro says "software engineer" without naming an employer or current project.
+
+## Home page desktop and interactive résumé (December 9, 2026)
+
+Sharif's direction: the front page is a desktop and a sitemap. **Folders** is
+the default view, with one folder for every public sharifhsn.dev subdomain
+(`src/subsites.rs`) and the site's own pages (Résumé, Writing, Experiments)
+as documents. The world map above is the second view, **Desk**, toggled at the
+top right and remembered per visitor in `localStorage`, as a convenience only.
+A click on a folder opens a small window with the address, the summary and
+Open. A second click, a double click or Open goes to the site. Without
+JavaScript, and on a phone, the folders are plain links in a list. Styles are in
+`static/css/desk.css` and behaviour in `static/js/desk.js`. Icons are one sprite,
+`static/img/desktop.svg`.
+
+The résumé (`/resume/`) is the desk for the work. The sheet stays the plain
+list from `content/resume-current.md`, with a dot in the margin beside each
+line that has work behind it (`src/resume_visuals.rs`). A line, its dot or a
+tile opens that work in the pane beside the sheet, one plate at a time. On a
+narrow screen the pane opens under the line. Print hides the pane and the
+dots. Plates are the application film's assets as WebP, made by
+`scripts/resume-plates.sh`. They are rough first versions and will be
+iterated on. The Open Source section's lines are Sharif's to write. The
+placeholder note is a Markdown comment in the source.
+
+Iterate with `scripts/shoot.sh -o OUT index resume`, then
+`~/.cache/software-trace/browser-tools/bin/python -I scripts/check-desk.py OUT`.
+That script clicks through the window, the view toggle and its memory, the
+phone list, the pane and its steps, the narrow layout and print, and
+screenshots each state.
+

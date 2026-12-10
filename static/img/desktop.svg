@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Desktop icons for the home page and résumé. Folders and documents take
+       their colour from `color`; glyphs are single-weight strokes. -->
+  <symbol id="folder" viewBox="0 0 96 76">
+    <path d="M0 8a6 6 0 0 1 6-6h26l8 8h50a6 6 0 0 1 6 6v54a6 6 0 0 1-6 6H6a6 6 0 0 1-6-6Z" fill="currentColor" opacity=".72"/>
+    <rect y="18" width="96" height="58" rx="6" fill="currentColor"/>
+  </symbol>
+  <symbol id="sheet" viewBox="0 0 56 74">
+    <path d="M1 1h40l14 14v58H1Z" fill="#e8ecef" stroke="#8a949e" stroke-width="1.5"/>
+    <path d="M41 1v14h14" fill="none" stroke="#8a949e" stroke-width="1.5"/>
+  </symbol>
+  <!-- Glyph strokes come from the using element: .glyph in desk.css. -->
+    <symbol id="cube" viewBox="0 0 24 24"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+    <symbol id="map" viewBox="0 0 24 24"><path d="m3 17 5-9 5 6 8-10"/><circle cx="3" cy="17" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="14" r="1.4" fill="currentColor"/><circle cx="21" cy="4" r="1.4" fill="currentColor"/></symbol>
+    <symbol id="chip" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1"/><path d="M9 7V3m3 4V3m3 4V3M9 21v-4m3 4v-4m3 4v-4M7 9H3m4 3H3m4 3H3m18-6h-4m4 3h-4m4 3h-4"/></symbol>
+    <symbol id="crate" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13"/><path d="m3 6 18 13M21 6 3 19"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M8 5v14l11-7Z"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h7"/><circle cx="4.5" cy="6" r="1.2" fill="currentColor"/><circle cx="4.5" cy="12" r="1.2" fill="currentColor"/><circle cx="4.5" cy="18" r="1.2" fill="currentColor"/></symbol>
+    <symbol id="swap" viewBox="0 0 24 24"><path d="M4 9h16l-4-4M20 15H4l4 4"/></symbol>
+    <symbol id="window" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="M3 9h18"/></symbol>
+    <symbol id="abc" viewBox="0 0 24 24"><path d="M3 16.5c0-2 1.5-3 3-3s2 .6 2 .6V18m0-3.5c0 2-1 3.5-2.5 3.5S3 17.2 3 16.5M10 8v10m0-2.5c0-1.6 1-2.5 2.2-2.5s2.3 1 2.3 2.5-1 2.5-2.3 2.5S10 17 10 15.5M21 14.4a2.3 2.3 0 0 0-1.9-.9c-1.4 0-2.3 1.1-2.3 2.3s.9 2.2 2.3 2.2c.8 0 1.5-.4 1.9-.9"/></symbol>
+    <symbol id="doc" viewBox="0 0 24 24"><path d="M7 9h10M7 13h10M7 17h6"/></symbol>
+    <symbol id="lines" viewBox="0 0 24 24"><path d="M6 8h12M6 12h12M6 16h8"/></symbol>
+    <symbol id="flask" viewBox="0 0 24 24"><path d="M10 4v6l-5 10h14l-5-10V4M9 4h6"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="4" y="5" width="6" height="5" rx="1"/><rect x="14" y="5" width="6" height="5" rx="1"/><rect x="4" y="14" width="6" height="5" rx="1"/><rect x="14" y="14" width="6" height="5" rx="1"/></symbol>
+    <symbol id="iso" viewBox="0 0 24 24"><path d="m12 4 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/></symbol>
+    <symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+</svg>

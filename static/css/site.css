@@ -111,13 +111,6 @@ html { scroll-padding-top: 5.5rem; }
 .portrait { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 9px; }
 
 .home-sites { padding: 2.75rem 0; border-bottom: 1px solid var(--rule); }
-.subsite-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.5rem; margin: 0; padding: 0; list-style: none; }
-.subsite { padding: 1.1rem 0 1.2rem; border-top: 1px solid var(--rule); }
-.subsite h3 { margin: 0 0 .35rem; font-family: var(--font-display); font-size: 1.3rem; font-weight: 500; line-height: 1.25; }
-.subsite h3 a { color: var(--ink); text-decoration: none; }
-.subsite h3 a:hover { color: var(--link); text-decoration: underline; }
-.subsite p { margin: 0; max-width: 52ch; color: var(--muted); font-size: .95rem; line-height: 1.55; }
-.subsite .subsite-host { margin-top: .4rem; color: var(--subtle); font-size: .85rem; }
 .home-experiments { padding: 2.75rem 0; border-bottom: 1px solid var(--rule); }
 .home-experiment-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0; padding: 0; list-style: none; }
 .home-experiment-card { display: flex; flex-direction: column; min-width: 0; padding: 1.25rem; background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease; }
@@ -329,7 +322,6 @@ html { scroll-padding-top: 5.5rem; }
   .portrait-frame { padding: 4px; border-radius: var(--radius-md); }
   .portrait { border-radius: 6px; }
   .home-experiment-grid { grid-template-columns: 1fr; }
-  .subsite-list { grid-template-columns: 1fr; }
   .home-work { grid-template-columns: 1fr; gap: 2rem; margin-top: 2rem; }
   .demo-layout { grid-template-columns: 1fr; }
   .project-card { grid-template-columns: 1fr; gap: .75rem; padding: 1.25rem 0; }

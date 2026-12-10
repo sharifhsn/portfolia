@@ -13,40 +13,69 @@
   <div class="photo-slot"><span>Photo coming soon</span></div>
 </section>
 
-<section id="sites" class="world" aria-labelledby="home-sites-title">
-  <header class="world-head">
+<section id="sites" class="desk" data-view="folders" aria-labelledby="home-sites-title">
+  <header class="desk-head">
     <h2 id="home-sites-title">Space</h2>
+    <div class="desk-views" role="group" aria-label="View" hidden>
+      <button type="button" data-view="folders" aria-pressed="true" data-tip="Folders"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#grid"></use></svg><span class="sr-only">Folders</span></button>
+      <button type="button" data-view="world" aria-pressed="false" data-tip="Desk"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#iso"></use></svg><span class="sr-only">Desk</span></button>
+    </div>
   </header>
-  <div class="world-stage">
-    <div class="world-scaler">
-      <ul class="world-board">
-        {% for site in subsites %}
-        <li class="plot plot-{{ site.pet }}">
-          <a href="{{ site.url }}" data-site="{{ loop.index0 }}" aria-describedby="site-{{ loop.index0 }}-summary">
-            <span class="plot-wall plot-wall-front"></span><span class="plot-wall plot-wall-side"></span>
-            <span class="plot-top">
-              {% include "world-scene.html" %}
-              <span class="walker" aria-hidden="true"><span class="resident"><img src="/static/img/pets/{{ site.pet }}.svg" alt="" width="60" height="60"></span></span>
-              <span class="plot-name"><span class="resident-tag">{{ site.name }}</span></span>
-            </span>
-          </a>
-        </li>
-        {% endfor %}
-      </ul>
+  <div class="desk-surface">
+    <ul class="folders">
+      {% for site in subsites %}
+      <li class="desk-site">
+        <a class="folder f-{{ site.key }}" href="{{ site.url }}" data-tip="{{ site.host }}" data-name="{{ site.name }}" data-summary="{{ site.summary }}" data-glyph="{{ site.glyph }}">
+          <span class="folder-icon" aria-hidden="true"><svg class="folder-shape"><use href="/static/img/desktop.svg#folder"></use></svg><svg class="glyph"><use href="/static/img/desktop.svg#{{ site.glyph }}"></use></svg></span>
+          <span class="folder-name">{{ site.name }}</span>
+          <span class="folder-host">{{ site.host }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="world-stage" hidden>
+      <div class="world-scaler">
+        <ul class="world-board world-board-3">
+          {% for site in subsites %}
+          <li class="plot{% if !site.pet.is_empty() %} plot-{{ site.pet }}{% endif %} f-{{ site.key }}">
+            <a href="{{ site.url }}" tabindex="-1">
+              <span class="plot-wall plot-wall-front"></span><span class="plot-wall plot-wall-side"></span>
+              <span class="plot-top">
+                {% include "world-scene.html" %}
+                {% if !site.pet.is_empty() %}<span class="walker" aria-hidden="true"><span class="resident"><img src="/static/img/pets/{{ site.pet }}.svg" alt="" width="60" height="60" loading="lazy"></span></span>{% endif %}
+                <span class="plot-name"><span class="resident-tag">{{ site.name }}</span></span>
+              </span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+    <ul class="docs">
+      {% for doc in documents %}
+      <li>
+        <a class="doc" href="{{ doc.url }}">
+          <span class="doc-icon" aria-hidden="true"><svg class="doc-shape"><use href="/static/img/desktop.svg#sheet"></use></svg><svg class="glyph"><use href="/static/img/desktop.svg#{{ doc.glyph }}"></use></svg></span>
+          <span class="folder-name">{{ doc.name }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="desk-window" role="dialog" aria-labelledby="desk-window-name" hidden>
+      <div class="window-bar">
+        <span class="window-host"></span>
+        <a class="window-open" href="/">Open<svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#open"></use></svg></a>
+        <button type="button" class="window-close"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#close"></use></svg><span class="sr-only">Close</span></button>
+      </div>
+      <div class="window-body">
+        <span class="window-icon" aria-hidden="true"><svg class="folder-shape"><use href="/static/img/desktop.svg#folder"></use></svg><svg class="glyph"><use href="/static/img/desktop.svg#cube"></use></svg></span>
+        <div>
+          <h3 id="desk-window-name" class="window-name"></h3>
+          <p class="window-summary"></p>
+        </div>
+      </div>
     </div>
   </div>
-  <ul class="subsite-list">
-    {% for site in subsites %}
-    <li class="subsite">
-      <img class="subsite-pet" src="/static/img/pets/{{ site.pet }}.svg" alt="" width="44" height="44" loading="lazy">
-      <div>
-        <h3><a href="{{ site.url }}">{{ site.name }}</a></h3>
-        <p id="site-{{ loop.index0 }}-summary">{{ site.summary }}</p>
-        <p class="subsite-host">{{ site.host }}</p>
-      </div>
-    </li>
-    {% endfor %}
-  </ul>
 </section>
 
 <div class="home-work">

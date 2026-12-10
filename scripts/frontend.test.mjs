@@ -243,3 +243,33 @@ test('Hornet clears stale prices for invalid expiry and positions dismissible to
   assert.equal(tooltip.style.left, '172px'); assert.equal(tooltip.style.top, '712px');
   help.fire('keydown', {key: 'Escape'}); assert.equal(help.dataset.dismissed, 'true');
 });
+
+test('desk view is remembered per visitor and survives blocked storage', async () => {
+  const { readView, writeView, opensWindow } = await import('../static/js/desk.js');
+  const store = new Map();
+  const storage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value) };
+  assert.equal(readView(storage), 'folders');
+  writeView(storage, 'world');
+  assert.equal(readView(storage), 'world');
+  store.set('desk-view', 'nonsense');
+  assert.equal(readView(storage), 'folders');
+  const blocked = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
+  assert.equal(readView(blocked), 'folders');
+  assert.doesNotThrow(() => writeView(blocked, 'world'));
+  const click = { button: 0 };
+  assert.equal(opensWindow(click, false, false), true);
+  assert.equal(opensWindow(click, true, false), false, 'second click follows the link');
+  assert.equal(opensWindow(click, false, true), false, 'phones follow the link');
+  assert.equal(opensWindow({ button: 0, metaKey: true }, false, false), false, 'cmd-click opens a tab');
+});
+
+test('résumé pane steps through plates and reads its hash', async () => {
+  const { step, keyFromHash } = await import('../static/js/resume.js');
+  assert.equal(step(0, -1, 5), 0);
+  assert.equal(step(0, 1, 5), 1);
+  assert.equal(step(4, 1, 5), 4);
+  assert.equal(keyFromHash('#v-monark'), 'monark');
+  assert.equal(keyFromHash('#v-'), null);
+  assert.equal(keyFromHash('#other'), null);
+  assert.equal(keyFromHash(''), null);
+});

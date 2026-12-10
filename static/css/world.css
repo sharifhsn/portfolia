@@ -13,14 +13,6 @@
 
 /* World map. Kept cheap to render: no CSS filters and no per-frame style
    work. The only motion is the pets' own two-frame loop inside their SVGs. */
-.world {
-  margin-inline: calc(50% - 50vw);
-  padding: 2.25rem calc(50vw - 50%) 0;
-  border-block: 1px solid var(--rule);
-  background: radial-gradient(ellipse at 50% 42%, #132018 0, #0a0c0f 62%);
-}
-.world-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .4rem 1.5rem; }
-.world h2 { margin: 0; font: 700 1rem var(--font-mono); }
 .world-stage { position: relative; height: 31rem; perspective: 2200px; overflow: hidden; contain: layout paint; }
 .world-scaler { position: absolute; left: 50%; top: 56%; transform: translate(-50%, -50%) scale(var(--world-scale, 1)); transform-style: preserve-3d; }
 .world-board {
@@ -189,13 +181,6 @@
 .pin-dotnet { transform: translate3d(170px, 96px, 22px); }
 .pin-wasm { transform: translate3d(170px, 162px, 22px); }
 
-/* The same sites as a readable list */
-.world .subsite-list { margin: 0 0 2.5rem; }
-.world .subsite { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 1rem; }
-.subsite-pet { width: 44px; height: 44px; image-rendering: pixelated; }
-.world .subsite h3 { font-family: var(--font-ui); font-size: 1.05rem; font-weight: 650; }
-.world .subsite p { color: var(--muted); }
-.world .subsite .subsite-host { margin-top: .2rem; font-family: var(--font-mono); font-size: .76rem; }
 
 @media (max-width: 960px) {
   .world-stage { height: 27rem; }

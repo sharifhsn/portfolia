@@ -6,10 +6,24 @@ Read this first if you're picking up the work (Claude or Codex).
 
 Make sharifhsn.dev a desktop that acts as the sitemap for every public subdomain. Make the résumé interactive: it still reads and prints as the plain list, and each line opens visuals of that work. The brief is Sharif's, Dec 9, relayed by the Lain Coordinator.
 
-## State (2026-12-09)
+## State (2026-12-09, evening)
 
-- **Phase 1, design note: done.** See `NOTE.md`, which has concepts A, B, C and the résumé view D. It's registered in the vault (`obsidian://open?vault=Lain&file=Reports/desktop/NOTE.md`). **We're waiting on Sharif to pick A, B or C** and to answer the other two questions in the note.
-- **Phase 2, first slice: not started.** Nothing in `templates/`, `src/` or `static/` has changed on this branch yet.
+- **Phase 1, design note: done.** `NOTE.md`, in the vault at `obsidian://open?vault=Lain&file=Reports/desktop/NOTE.md`.
+- **Sharif's picks** (via the Coordinator):
+  - A (Folders) is the default.
+  - B (the world map as Desk) is a toggle, remembered per visitor.
+  - The Résumé item opens C/D, the interactive résumé.
+  - Add an Open Source section with placeholders. He writes the lines.
+  - Film plates may go public as rough first versions, without the letter, the narration or any mention of OpenAI.
+- **Phase 2, first slice: built on this branch.** `/` is the desktop and `/resume/` is the interactive résumé. See the DESIGN.md section "Home page desktop and interactive résumé" for how it works and how to iterate.
+- **Tests:**
+  - Rust tests: all pass except the 5 that need Typst, which isn't installed on Aster. CI installs it.
+  - `node --test scripts/frontend.test.mjs`: the new desk and résumé tests pass. The 3 Hornet tests need the prepared WASM (`just hornet-wasm`).
+  - `scripts/check-desk.py` passes.
+- **Next:**
+  - Hand the branch to the Websites session; it merges to main and deploys sharifhsn.dev.
+  - Check live.
+  - Later: FFrames stills of each site for the folder window, Sculta GLB sprites for the Desk view, better plates for El Mashta and HFT (they have none yet).
 
 ## Where things are
 

@@ -6,4 +6,37 @@
     {% if docx_available %}<a href="/static/resume/sharif-haason.docx" download>Download DOCX</a>{% endif %}
   </div>
 </section>
-<article class="resume-content">{{ resume_html|safe }}</article>
+{# The résumé is the desk: the sheet, and beside it the work behind each line.
+   Without JavaScript the visuals follow as sections the dots link to; with it
+   they open one at a time in the pane (static/js/resume.js). #}
+<div class="resume-desk">
+  <article class="resume-content">{{ resume_html|safe }}</article>
+  <aside class="resume-pane" aria-label="Work">
+    <ul class="pane-index">
+      {% for visual in visuals %}
+      <li>
+        <a class="tile" href="#v-{{ visual.key }}" data-visual="{{ visual.key }}">
+          {% if let Some(plate) = visual.plates.first() %}<img src="/static/img/resume/{{ plate.src }}-thumb.webp" alt="" width="180" height="{{ plate.height * 180 / plate.width }}" loading="lazy" decoding="async">
+          {% else if let Some(site) = visual.site %}<span class="tile-site"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#open"></use></svg>{{ site.0 }}</span>{% endif %}
+          <span class="tile-name">{{ visual.entry }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% for visual in visuals %}
+    <section class="visual" id="v-{{ visual.key }}" data-visual="{{ visual.key }}" aria-labelledby="v-{{ visual.key }}-title">
+      <header class="visual-head">
+        <h2 id="v-{{ visual.key }}-title">{{ visual.entry }}</h2>
+        <button type="button" class="visual-close" hidden><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#close"></use></svg><span class="sr-only">Close</span></button>
+      </header>
+      {% for plate in visual.plates %}
+      <figure class="plate">
+        <img src="/static/img/resume/{{ plate.src }}.webp" alt="{{ visual.entry }}: {{ plate.label }}" width="{{ plate.width }}" height="{{ plate.height }}" loading="lazy" decoding="async">
+        <figcaption>{{ plate.label }}</figcaption>
+      </figure>
+      {% endfor %}
+      {% if let Some(site) = visual.site %}<a class="visual-site" href="{{ site.1 }}">{{ site.0 }}<svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#open"></use></svg></a>{% endif %}
+    </section>
+    {% endfor %}
+  </aside>
+</div>

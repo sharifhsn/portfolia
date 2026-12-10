@@ -57,6 +57,18 @@
 
 * Profiled hexyl and reduced formatting, buffered I/O overhead, unnecessary work, and added features across many PRs.
 
+## Open Source
+
+[//]: # (PLACEHOLDER: Sharif writes this section. Each name below links to its visuals on /resume/; add a role and bullets under each, in the same form as Projects & Awards.)
+
+**Imre**
+
+**Cargo**
+
+**Wedeo**
+
+**ty**
+
 ## Education
 
 **Stevens Institute of Technology** | Hoboken, NJ	Dec 2025  
