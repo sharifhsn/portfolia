@@ -72,6 +72,6 @@ What each line opens (the plates come from the application film's assets, withou
 
 1. The interactive résumé at `/resume`, with print and PDF output unchanged.
 2. The chosen desktop at `/`, with the list fallback.
-3. Deploy with `deploy-site sharifhsn.dev`, merged through the Websites session.
+3. The Websites session merges the branch and deploys.
 
 Branch `desktop-front` in `~/lain/sites/portfolia-desktop`. Status is in `design/desktop/STATUS.md`.

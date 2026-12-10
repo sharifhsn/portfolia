@@ -13,8 +13,9 @@ Make sharifhsn.dev a desktop that acts as the sitemap for every public subdomain
 
 ## Where things are
 
-- Branch `desktop-front`, worktree `~/lain/sites/portfolia-desktop`, cut from `main` at f41b28d.
-- The Websites session owns this repo and the site pet. Ask it before editing `templates/home.html`, `templates/site.html` or the pet, and give it the branch to merge. On Dec 9 it had uncommitted front-page work on `pages-site-directory` (`templates/home.html`, `static/css/home.css`, `static/js/home.js`). Rebase onto that if it lands first.
+- Branch `desktop-front`, worktree `~/lain/sites/portfolia-desktop`, rebased onto `origin/main` at bb1b872 (the live front page). Local `main` is behind `origin/main`, so always branch from and rebase onto `origin/main`.
+- The Websites session (local_ce6ab95a) owns this repo, the site pet (`static/site-pet/`), `feedback-worker/`, and the deploys of sharifhsn.dev, cargo and wedeo. Every template loads the pet with `<script src="/static/site-pet/site-pet.js?v=2" ... defer>`. Keep that tag in any new home or résumé template. sharifhsn.dev deploys what CI built from `origin/main`. **Tell the Websites session before anything lands on main; it runs the deploy.**
+- The uncommitted `home.html`/`site.html`/`home.css`/`home.js` in `~/lain/sites/portfolia` (`pages-site-directory`) date from Dec 5. Nobody owns them and they were never deployed. Leave them alone and don't build on them.
 - Mock sources: `mocks/gen.py` writes SVGs (`python3 -I mocks/gen.py mocks/svg`). `<photo src=…>` lines are film assets.
 - Stills renderer: `stills/`, a small FFrames 1.4.4 crate. All renders go through FFrames, by Sharif's rule. Build:
   `cd stills && CARGO_BUILD_BUILD_DIR=$PWD/target/build FFMPEG_BINARIES_CACHE=$HOME/lain/projects/softmap/tools/bomain/shorts/target/ffmpeg-cache ~/.local/bin/cargo build --release`
@@ -26,7 +27,7 @@ Make sharifhsn.dev a desktop that acts as the sitemap for every public subdomain
 ## Rules that apply
 
 - Read `~/lain/host/LLM-UI-SMELLS.md` before any UI work. Copy is plain labels; state is shown visually.
-- Deploy with `deploy-site sharifhsn.dev` (`--dry-run` first), then check the live page. Deploys are pre-approved. Other pushes need Sharif's yes.
+- The Websites session deploys sharifhsn.dev from `origin/main`. Hand it the branch, and after the deploy check the live page. Pushes need Sharif's yes.
 - 3D objects come from the Bomain session's Sculta GLBs, rendered to sprites with FFrames. The page never draws 3D itself.
 - Commit locally as you go.
 
@@ -34,4 +35,4 @@ Make sharifhsn.dev a desktop that acts as the sitemap for every public subdomain
 
 1. `/resume`: render `resume-current.md` as the sheet. Add a dot per line with visuals and the pane (D), and a print stylesheet that hides the pane.
 2. `/`: the chosen desktop, with the plain link list as the phone and no-JS layout. Build the item list from the `deploy-site list` public entries.
-3. Hand the branch to the Websites session to merge, then deploy.
+3. Tell the Websites session, which merges and deploys. Then check the live page.
