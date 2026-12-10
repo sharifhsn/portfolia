@@ -9,6 +9,7 @@
 import { SITES, negotiate } from "./sites.js";
 import { clip, redact, renderV1 } from "./report.js";
 import { checkRust, effortIssue, search, validateEffort } from "./riir.js";
+export { Hub } from "./hub.js";
 
 function allowedOrigin(origin) {
   try {
@@ -22,7 +23,7 @@ function allowedOrigin(origin) {
 const quoteBlock = (s) => s.split("\n").map((l) => `> ${l}`).join("\n");
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const origin = request.headers.get("origin") || "";
     const cors = allowedOrigin(origin)
       ? { "access-control-allow-origin": origin, "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type", "access-control-max-age": "86400", vary: "origin" }
@@ -30,6 +31,15 @@ export default {
     const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers, ...cors } });
 
     const { pathname } = new URL(request.url);
+    // Aster's fast lane listens here for new notes (hub.js). Same-origin only matters for browsers;
+    // the socket carries nothing that GitHub doesn't already show.
+    if (pathname === "/watch" && request.method === "GET" && env.HUB) {
+      if (env.DRAFT_LIMIT) {
+        const { success } = await env.DRAFT_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "unknown" });
+        if (!success) return new Response("slow down", { status: 429 });
+      }
+      return env.HUB.get(env.HUB.idFromName("hub")).fetch(request);
+    }
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     const route = `${request.method} ${pathname}`;
     if (!["POST /issues", "POST /reports/draft", "GET /riir/search", "POST /riir/effort"].includes(route)) return reply(404, { error: "not found" });
@@ -117,7 +127,14 @@ export default {
     const labels = ownRepo ? ["feedback"] : ["feedback", site];
     const issue = { repo, title, body, labels };
     const filed = await fileIssue(env, issue);
-    if (filed.number) return reply(201, { ok: true, number: filed.number });
+    if (filed.number) {
+      if (env.HUB) {
+        const note = { repo, number: filed.number, site, created: Date.now() };
+        const push = env.HUB.get(env.HUB.idFromName("hub")).fetch("https://hub/notify", { method: "POST", body: JSON.stringify(note) }).catch((e) => console.log("hub", String(e)));
+        if (ctx?.waitUntil) ctx.waitUntil(push); else await push;
+      }
+      return reply(201, { ok: true, number: filed.number });
+    }
     return queue(env, issue, reply);
   },
 

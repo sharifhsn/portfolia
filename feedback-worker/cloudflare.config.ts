@@ -4,7 +4,7 @@
 // Notes GitHub refuses (or that arrive before the token is set) wait in the
 // QUEUE KV namespace; the cron files them every 15 minutes.
 // Deploy with `deploy-site feedback` on Aster.
-import { bindings, defineConfig, triggers } from "cf/config";
+import { bindings, defineConfig, exports, triggers } from "cf/config";
 
 export default defineConfig({
 	worker: {
@@ -13,6 +13,7 @@ export default defineConfig({
 		entrypoint: "worker.js",
 		workersDev: true,
 		domains: ["feedback.sharifhsn.dev"],
+		exports: { Hub: exports.durableObject({ storage: "sqlite" }) },
 		triggers: [triggers.scheduled({ schedule: "*/15 * * * *" })],
 		env: {
 			REPO: bindings.text("sharifhsn/site-feedback"),
@@ -21,6 +22,8 @@ export default defineConfig({
 			LIMIT: bindings.rateLimit({ namespace: "1001", simple: { limit: 5, period: 60 } }),
 			DRAFT_LIMIT: bindings.rateLimit({ namespace: "1002", simple: { limit: 30, period: 60 } }),
 			SEARCH_LIMIT: bindings.rateLimit({ namespace: "1003", simple: { limit: 30, period: 60 } }),
+			// hub.js: pushes new notes to Aster's fast lane.
+			HUB: bindings.durableObject({ exportName: "Hub" }),
 		},
 	},
 });

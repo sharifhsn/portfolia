@@ -1,6 +1,6 @@
 // node --test: runs the Worker's fetch handler with a fake GitHub.
 // OLD_WORKER=path compares the old format against the previous Worker byte for byte.
-import { test } from "node:test";
+import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import worker from "./worker.js";
 import { cacheKey, effortIssue, normalizeQuery, searchUrl, validateEffort } from "./riir.js";
@@ -314,4 +314,56 @@ test("when GitHub won't file an effort it is queued with its label, and the cron
   assert.deepEqual(filed[0].labels, ["effort"]);
   assert.match(filed[0].body, /```json effort/);
   assert.equal(queued.size, 0);
+});
+
+// hub.js with a fake Durable Object context: sockets, tags, storage.
+import { Hub, MAX_PER_IP } from "./hub.js";
+function fakeHub() {
+  const socks = [], store = new Map();
+  const ctx = {
+    storage: { get: async (k) => store.get(k), put: async (k, v) => store.set(k, v) },
+    acceptWebSocket: (ws, tags) => socks.push({ ws, tags }),
+    getWebSockets: (tag) => socks.filter((s) => !tag || s.tags.includes(tag)).map((s) => s.ws),
+    setWebSocketAutoResponse: () => {},
+  };
+  return { hub: new Hub(ctx, {}), socks };
+}
+class FakeSocket { constructor() { this.sent = []; } send(m) { this.sent.push(JSON.parse(m)); } close() {} }
+globalThis.WebSocketPair ??= class { constructor() { this[0] = new FakeSocket(); this[1] = new FakeSocket(); } };
+const OrigResponse = Response;
+after(() => { globalThis.Response = OrigResponse; });
+const watch = (hub, ip, after = 0) => hub.fetch(new Request(`https://hub/watch?after=${after}`, { headers: { upgrade: "websocket", "cf-connecting-ip": ip } }));
+
+test("hub: a filed note reaches every watcher, and a late watcher gets the backlog", async () => {
+  globalThis.Response = class extends OrigResponse { constructor(b, i = {}) { super(b, { ...i, status: i.status === 101 ? 200 : i.status }); this.webSocket = i.webSocket; } };
+    const { hub, socks } = fakeHub();
+    await watch(hub, "1.1.1.1");
+    await hub.fetch(new Request("https://hub/notify", { method: "POST", body: JSON.stringify({ repo: "r", number: 7, site: "bench", created: 1000 }) }));
+    assert.deepEqual(socks[0].ws.sent, [[{ repo: "r", number: 7, site: "bench", created: 1000 }]]);
+    await watch(hub, "2.2.2.2", 999);
+    assert.deepEqual(socks[1].ws.sent, [[{ repo: "r", number: 7, site: "bench", created: 1000 }]]);
+    await watch(hub, "3.3.3.3", 1000);
+    assert.deepEqual(socks[2].ws.sent, []);
+  globalThis.Response = OrigResponse;
+});
+
+test("hub: at most MAX_PER_IP sockets per address", async () => {
+  globalThis.Response = class extends OrigResponse { constructor(b, i = {}) { super(b, { ...i, status: i.status === 101 ? 200 : i.status }); } };
+    const { hub } = fakeHub();
+    for (let i = 0; i < MAX_PER_IP; i++) assert.equal((await watch(hub, "9.9.9.9")).status, 200);
+    assert.equal((await watch(hub, "9.9.9.9")).status, 429);
+    assert.equal((await watch(hub, "8.8.8.8")).status, 200);
+  globalThis.Response = OrigResponse;
+});
+
+test("filing a note notifies the hub, and /watch goes to the hub", async () => {
+  const seen = [];
+  const hubEnv = { ...env, HUB: { idFromName: (n) => n, get: () => ({ fetch: async (r, i) => { seen.push(typeof r === "string" ? JSON.parse(i.body) : new URL(r.url).pathname); return new Response(null, { status: 204 }); } }) } };
+  const res = await worker.fetch(new Request("https://feedback.sharifhsn.dev/issues", { method: "POST", body: JSON.stringify({ ...OLD, site: "bench" }), headers: { origin: "https://bomain.sharifhsn.dev" } }), hubEnv, { waitUntil: (p) => p });
+  assert.equal(res.status, 201);
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(seen[0].site, "bench");
+  assert.equal(seen[0].repo, "sharifhsn/site-feedback");
+  await worker.fetch(new Request("https://feedback.sharifhsn.dev/watch", { headers: { upgrade: "websocket" } }), hubEnv, {});
+  assert.equal(seen[1], "/watch");
 });
