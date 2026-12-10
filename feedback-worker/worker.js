@@ -4,9 +4,11 @@
 // POST /reports/draft {v: 1, site, url, offer} -> what this site wants (sites.js). Sites listed in env.REPOS get their own
 // repo; everything else goes to env.REPO with the site's name as a second label.
 // `website` is a honeypot field that people never see; bots fill it.
+// GET /riir/search and POST /riir/effort serve riir.sharifhsn.dev: see riir.js.
 
 import { SITES, negotiate } from "./sites.js";
 import { clip, redact, renderV1 } from "./report.js";
+import { checkRust, effortIssue, search, validateEffort } from "./riir.js";
 
 function allowedOrigin(origin) {
   try {
@@ -23,14 +25,17 @@ export default {
   async fetch(request, env) {
     const origin = request.headers.get("origin") || "";
     const cors = allowedOrigin(origin)
-      ? { "access-control-allow-origin": origin, "access-control-allow-methods": "POST", "access-control-allow-headers": "content-type", "access-control-max-age": "86400", vary: "origin" }
+      ? { "access-control-allow-origin": origin, "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type", "access-control-max-age": "86400", vary: "origin" }
       : {};
-    const reply = (status, body) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...cors } });
+    const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers, ...cors } });
 
     const { pathname } = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (request.method !== "POST" || (pathname !== "/issues" && pathname !== "/reports/draft")) return reply(404, { error: "not found" });
+    const route = `${request.method} ${pathname}`;
+    if (!["POST /issues", "POST /reports/draft", "GET /riir/search", "POST /riir/effort"].includes(route)) return reply(404, { error: "not found" });
     if (!cors["access-control-allow-origin"]) return reply(403, { error: "origin" });
+    if (route === "GET /riir/search") return search(request, env, reply);
+    if (route === "POST /riir/effort") return effort(request, env, reply);
 
     // A draft: no content, only counts of what the page could send. Nothing is stored.
     if (pathname === "/reports/draft") {
@@ -113,14 +118,7 @@ export default {
     const issue = { repo, title, body, labels };
     const filed = await fileIssue(env, issue);
     if (filed.number) return reply(201, { ok: true, number: filed.number });
-    // GitHub refused or is unreachable: keep the note and file it later.
-    try {
-      await env.QUEUE.put(`pending:${Date.now()}:${crypto.randomUUID()}`, JSON.stringify(issue));
-    } catch (e) {
-      console.log("queue", String(e));
-      return reply(503, { error: "unavailable" });
-    }
-    return reply(202, { ok: true, queued: true });
+    return queue(env, issue, reply);
   },
 
   // Every 15 minutes, file the notes that are waiting.
@@ -136,6 +134,41 @@ export default {
     }
   },
 };
+
+// GitHub refused or is unreachable: keep the issue (labels and all) and let the cron file it.
+async function queue(env, issue, reply) {
+  try {
+    await env.QUEUE.put(`pending:${Date.now()}:${crypto.randomUUID()}`, JSON.stringify(issue));
+  } catch (e) {
+    console.log("queue", String(e));
+    return reply(503, { error: "unavailable" });
+  }
+  return reply(202, { ok: true, queued: true });
+}
+
+// POST /riir/effort: a Rust rewrite reported by someone with no GitHub account.
+async function effort(request, env, reply) {
+  if (env.LIMIT) {
+    const { success } = await env.LIMIT.limit({ key: request.headers.get("cf-connecting-ip") || "unknown" });
+    if (!success) return reply(429, { error: "slow down" });
+  }
+  let data;
+  try {
+    data = await request.json();
+  } catch {
+    return reply(400, { error: "json" });
+  }
+  if (data?.website) return reply(200, { ok: true }); // honeypot
+  const { error, effort } = validateEffort(data);
+  if (error) return reply(400, { error });
+  const checked = await checkRust(env, effort.rust);
+  if (checked.error) return reply(checked.status, { error: checked.error });
+  const { title, body } = effortIssue(effort, checked.repo);
+  const issue = { repo: env.REPOS.riir, title, body, labels: ["effort"] };
+  const filed = await fileIssue(env, issue);
+  if (filed.number) return reply(201, { ok: true, number: filed.number, url: filed.url });
+  return queue(env, issue, reply);
+}
 
 async function fileIssue(env, { repo, title, body, labels }) {
   if (!env.GITHUB_TOKEN) {
@@ -153,7 +186,10 @@ async function fileIssue(env, { repo, title, body, labels }) {
       },
       body: JSON.stringify({ title, body, labels }),
     });
-    if (gh.ok) return { number: (await gh.json()).number };
+    if (gh.ok) {
+      const { number, html_url } = await gh.json();
+      return { number, url: html_url };
+    }
     console.log("github", gh.status, (await gh.text()).slice(0, 300));
     return { status: gh.status };
   } catch (e) {

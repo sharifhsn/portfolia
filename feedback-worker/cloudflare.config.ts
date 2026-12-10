@@ -20,6 +20,7 @@ export default defineConfig({
 			QUEUE: bindings.kv({ id: "74070cdc15e64e47b682994856a6ffaa" }),
 			LIMIT: bindings.rateLimit({ namespace: "1001", simple: { limit: 5, period: 60 } }),
 			DRAFT_LIMIT: bindings.rateLimit({ namespace: "1002", simple: { limit: 30, period: 60 } }),
+			SEARCH_LIMIT: bindings.rateLimit({ namespace: "1003", simple: { limit: 30, period: 60 } }),
 		},
 	},
 });

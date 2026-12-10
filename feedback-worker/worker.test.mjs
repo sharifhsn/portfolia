@@ -3,11 +3,18 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker from "./worker.js";
+import { cacheKey, effortIssue, normalizeQuery, searchUrl, validateEffort } from "./riir.js";
 
 const filed = [];
-globalThis.fetch = async (url, init) => {
+// GET requests (search, repo checks) go to `gets`, which a test replaces; POSTs file issues.
+const fetched = [];
+let gets = async () => new Response("{}", { status: 500 });
+let issueStatus = 201;
+globalThis.fetch = async (url, init = {}) => {
+  if ((init.method || "GET") === "GET") return fetched.push({ url, headers: init.headers }), gets(url, init);
   filed.push({ url, ...JSON.parse(init.body) });
-  return new Response(JSON.stringify({ number: filed.length }), { status: 201 });
+  if (issueStatus !== 201) return new Response("no", { status: issueStatus });
+  return new Response(JSON.stringify({ number: filed.length, html_url: `https://github.com/x/y/issues/${filed.length}` }), { status: 201 });
 };
 const env = { GITHUB_TOKEN: "t", REPO: "sharifhsn/site-feedback", REPOS: { riir: "sharifhsn/rust-rewrite-index" }, QUEUE: { put: async () => {} } };
 const post = (path, body, origin = "https://bomain.sharifhsn.dev") =>
@@ -136,4 +143,175 @@ test("a page's pick renders as a collapsed, redacted 'What was picked'", async (
   const body = filed[0].body;
   assert.match(body, /<details><summary>What was picked<\/summary>\n\n```json\n\{\n  "site": "bomain"/);
   assert.ok(body.includes('"label": "TLB"') && !body.includes("k=secret"));
+});
+
+// ---- riir.sharifhsn.dev: search and Rust efforts ----
+
+const RIIR = "https://riir.sharifhsn.dev";
+const get = (path, origin = RIIR, e = env) =>
+  worker.fetch(new Request(`https://feedback.sharifhsn.dev${path}`, { headers: { origin } }), e);
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+const GH_REPO = { full_name: "BurntSushi/ripgrep", name: "ripgrep", html_url: "https://github.com/BurntSushi/ripgrep", description: "rg", stargazers_count: 50000,
+  pushed_at: "2026-12-01T00:00:00Z", language: "Rust", owner: { avatar_url: "https://avatars.githubusercontent.com/u/1" }, homepage: "", archived: false, fork: false, private: false, extra: 1 };
+const EFFORT = { v: 1, rust: { full_name: "BurntSushi/ripgrep" }, project: "grep", original: null, status: "implementation", note: "fast", contributor: "@someone", website: "" };
+
+test("search queries: trimmed and lowercased for the cache, language:rust only with rust=1, 8 per page, best match", () => {
+  assert.equal(normalizeQuery("  RipGrep \t Fast "), "ripgrep fast");
+  assert.equal(cacheKey("ripgrep", true), "https://feedback.sharifhsn.dev/riir/search-cache?q=ripgrep&rust=1");
+  assert.equal(cacheKey("ripgrep", false), "https://feedback.sharifhsn.dev/riir/search-cache?q=ripgrep&rust=0");
+  const u = new URL(searchUrl("ripgrep", true));
+  assert.equal(u.pathname, "/search/repositories");
+  assert.equal(u.searchParams.get("q"), "ripgrep language:rust");
+  assert.equal(u.searchParams.get("per_page"), "8");
+  assert.equal(u.searchParams.get("sort"), null);
+  assert.equal(new URL(searchUrl("grep", false)).searchParams.get("q"), "grep");
+});
+
+test("search answers the trimmed items, caches by normalised query, and sets CORS and cache-control", async () => {
+  const store = new Map();
+  globalThis.caches = { default: { match: async (r) => store.get(r.url)?.clone(), put: async (r, res) => void store.set(r.url, res) } };
+  fetched.length = 0;
+  gets = async () => json({ items: [GH_REPO] });
+  const a = await get("/riir/search?q=%20RipGrep%20&rust=1");
+  assert.equal(a.status, 200);
+  assert.equal(a.headers.get("access-control-allow-origin"), RIIR);
+  assert.match(a.headers.get("access-control-allow-methods"), /GET/);
+  assert.equal(a.headers.get("cache-control"), "public, max-age=300");
+  const body = await a.json();
+  assert.deepEqual(body.items[0], { full_name: "BurntSushi/ripgrep", html_url: "https://github.com/BurntSushi/ripgrep", description: "rg", stars: 50000,
+    pushed_at: "2026-12-01T00:00:00Z", language: "Rust", owner_avatar: "https://avatars.githubusercontent.com/u/1", homepage: null, archived: false, fork: false });
+  assert.equal(fetched[0].headers.authorization, "Bearer t");
+  const b = await get("/riir/search?q=ripgrep&rust=1");
+  assert.deepEqual(await b.json(), body);
+  assert.equal(fetched.length, 1, "second call is served from the cache");
+  await get("/riir/search?q=ripgrep");
+  assert.equal(fetched.length, 2, "rust and any-language searches are cached apart");
+  assert.equal(new URL(fetched[1].url).searchParams.get("q"), "ripgrep");
+  delete globalThis.caches;
+});
+
+test("search refuses bad queries, rate limits, and turns GitHub's limits into busy", async () => {
+  assert.equal((await get("/riir/search?q=a")).status, 400);
+  assert.equal((await get("/riir/search?q=%20%20")).status, 400);
+  assert.equal((await get(`/riir/search?q=${"x".repeat(101)}`)).status, 400);
+  assert.equal((await get("/riir/search?q=ripgrep", "https://evil.example")).status, 403);
+  const limited = await get("/riir/search?q=ripgrep", RIIR, { ...env, SEARCH_LIMIT: { limit: async () => ({ success: false }) } });
+  assert.equal(limited.status, 429);
+  assert.deepEqual(await limited.json(), { error: "slow down" });
+  for (const status of [403, 429]) {
+    gets = async () => json({ message: "rate limit" }, status);
+    const r = await get("/riir/search?q=ripgrep");
+    assert.equal(r.status, 503);
+    assert.deepEqual(await r.json(), { error: "busy" });
+  }
+  fetched.length = 0;
+  gets = async () => json({ items: [] });
+  await get("/riir/search?q=ripgrep", RIIR, { ...env, GITHUB_TOKEN: undefined });
+  assert.equal(fetched[0].headers.authorization, undefined, "no token: unauthenticated");
+});
+
+test("effort validation refuses bad shapes with 400 before any GitHub call", async () => {
+  const bad = [
+    {}, { ...EFFORT, v: 2 }, { ...EFFORT, rust: null }, { ...EFFORT, rust: { full_name: "ripgrep" } }, { ...EFFORT, rust: { full_name: "a/b/c" } },
+    { ...EFFORT, rust: { full_name: "a b/c" } }, { ...EFFORT, status: "done" }, { ...EFFORT, project: "Bad_Id" }, { ...EFFORT, project: "-x" },
+    { ...EFFORT, project: null, original: null }, { ...EFFORT, project: null, original: {} }, { ...EFFORT, project: null, original: { url: "javascript:alert(1)" } },
+    { ...EFFORT, project: null, original: { full_name: "nope" } }, { ...EFFORT, note: "x".repeat(401) }, { ...EFFORT, contributor: "x".repeat(41) },
+    { ...EFFORT, note: 5 }, { ...EFFORT, contributor: "a\nb" }, { ...EFFORT, project: null, original: "grep" },
+  ];
+  for (const b of bad) assert.ok(validateEffort(b).error, JSON.stringify(b));
+  fetched.length = 0;
+  filed.length = 0;
+  for (const b of bad) {
+    const r = await post("/riir/effort", b, RIIR);
+    assert.equal(r.status, 400, JSON.stringify(b));
+    assert.equal(typeof (await r.json()).error, "string");
+  }
+  const notJson = await worker.fetch(new Request("https://feedback.sharifhsn.dev/riir/effort", { method: "POST", body: "{", headers: { origin: RIIR } }), env);
+  assert.equal(notJson.status, 400);
+  assert.equal(fetched.length + filed.length, 0);
+  assert.equal((await post("/riir/effort", EFFORT, "https://evil.example")).status, 403);
+});
+
+test("the effort honeypot answers ok and files nothing", async () => {
+  fetched.length = 0;
+  filed.length = 0;
+  const r = await post("/riir/effort", { ...EFFORT, website: "http://spam" }, RIIR);
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { ok: true });
+  assert.equal(fetched.length + filed.length, 0);
+});
+
+test("effort uses the /issues rate limit", async () => {
+  const limited = await worker.fetch(new Request("https://feedback.sharifhsn.dev/riir/effort", { method: "POST", body: JSON.stringify(EFFORT), headers: { origin: RIIR } }),
+    { ...env, LIMIT: { limit: async () => ({ success: false }) } });
+  assert.equal(limited.status, 429);
+  assert.deepEqual(await limited.json(), { error: "slow down" });
+});
+
+test("effort checks the repo: missing, private, fork and non-Rust are refused; 30% Rust by bytes passes", async () => {
+  const cases = [
+    [{ status: 404 }, null, 422, "not found"],
+    [{ ...GH_REPO, private: true }, null, 422, "not found"],
+    [{ ...GH_REPO, fork: true }, null, 422, "not rust"],
+    [{ ...GH_REPO, language: "C" }, { C: 80, Rust: 20 }, 422, "not rust"],
+    [{ ...GH_REPO, language: "C" }, { C: 70, Rust: 30 }, 201, null],
+  ];
+  for (const [repo, langs, status, error] of cases) {
+    gets = async (url) => url.endsWith("/languages") ? json(langs) : repo.status ? json({}, repo.status) : json(repo);
+    const r = await post("/riir/effort", EFFORT, RIIR);
+    assert.equal(r.status, status, JSON.stringify(repo));
+    if (error) assert.deepEqual(await r.json(), { error });
+  }
+});
+
+test("an effort files one 'effort' issue with a parseable json effort block", async () => {
+  gets = async () => json(GH_REPO);
+  filed.length = 0;
+  const r = await post("/riir/effort", EFFORT, RIIR);
+  assert.equal(r.status, 201);
+  assert.deepEqual(await r.json(), { ok: true, number: 1, url: "https://github.com/x/y/issues/1" });
+  const issue = filed[0];
+  assert.equal(issue.url, "https://api.github.com/repos/sharifhsn/rust-rewrite-index/issues");
+  assert.deepEqual(issue.labels, ["effort"]);
+  assert.equal(issue.title, "Rust effort: BurntSushi/ripgrep → grep");
+  const blocks = [...issue.body.matchAll(/```json effort\n([\s\S]*?)\n```/g)];
+  assert.equal(blocks.length, 1);
+  assert.equal(issue.body.split("\n")[0], "Reported on riir.sharifhsn.dev: https://github.com/BurntSushi/ripgrep is a full rewrite of `grep`.");
+  const rec = JSON.parse(blocks[0][1]);
+  assert.deepEqual(Object.keys(rec), ["project", "original", "name", "url", "status", "note", "contributor", "submitted"]);
+  assert.deepEqual({ ...rec, submitted: 0 }, { project: "grep", original: null, name: "ripgrep", url: "https://github.com/BurntSushi/ripgrep",
+    status: "implementation", note: "fast", contributor: "someone", submitted: 0 });
+  assert.match(rec.submitted, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test("an effort for a project not in the index names the original, and backticks can't break the fence", () => {
+  const { effort } = validateEffort({ ...EFFORT, project: null, original: { full_name: "coreutils/coreutils" }, status: "underway", note: "```\nbreak", contributor: "" });
+  const { title, body } = effortIssue(effort, GH_REPO, Date.UTC(2026, 11, 9));
+  assert.equal(title, "Rust effort: BurntSushi/ripgrep → coreutils");
+  assert.match(body, /^Reported on riir\.sharifhsn\.dev: https:\/\/github\.com\/BurntSushi\/ripgrep is a partial rewrite of a project not yet in the index\.\n\n```json effort\n/);
+  assert.equal(body.match(/```/g).length, 2);
+  const rec = JSON.parse(body.match(/```json effort\n([\s\S]*?)\n```/)[1]);
+  assert.deepEqual(rec.original, { full_name: "coreutils/coreutils", url: "https://github.com/coreutils/coreutils", name: "coreutils" });
+  assert.equal(rec.note, "```\nbreak");
+  assert.equal(rec.contributor, null);
+  assert.equal(rec.submitted, "2026-12-09");
+  const typed = validateEffort({ ...EFFORT, project: null, original: { name: "GNU grep", url: "https://www.gnu.org/software/grep/" } }).effort;
+  assert.equal(effortIssue(typed, GH_REPO).title, "Rust effort: BurntSushi/ripgrep → GNU grep");
+});
+
+test("when GitHub won't file an effort it is queued with its label, and the cron files it as is", async () => {
+  gets = async () => json(GH_REPO);
+  const queued = new Map();
+  const qenv = { ...env, QUEUE: { put: async (k, v) => void queued.set(k, v), list: async () => ({ keys: [...queued.keys()].map((name) => ({ name })) }),
+    get: async (k) => JSON.parse(queued.get(k)), delete: async (k) => void queued.delete(k) } };
+  issueStatus = 502;
+  const r = await worker.fetch(new Request("https://feedback.sharifhsn.dev/riir/effort", { method: "POST", body: JSON.stringify(EFFORT), headers: { origin: RIIR } }), qenv);
+  issueStatus = 201;
+  assert.equal(r.status, 202);
+  assert.deepEqual(await r.json(), { ok: true, queued: true });
+  filed.length = 0;
+  await worker.scheduled({}, qenv);
+  assert.deepEqual(filed[0].labels, ["effort"]);
+  assert.match(filed[0].body, /```json effort/);
+  assert.equal(queued.size, 0);
 });
