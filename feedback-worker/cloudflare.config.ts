@@ -23,7 +23,7 @@ export default defineConfig({
 			DRAFT_LIMIT: bindings.rateLimit({ namespace: "1002", simple: { limit: 30, period: 60 } }),
 			SEARCH_LIMIT: bindings.rateLimit({ namespace: "1003", simple: { limit: 30, period: 60 } }),
 			// hub.js: pushes new notes to Aster's fast lane.
-			HUB: bindings.durableObject({ exportName: "Hub" }),
+			HUB: bindings.durableObject({ exportName: "Hub", worker: "site-feedback" }),
 		},
 	},
 });
