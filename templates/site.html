@@ -43,16 +43,17 @@
   {% if page == "resume" %}<link rel="stylesheet" href="{{ crate::assets::url("css/resume.css") }}">{% endif %}
   <script type="application/ld+json">{{ structured_data|safe }}</script>
 </head>
-<body{% if page == "home" %} class="world-home"{% endif %}>
+<body{% if page == "home" %} class="space-home"{% endif %}>
   <a class="skip-link" href="#main">Skip to content</a>
+  {% if page == "home" %}{% include "home.html" %}
+  {% else %}
   <div class="site-shell">
     {% call chrome::header(page) %}
-    <main id="main" class="content{% if page == "home" %} home-content{% else if page == "hornet" %} hornet-content{% endif %}">
+    <main id="main" class="content{% if page == "hornet" %} hornet-content{% endif %}">
       {% if page == "hornet" || page == "chat" %}
       <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="/experiments/">All experiments</a></nav>
       {% endif %}
-      {% if page == "home" %}{% include "home.html" %}
-      {% else if page == "projects" %}{% include "projects.html" %}
+      {% if page == "projects" %}{% include "projects.html" %}
       {% else if page == "experiments" %}{% include "experiments.html" %}
       {% else if page == "experiment" %}{% include "experiment.html" %}
       {% else if page == "resume" %}{% include "resume.html" %}
@@ -62,6 +63,7 @@
     </main>
     {% call chrome::footer() %}
   </div>
+  {% endif %}
   {% if page == "chat" %}<script type="module" src="{{ crate::assets::url("js/chat.js") }}"></script>{% else if page == "hornet" %}<script type="module" src="{{ crate::assets::url("js/hornet.js") }}"></script>{% else if page == "home" %}<script type="module" src="{{ crate::assets::url("js/desk.js") }}"></script>{% else if page == "resume" %}<script type="module" src="{{ crate::assets::url("js/resume.js") }}"></script>{% endif %}
 </body>
 </html>

@@ -1,7 +1,7 @@
 {% macro header(current) %}
 <header class="site-header">
   <span class="site-name" data-site-mark><a href="/" {% if current == "home" %}aria-current="page"{% endif %}>sharifhsn.dev</a></span>
-  <script src="{{ crate::assets::url("site-pet/site-pet.js") }}" data-site="main" data-name="sharifhsn.dev" data-pet="cat" data-main="true" defer></script>
+  {% call pet() %}
   <nav aria-label="Main navigation">
     <a href="/blog/" {% if current == "blog" %}aria-current="page"{% endif %}>Writing</a>
     <a href="/experiments/" {% if current == "experiments" || current == "experiment" || current == "hornet" || current == "chat" %}aria-current="page"{% endif %}>Experiments</a>
@@ -38,3 +38,49 @@
 {# Platform icons for links that name GitHub, LinkedIn, X or Reddit. The link
    text stays visible, so the icon is decorative. #}
 {% macro icon(name) %}<svg class="icon" aria-hidden="true" focusable="false"><use href="/static/img/social.svg#{{ name }}"></use></svg>{% endmacro %}
+
+{# The site pet. Every page loads it: the header here, the home menu bar below. #}
+{% macro pet() %}<script src="{{ crate::assets::url("site-pet/site-pet.js") }}" data-site="main" data-name="sharifhsn.dev" data-pet="cat" data-main="true" defer></script>{% endmacro %}
+
+{# Home page: the header as a menu bar across the top of the desktop. The view
+   toggle sits at its right end; desk.js reveals it. #}
+{% macro menubar() %}
+<header class="menubar">
+  <span class="site-name" data-site-mark><a href="/" aria-current="page">sharifhsn.dev</a></span>
+  {% call pet() %}
+  <nav class="menu" aria-label="Main navigation">
+    <a href="/blog/">Writing</a>
+    <a href="/experiments/">Experiments</a>
+    <a href="/resume/">Resume</a>
+  </nav>
+  <div class="desk-views" role="group" aria-label="View" hidden>
+    <button type="button" data-view="folders" aria-pressed="true" data-tip="Folders"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#grid"></use></svg><span class="sr-only">Folders</span></button>
+    <button type="button" data-view="world" aria-pressed="false" data-tip="World"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#iso"></use></svg><span class="sr-only">World</span></button>
+  </div>
+</header>
+{% endmacro %}
+
+{# Home page: the footer links as a dock along the bottom edge. #}
+{% macro dock() %}
+<footer class="dock">
+  <nav class="dock-links" aria-label="Profiles">
+    <a href="https://github.com/sharifhsn/" rel="me" data-tip="GitHub">{% call icon("github") %}<span class="sr-only">GitHub</span></a>
+    <a href="https://www.linkedin.com/in/sharif-haason/" rel="me" data-tip="LinkedIn">{% call icon("linkedin") %}<span class="sr-only">LinkedIn</span></a>
+    <a href="https://x.com/sharifhsn" rel="me" data-tip="X">{% call icon("x") %}<span class="sr-only">X</span></a>
+    <a href="https://www.reddit.com/user/sharifhsn" rel="me" data-tip="Reddit">{% call icon("reddit") %}<span class="sr-only">Reddit</span></a>
+    <a href="/feed.xml" data-tip="RSS"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#rss"></use></svg><span class="sr-only">RSS / Atom</span></a>
+  </nav>
+  <details class="dock-more">
+    <summary data-tip="Site resources"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#more"></use></svg><span class="sr-only">Site resources</span></summary>
+    <nav aria-label="Machine-readable resources">
+      <a href="/feed.xml">Atom feed</a>
+      <a href="/feed.json">JSON feed</a>
+      <a href="/llms.txt">LLM guide</a>
+      <a href="/api/openapi.json">API</a>
+      <a href="/.well-known/agent.json">Agent manifest</a>
+      <a href="/.well-known/security.txt">Security</a>
+      <a href="/sitemap.xml">Sitemap</a>
+    </nav>
+  </details>
+</footer>
+{% endmacro %}

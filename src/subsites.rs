@@ -108,13 +108,30 @@ pub(super) const ALL: &[Subsite] = &[
 
 /// Pages of this site that sit on the desktop as documents.
 pub(super) struct Document {
+    /// Writing and Experiments open a window listing their latest entries.
+    pub(super) key: &'static str,
     pub(super) name: &'static str,
     pub(super) url: &'static str,
     pub(super) glyph: &'static str,
 }
 
 pub(super) const DOCUMENTS: &[Document] = &[
-    Document { name: "Résumé", url: "/resume/", glyph: "doc" },
-    Document { name: "Writing", url: "/blog/", glyph: "lines" },
-    Document { name: "Experiments", url: "/experiments/", glyph: "flask" },
+    Document {
+        key: "resume",
+        name: "Résumé",
+        url: "/resume/",
+        glyph: "doc",
+    },
+    Document {
+        key: "writing",
+        name: "Writing",
+        url: "/blog/",
+        glyph: "lines",
+    },
+    Document {
+        key: "experiments",
+        name: "Experiments",
+        url: "/experiments/",
+        glyph: "flask",
+    },
 ];

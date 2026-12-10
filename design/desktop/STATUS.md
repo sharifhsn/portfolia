@@ -25,6 +25,10 @@ Make sharifhsn.dev a desktop that acts as the sitemap for every public subdomain
   - Check live.
   - Later: FFrames stills of each site for the folder window, Sculta GLB sprites for the Desk view, better plates for El Mashta and HFT (they have none yet).
 
+## Full-viewport desk (Dec 9, site feedback #59)
+
+- Branch `desk-space`, worktree `~/lain/sites/portfolia-space`: `/` is now the whole-window desk (menu bar, folders or world, documents, dock); Writing and Experiments open list windows instead of sections under the desk. Phones get a launcher. Not pushed or merged; the Websites session lands it.
+
 ## Where things are
 
 - Branch `desktop-front`, worktree `~/lain/sites/portfolia-desktop`, rebased onto `origin/main` at bb1b872 (the live front page). Local `main` is behind `origin/main`, so always branch from and rebase onto `origin/main`.

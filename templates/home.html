@@ -1,34 +1,17 @@
-<section class="introduction world-intro" aria-labelledby="page-title">
-  <div class="intro-copy">
-    <h1 id="page-title">Sharif Haason</h1>
-    <p class="intro-lead">Software engineer</p>
-    <nav class="quick-links" aria-label="Profile links">
-      <a class="button-primary" href="https://github.com/sharifhsn/" rel="me">{% call chrome::icon("github") %}GitHub</a>
-      <a class="button-secondary" href="/experiments/">Experiments</a>
-      <a class="button-ghost" href="https://www.linkedin.com/in/sharif-haason/" rel="me">{% call chrome::icon("linkedin") %}LinkedIn</a>
-      <a class="button-ghost" href="https://x.com/sharifhsn" rel="me">{% call chrome::icon("x") %}X</a>
-      <a class="button-ghost" href="https://www.reddit.com/user/sharifhsn" rel="me">{% call chrome::icon("reddit") %}Reddit</a>
-    </nav>
-  </div>
-  <div class="photo-slot"><span>Photo coming soon</span></div>
-</section>
-
-<section id="sites" class="desk" data-view="folders" aria-labelledby="home-sites-title">
-  <header class="desk-head">
-    <h2 id="home-sites-title">Space</h2>
-    <div class="desk-views" role="group" aria-label="View" hidden>
-      <button type="button" data-view="folders" aria-pressed="true" data-tip="Folders"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#grid"></use></svg><span class="sr-only">Folders</span></button>
-      <button type="button" data-view="world" aria-pressed="false" data-tip="Desk"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#iso"></use></svg><span class="sr-only">Desk</span></button>
-    </div>
-  </header>
-  <div class="desk-surface">
+{# The home page is one desktop filling the window: a menu bar, the surface
+   with a folder per site (or the world map) and the site's documents, and a
+   dock. Without JavaScript every item is a plain link. Styles: desk.css and
+   world.css; behaviour: desk.js. #}
+<div id="sites" class="desk" data-view="folders">
+  {% call chrome::menubar() %}
+  <main id="main" class="desk-surface">
+    <h1 class="sr-only">Sharif Haason</h1>
     <ul class="folders">
       {% for site in subsites %}
       <li class="desk-site">
         <a class="folder f-{{ site.key }}" href="{{ site.url }}" data-tip="{{ site.host }}" data-name="{{ site.name }}" data-summary="{{ site.summary }}" data-glyph="{{ site.glyph }}">
           <span class="folder-icon" aria-hidden="true"><svg class="folder-shape"><use href="/static/img/desktop.svg#folder"></use></svg><svg class="glyph"><use href="/static/img/desktop.svg#{{ site.glyph }}"></use></svg></span>
           <span class="folder-name">{{ site.name }}</span>
-          <span class="folder-host">{{ site.host }}</span>
         </a>
       </li>
       {% endfor %}
@@ -54,7 +37,7 @@
     <ul class="docs">
       {% for doc in documents %}
       <li>
-        <a class="doc" href="{{ doc.url }}">
+        <a class="doc" href="{{ doc.url }}" data-doc="{{ doc.key }}">
           <span class="doc-icon" aria-hidden="true"><svg class="doc-shape"><use href="/static/img/desktop.svg#sheet"></use></svg><svg class="glyph"><use href="/static/img/desktop.svg#{{ doc.glyph }}"></use></svg></span>
           <span class="folder-name">{{ doc.name }}</span>
         </a>
@@ -67,48 +50,26 @@
         <a class="window-open" href="/">Open<svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#open"></use></svg></a>
         <button type="button" class="window-close"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#close"></use></svg><span class="sr-only">Close</span></button>
       </div>
-      <div class="window-body">
+      <div class="window-body" data-pane="site">
         <span class="window-icon" aria-hidden="true"><svg class="folder-shape"><use href="/static/img/desktop.svg#folder"></use></svg><svg class="glyph"><use href="/static/img/desktop.svg#cube"></use></svg></span>
         <div>
-          <h3 id="desk-window-name" class="window-name"></h3>
+          <h2 id="desk-window-name" class="window-name"></h2>
           <p class="window-summary"></p>
         </div>
       </div>
+      <ul class="window-list" data-pane="writing" hidden>
+        {% for post in recent_posts %}
+        <li><a href="/blog/{{ post.slug }}/" title="{{ post.description }}"><span class="entry-title">{{ post.title }}</span><time datetime="{{ post.date }}">{{ post.date_display }}</time></a></li>
+        {% endfor %}
+      </ul>
+      <ul class="window-list" data-pane="experiments" hidden>
+        <li><a href="https://github.com/sharifhsn/ldsc"><span class="entry-title">LD score regression in Rust</span><span class="entry-note">1000 Genomes: 85 seconds instead of 26 minutes, identical output.</span></a></li>
+        <li><a href="/experiments/rust-target-size/"><span class="entry-title">Rust target size prototypes</span><span class="entry-note"><code>target/</code> 61–82% smaller on Bevy, Polars, Nushell, Ruff and uv.</span></a></li>
+        <li><a href="https://cargo.sharifhsn.dev/" title="How Cargo schedules Rust builds, what Buck2 and Bazel cache, and which changes are worth measuring."><span class="entry-title">Making Cargo faster</span></a></li>
+        <li><a href="https://github.com/sharkdp/hexyl/pull/173" title="Profiled the hex viewer and cut formatting and buffered I/O overhead across several upstream pull requests."><span class="entry-title">hexyl performance work</span></a></li>
+        <li><a href="/projects/hornet/"><span class="entry-title">Hornet FX desk</span><span class="entry-note">USD/MXN options worksheet</span></a></li>
+      </ul>
     </div>
-  </div>
-</section>
-
-<div class="home-work">
-  <section class="home-writing" aria-labelledby="recent-writing-title">
-    <header class="section-heading"><h2 id="recent-writing-title">Writing</h2><a class="section-more" href="/blog/">All →</a></header>
-    <ul class="recent-posts">
-      {% for post in recent_posts %}
-      <li><article>
-        <time datetime="{{ post.date }}">{{ post.date_display }}</time>
-        <h3><a href="/blog/{{ post.slug }}/" title="{{ post.description }}">{{ post.title }}</a></h3>
-      </article></li>
-      {% endfor %}
-    </ul>
-  </section>
-  <section class="home-project" aria-labelledby="home-project-title">
-    <header class="section-heading"><h2 id="home-project-title">Experiments</h2><a class="section-more" href="/experiments/">All →</a></header>
-    <div class="home-tool">
-      <h3><a href="https://github.com/sharifhsn/ldsc">LD score regression in Rust</a></h3>
-      <p>1000 Genomes: 85 seconds instead of 26 minutes, identical output.</p>
-    </div>
-    <div class="home-tool">
-      <h3><a href="/experiments/rust-target-size/">Rust target size prototypes</a></h3>
-      <p><code>target/</code> 61–82% smaller on Bevy, Polars, Nushell, Ruff and uv.</p>
-    </div>
-    <div class="home-tool">
-      <h3><a href="https://cargo.sharifhsn.dev/" title="How Cargo schedules Rust builds, what Buck2 and Bazel cache, and which changes are worth measuring.">Making Cargo faster</a></h3>
-    </div>
-    <div class="home-tool">
-      <h3><a href="https://github.com/sharkdp/hexyl/pull/173" title="Profiled the hex viewer and cut formatting and buffered I/O overhead across several upstream pull requests.">hexyl performance work</a></h3>
-    </div>
-    <div class="home-tool">
-      <h3><a href="/projects/hornet/">Hornet FX desk</a></h3>
-      <p>USD/MXN options worksheet</p>
-    </div>
-  </section>
+  </main>
+  {% call chrome::dock() %}
 </div>

@@ -1,7 +1,8 @@
-/* Home page desktop: one folder per site (the sitemap), the site's own pages
-   as documents, and the world map as the second view. Loaded on the home page
-   after world.css, which sets the dark tokens. No filters, no script-driven
-   animation: the window and tooltips are transitions on opacity only. */
+/* Home page desktop: the whole window is the desk. A menu bar on top, the
+   surface (a folder per site, or the world map) with the site's documents down
+   the right edge, and a dock at the bottom. Loaded on the home page after
+   world.css. No filters, no script-driven animation: the window and tooltips
+   are transitions on opacity only. Phones get a launcher instead. */
 
 .glyph { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -17,54 +18,101 @@
 .f-areweguiyet { --c: #56697d; }
 .f-abc { --c: #6b6b6b; }
 
-.desk { margin-block: 2.25rem 1rem; }
-.desk-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.desk h2 { margin: 0; font: 700 1rem var(--font-mono); }
-.desk-views { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--rule-strong); border-radius: var(--radius-sm); }
-.desk-views button { position: relative; display: grid; place-items: center; width: 34px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--subtle); }
-.desk-views button:hover { color: var(--ink); }
-.desk-views button[aria-pressed="true"] { background: var(--paper-raised); color: var(--ink); }
-.desk-views .glyph { width: 18px; height: 18px; }
+.space-home { overflow-x: hidden; }
+.desk {
+  --bar: 2.25rem;
+  position: relative;
+  display: grid;
+  grid-template-rows: var(--bar) minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  min-height: 36rem;
+}
 
+/* Menu bar */
+.menubar { position: relative; z-index: 20; display: flex; align-items: center; gap: 1.75rem; padding: 0 .5rem 0 1rem; border-bottom: 1px solid var(--rule-strong); background: #0d1014; font-size: .84rem; line-height: 1; }
+.menubar .site-name { margin: 0; font: 650 .88rem var(--font-mono); letter-spacing: -.01em; }
+.menubar .site-name a { color: var(--ink); text-decoration: none; }
+.menu { display: flex; gap: .25rem; }
+.menu a { padding: .4rem .6rem; border-radius: 4px; color: var(--muted); text-decoration: none; }
+.menu a:hover { background: var(--paper-raised); color: var(--ink); }
+.desk-views { display: flex; gap: 2px; margin-left: auto; padding: 2px; border-radius: var(--radius-sm); background: #070809; }
+.desk-views button { position: relative; display: grid; place-items: center; width: 30px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--subtle); }
+.desk-views button:hover { color: var(--ink); }
+.desk-views button[aria-pressed="true"] { background: var(--paper-raised); color: var(--link); }
+.desk-views .glyph { width: 16px; height: 16px; }
+
+/* The surface. The wallpaper is a dark wall with a faint dot grid meeting a
+   grid floor in perspective; the folders and the world map stand on it. */
 .desk-surface {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 1.5rem 2.5rem;
-  min-height: 27rem;
-  margin-top: .9rem;
-  padding: 1.5rem 1.5rem 2rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
-  background: var(--paper);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+  padding: 1.25rem 1.25rem 5.5rem;
+  background:
+    radial-gradient(#ffffff0b 1px, transparent 1.5px) 0 0 / 28px 28px,
+    linear-gradient(#0a0c0f, #0e1216 62%, #0a0c0f);
 }
+.desk-surface { perspective: 900px; perspective-origin: 50% 22%; }
+.desk-surface::before {
+  content: "";
+  position: absolute;
+  left: -150%;
+  right: -150%;
+  bottom: 0;
+  height: 260%;
+  background:
+    linear-gradient(#9be56430 1px, transparent 1px) 0 100% / 100% 72px,
+    linear-gradient(90deg, #9be56430 1px, transparent 1px) 50% 0 / 72px 100%,
+    #0c120f;
+  transform: rotateX(84deg);
+  transform-origin: 50% 100%;
+  mask-image: linear-gradient(to top, #000 45%, transparent 98%);
+  pointer-events: none;
+}
+.folders, .docs { position: relative; }
 .desk[data-view="world"] .folders, .desk[data-view="folders"] .world-stage { display: none; }
 
 .folders, .docs { margin: 0; padding: 0; list-style: none; }
-.folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.25rem, 1fr)); align-content: start; gap: .75rem 1rem; }
-.docs { display: flex; flex-direction: column; gap: 1rem; }
+.folders {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 9rem);
+  align-self: center;
+  justify-self: center;
+  gap: 1.75rem 4rem;
+  margin-top: 2rem;
+}
+.docs { grid-column: 2; grid-row: 1; z-index: 1; display: flex; flex-direction: column; gap: .75rem; }
 
-.folder, .doc { position: relative; display: grid; justify-items: center; gap: .45rem; padding: .7rem .4rem .55rem; border-radius: var(--radius-md); color: var(--ink); text-decoration: none; }
-.folder:hover, .doc:hover, .folder:focus-visible, .doc:focus-visible { background: var(--paper-raised); color: var(--ink); }
-.folder.is-open { background: color-mix(in srgb, var(--c) 22%, transparent); }
-.folder-name { font-size: .86rem; font-weight: 550; line-height: 1.25; text-align: center; }
-.folder-host { display: none; }
+.folder, .doc { position: relative; display: grid; justify-items: center; gap: .55rem; padding: .7rem .4rem .55rem; border-radius: var(--radius-md); color: var(--ink); text-decoration: none; }
+.folder:hover, .doc:hover, .folder:focus-visible, .doc:focus-visible { background: #ffffff0d; color: var(--ink); }
+.folder.is-open { background: color-mix(in srgb, var(--c) 24%, transparent); }
+.doc.is-open { background: #9be56426; }
+.folder-name { font-size: .88rem; font-weight: 550; line-height: 1.25; text-align: center; }
 
-.folder-icon, .window-icon { position: relative; display: block; width: 72px; height: 57px; color: var(--c); }
+.folder-icon, .window-icon { position: relative; display: block; width: 96px; height: 76px; color: var(--c); }
 .doc-icon { position: relative; display: block; width: 46px; height: 60px; color: #56606b; }
-.folder-shape, .doc-shape { display: block; width: 100%; height: 100%; }
-.folder-icon .glyph, .window-icon .glyph { position: absolute; left: 50%; top: 61%; width: 26px; height: 26px; translate: -50% -50%; color: #fff; }
+.folder-shape, .doc-shape { position: relative; display: block; width: 100%; height: 100%; }
+.folder-icon .glyph, .window-icon .glyph { position: absolute; left: 50%; top: 61%; width: 32px; height: 32px; translate: -50% -50%; color: #fff; }
+.window-icon { width: 72px; height: 57px; }
+.window-icon .glyph { width: 26px; height: 26px; }
 .doc-icon .glyph { position: absolute; left: 50%; top: 55%; width: 26px; height: 26px; translate: -50% -50%; }
+/* A contact shadow so each icon stands on the floor. */
+.folder-icon::before, .doc-icon::before { content: ""; position: absolute; left: 8%; right: 8%; bottom: -7px; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, #000c, transparent); }
 
-/* Tooltips: the host on a folder, the view name on a toggle. Shown after a
-   short hover, never on touch. */
+/* Tooltips: the host on a folder, the name on a menu bar or dock button.
+   Shown after a short hover, never on touch. */
 @media (hover: hover) {
   [data-tip]::after {
     content: attr(data-tip);
     position: absolute;
     left: 50%;
     top: calc(100% + 4px);
-    z-index: 5;
+    z-index: 30;
     translate: -50% 0;
     padding: 3px 7px;
     border-radius: 4px;
@@ -77,14 +125,16 @@
     transition: opacity .12s ease 0s;
   }
   [data-tip]:hover::after { opacity: 1; transition-delay: .45s; }
-  .folder.is-open::after { opacity: 0; }
+  .dock [data-tip]::after { top: auto; bottom: calc(100% + 8px); }
+  .folder.is-open::after, .dock-more[open] summary::after { opacity: 0; }
 }
 
-/* The window a folder opens: where it goes, what it is, and Open. */
+/* The window an icon opens. A folder's: where it goes, what it is, and Open.
+   Writing's and Experiments': their latest entries, beside the documents. */
 .desk-window {
   position: absolute;
   left: 50%;
-  bottom: 1.25rem;
+  bottom: 5.5rem;
   z-index: 10;
   width: min(34rem, 100% - 2.5rem);
   translate: -50% 0;
@@ -93,6 +143,7 @@
   background: var(--paper-raised);
   box-shadow: 0 18px 48px #000a;
 }
+.desk-window.is-list { left: auto; right: 8.5rem; top: 1.25rem; bottom: auto; width: min(32rem, 100% - 10rem); translate: none; }
 .window-bar { display: flex; align-items: center; gap: .9rem; padding: .45rem .5rem .45rem .9rem; border-bottom: 1px solid var(--rule); font: .8rem var(--font-mono); }
 .window-host { flex: 1; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
 .window-open { display: inline-flex; align-items: center; gap: .3rem; font-weight: 600; text-decoration: none; }
@@ -101,27 +152,61 @@
 .window-close:hover { background: var(--paper); color: var(--ink); }
 .window-body { display: flex; align-items: flex-start; gap: 1.1rem; padding: 1.1rem 1.25rem 1.25rem; }
 .window-icon { flex: none; }
-.window-name { margin: .15rem 0 .35rem; font: 650 1.15rem var(--font-ui); }
+.window-name { margin: .15rem 0 .35rem; font: 650 1.15rem var(--font-ui); letter-spacing: 0; }
 .window-summary { margin: 0; color: var(--muted); }
+.window-list { margin: 0; padding: .35rem; list-style: none; }
+.window-list a { display: grid; gap: .15rem; padding: .6rem .75rem; border-radius: var(--radius-sm); color: var(--ink); text-decoration: none; line-height: 1.4; }
+.window-list a:hover, .window-list a:focus-visible { background: var(--paper); }
+.window-list a:hover .entry-title { color: var(--link); }
+.entry-title { font-weight: 600; }
+.window-list time, .entry-note { color: var(--subtle); font-size: .84rem; }
+.window-list time { font-variant-numeric: tabular-nums; }
 
-/* World map view: all sites on a 3 x 3 board, inside the desk. */
-.desk .world-stage { height: 30rem; margin: -1rem -1rem 0; }
-.desk .world-scaler { --world-scale: .64; top: 52%; }
+/* Dock: profiles and feeds, centred on the bottom edge of the desk. */
+.dock { position: absolute; left: 50%; bottom: .9rem; z-index: 15; display: flex; align-items: center; gap: .25rem; translate: -50% 0; padding: .35rem; border: 1px solid var(--rule-strong); border-radius: 14px; background: #11151a; box-shadow: 0 10px 30px #0009; }
+.dock-links { display: flex; gap: .25rem; }
+.dock a, .dock-more summary { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; color: var(--muted); }
+.dock a:hover, .dock-more summary:hover, .dock-more[open] summary { background: var(--paper-raised); color: var(--ink); }
+.dock .icon { width: 21px; height: 21px; margin: 0; vertical-align: 0; }
+.dock .glyph { width: 21px; height: 21px; }
+.dock-more { position: relative; padding-left: .25rem; border-left: 1px solid var(--rule-strong); }
+.dock-more summary { list-style: none; }
+.dock-more summary::-webkit-details-marker { display: none; }
+.dock-more nav { position: absolute; right: 0; bottom: calc(100% + 12px); display: grid; min-width: 11rem; padding: .35rem; border: 1px solid var(--rule-strong); border-radius: var(--radius-md); background: var(--paper-raised); font-size: .84rem; }
+.dock-more nav a { display: block; width: auto; height: auto; padding: .35rem .6rem; border-radius: 4px; color: var(--muted); text-decoration: none; }
+
+/* World map view: the 3 x 3 board fills the surface. */
+.desk .world-stage { grid-column: 1 / -1; grid-row: 1; height: auto; margin: -1.25rem -1.25rem -5.5rem; overflow: visible; contain: none; }
+.desk .world-scaler { --world-scale: .7; top: 45%; }
+.desk[data-view="world"] .desk-surface::before { opacity: .45; }
 .world-board-3 { grid-template-columns: repeat(3, var(--tile)); width: calc(3 * var(--tile) + 2 * var(--gap) + 96px); }
 .plot:not([class*="plot-"]) { --ground: color-mix(in srgb, var(--c) 30%, #0d1310); --wall-front: color-mix(in srgb, var(--c) 18%, #070a08); --wall-side: color-mix(in srgb, var(--c) 12%, #050705); --rise: 24px; --name-z: 96px; }
 .solo { --x: 64px; --y: 64px; --w: 72px; --d: 72px; --h: 46px; }
+@media (min-width: 1100px) and (min-height: 700px) { .desk .world-scaler { --world-scale: .84; } }
+@media (min-width: 1400px) and (min-height: 820px) { .desk .world-scaler { --world-scale: .98; } }
+@media (min-width: 1700px) and (min-height: 900px) { .desk .world-scaler { --world-scale: 1.02; } }
 
 @media (max-width: 760px) {
-  /* Phone: a plain list of the same links. The world map needs a wide screen. */
-  .desk-views { display: none; }
-  .desk-surface { grid-template-columns: 1fr; padding: .5rem; min-height: 0; }
-  .desk .world-stage, .desk-window { display: none; }
+  /* Phone: a launcher. The folders are a 3 x 3 grid of links, the documents
+     a dock pinned to the bottom, the profiles a row under the grid. */
+  .desk { display: block; height: auto; min-height: 100dvh; padding-bottom: 6.5rem; background: radial-gradient(#ffffff0b 1px, transparent 1.5px) 0 0 / 28px 28px; }
+  .menubar { height: 3rem; padding-inline: 1rem; }
+  .menubar .site-name { font-size: 1rem; }
+  .menu, .desk-views, .desk .world-stage, .desk-window { display: none; }
+  .desk-surface { display: block; overflow: visible; perspective: none; padding: 1.75rem 1rem 0; background: none; }
+  .desk-surface::before { display: none; }
   .desk[data-view="world"] .folders { display: grid; }
-  .folders { grid-template-columns: 1fr; gap: 0; }
-  .folder { grid-template-columns: 44px 1fr; grid-template-rows: auto auto; justify-items: start; align-items: center; gap: 0 .9rem; padding: .6rem .5rem; }
-  .folder-icon { grid-row: span 2; width: 44px; height: 35px; }
-  .folder-icon .glyph { width: 17px; height: 17px; }
-  .folder-name { text-align: left; font-size: 1rem; }
-  .folder-host { display: block; color: var(--subtle); font: .76rem var(--font-mono); }
-  .docs { flex-direction: row; flex-wrap: wrap; justify-content: space-around; padding-top: .5rem; border-top: 1px solid var(--rule); }
+  .folders { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem .5rem; margin: 0; justify-self: stretch; }
+  .folder { gap: .4rem; padding: .5rem .25rem; }
+  .folder-icon { width: 68px; height: 54px; }
+  .folder-icon .glyph { width: 24px; height: 24px; }
+  .folder-icon::before { display: none; }
+  .folder-name { font-size: .8rem; }
+  .docs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; flex-direction: row; justify-content: space-around; gap: 0; padding: .4rem .5rem calc(.4rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--rule-strong); background: #0d1014; }
+  .doc { gap: .25rem; padding: .35rem .75rem; }
+  .doc-icon { width: 28px; height: 37px; }
+  .doc-icon::before { display: none; }
+  .doc-icon .glyph { width: 17px; height: 17px; }
+  .doc .folder-name { font-size: .74rem; }
+  .dock { position: static; width: max-content; margin: 2.25rem auto 0; translate: none; box-shadow: none; }
 }

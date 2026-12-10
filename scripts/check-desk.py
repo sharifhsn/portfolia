@@ -36,26 +36,56 @@ def main() -> int:
             target.screenshot(path=str(out / f"{name}.png"))
             print(out / f"{name}.png")
 
-        # Desktop: a folder opens its window; a second click would navigate.
-        home = page(1440, 1100, "index.html")
+        # Desktop: the desk fills the window; a folder opens its window.
+        home = page(1920, 931, "index.html")
+        box = home.locator(".desk").bounding_box()
+        assert box and box["height"] == 931, f"desk is not the viewport: {box}"
+        assert home.evaluate("document.documentElement.scrollHeight") <= 931, "home scrolls"
+        assert home.locator(".menubar .desk-views").is_visible(), "toggle not in the menu bar"
+        assert home.locator(".dock a[rel=me]").count() == 4, "profiles missing from the dock"
+        shot(home, "desk-1920-folders")
         home.locator(".folder.f-wedeo").click()
         home.wait_for_selector(".desk-window:not([hidden])")
         assert home.locator(".window-host").inner_text() == "wedeo.sharifhsn.dev"
-        shot(home, "desk-window", ".desk")
+        shot(home, "desk-1920-window")
         home.keyboard.press("Escape")
         assert home.locator(".desk-window").is_hidden()
-        # World view, remembered across a reload.
+        # Writing and Experiments open a window listing their entries.
+        home.locator('.doc[data-doc="experiments"]').click()
+        home.wait_for_selector('.desk-window:not([hidden]) [data-pane="experiments"]:not([hidden])')
+        assert home.locator('[data-pane="experiments"] a').count() == 5
+        assert home.locator('.desk-window [data-pane="site"]').is_hidden()
+        shot(home, "desk-1920-experiments")
+        home.locator('.doc[data-doc="writing"]').click()
+        assert home.locator('[data-pane="writing"]').is_visible()
+        home.keyboard.press("Escape")
+        # World view, remembered across a reload, filling the stage.
         home.locator('.desk-views [data-view="world"]').click()
         home.wait_for_timeout(300)
-        shot(home, "desk-world", ".desk")
+        shot(home, "desk-1920-world")
         home.reload()
         home.wait_for_load_state("load")
         assert home.locator(".desk").get_attribute("data-view") == "world", "view not remembered"
+        assert home.locator(".world-stage").bounding_box()["height"] > 800, "world does not fill the stage"
         home.locator('.desk-views [data-view="folders"]').click()
 
-        # Phone: folders are a list and follow their link.
-        phone = page(390, 900, "index.html")
-        shot(phone, "desk-phone", ".desk")
+        mid = page(1280, 800, "index.html")
+        assert mid.evaluate("document.documentElement.scrollHeight") <= 800, "home scrolls at 1280"
+        shot(mid, "desk-1280-folders")
+        mid.locator('.desk-views [data-view="world"]').click()
+        mid.wait_for_timeout(300)
+        shot(mid, "desk-1280-world")
+        mid.locator('.desk-views [data-view="folders"]').click()
+
+        # Phone: a launcher; folders follow their link, documents are a dock.
+        phone = page(390, 844, "index.html")
+        assert phone.locator(".desk-views").is_hidden()
+        assert phone.locator(".folder").count() == 9
+        assert phone.locator(".docs").evaluate("e => getComputedStyle(e).position") == "fixed"
+        shot(phone, "desk-390")
+        phone.evaluate("addEventListener('click', e => { window.prevented = e.defaultPrevented; e.preventDefault(); })")
+        phone.locator(".folder.f-wedeo").click()
+        assert phone.evaluate("window.prevented") is False, "phones opened a window instead of the site"
 
         # Résumé: a line opens its work in the pane; arrows step plates.
         resume = page(1440, 1000, "resume/index.html")

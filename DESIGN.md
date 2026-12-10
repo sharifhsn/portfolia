@@ -93,15 +93,26 @@ The intro says "software engineer" without naming an employer or current project
 
 ## Home page desktop and interactive résumé (December 9, 2026)
 
-Sharif's direction: the front page is a desktop and a sitemap. **Folders** is
-the default view, with one folder for every public sharifhsn.dev subdomain
-(`src/subsites.rs`) and the site's own pages (Résumé, Writing, Experiments)
-as documents. The world map above is the second view, **Desk**, toggled at the
-top right and remembered per visitor in `localStorage`, as a convenience only.
+Sharif's direction: the front page is a desktop and a sitemap. Since site
+feedback #59 ("the whole entire website page becoming the Space") the desk
+is the whole viewport: a slim menu bar (wordmark, Writing, Experiments,
+Resume, view toggle), the surface, and a dock (GitHub, LinkedIn, X, Reddit,
+RSS, site resources). There is no intro block or section below it. The
+wallpaper is a dot grid meeting a CSS-perspective grid floor. **Folders** is
+the default view: one folder per public sharifhsn.dev subdomain
+(`src/subsites.rs`) on a 3 x 3 grid, matching the world map's 3 x 3 board,
+with the site's own pages (Résumé, Writing, Experiments) as documents down
+the right edge. **World**, the map, is the second view and fills the surface;
+the toggle is remembered per visitor in `localStorage`, as a convenience only.
 A click on a folder opens a small window with the address, the summary and
-Open. A second click, a double click or Open goes to the site. Without
-JavaScript, and on a phone, the folders are plain links in a list. Styles are in
-`static/css/desk.css` and behaviour in `static/js/desk.js`. Icons are one sprite,
+Open. A second click, a double click or Open goes to the site. Writing and
+Experiments open a window listing the latest posts and experiments, which
+replaced the sections that used to sit under the desk; Résumé goes straight to
+`/resume/`. Phones (≤760px) get a launcher: the folders as a 3 x 3 grid of
+links, the documents as a dock pinned to the bottom, the profiles under the
+grid. Without JavaScript every icon is a plain link. Styles are in
+`static/css/desk.css` and `world.css`, behaviour in `static/js/desk.js`, the
+menu bar and dock in `templates/chrome.html`. Icons are one sprite,
 `static/img/desktop.svg`.
 
 The résumé (`/resume/`) is the desk for the work. The sheet stays the plain
@@ -116,7 +127,8 @@ placeholder note is a Markdown comment in the source.
 
 Iterate with `scripts/shoot.sh -o OUT index resume`, then
 `~/.cache/software-trace/browser-tools/bin/python -I scripts/check-desk.py OUT`.
-That script clicks through the window, the view toggle and its memory, the
-phone list, the pane and its steps, the narrow layout and print, and
+That script checks the desk fills 1920×931 and 1280×800 without scrolling,
+clicks through the windows, the view toggle and its memory, the phone
+launcher, the pane and its steps, the narrow layout and print, and
 screenshots each state.
 
