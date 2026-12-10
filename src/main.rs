@@ -83,7 +83,6 @@ struct BlogPost {
     body_source: String,
     body_html: String,
     images: Vec<ArticleImage>,
-    featured_image: Option<ArticleImage>,
     word_count: usize,
     sort_key: String,
 }
@@ -131,7 +130,6 @@ async fn not_found() -> Response {
 #[derive(Clone)]
 struct ArticleImage {
     url: String,
-    alt: String,
 }
 
 #[derive(Clone)]
@@ -710,7 +708,7 @@ fn truncate_description(source: &str) -> String {
     truncated
 }
 
-fn article_images(source: &str, title: &str) -> Vec<ArticleImage> {
+fn article_images(source: &str) -> Vec<ArticleImage> {
     let mut images = Vec::new();
     let mut remainder = source;
     while let Some(image_call) = remainder.find("image(\"") {
@@ -732,17 +730,8 @@ fn article_images(source: &str, title: &str) -> Vec<ArticleImage> {
         if !path_on_disk.is_file() {
             continue;
         }
-        let current_figure = remainder
-            .find("#figure")
-            .map_or(remainder, |next_figure| &remainder[..next_figure]);
-        let alt = current_figure
-            .split_once("alt: \"")
-            .and_then(|(_, alt)| alt.split_once('"').map(|(alt, _)| alt))
-            .filter(|alt| !alt.trim().is_empty())
-            .unwrap_or(title);
         let image = ArticleImage {
             url: asset_url(&format!("/static/{static_path}")),
-            alt: alt.to_owned(),
         };
         if !images
             .iter()
@@ -2011,8 +2000,7 @@ fn load_blog_posts() -> Result<Vec<BlogPost>, StatusCode> {
         } else {
             metadata_description
         };
-        let images = article_images(&body, &title);
-        let featured_image = images.first().cloned();
+        let images = article_images(&body);
         let word_count = html_text(&body_html).split_whitespace().count();
         let sort_key = published_at.clone().unwrap_or_else(|| date.clone());
         let date_display = display_date(&date);
@@ -2037,7 +2025,6 @@ fn load_blog_posts() -> Result<Vec<BlogPost>, StatusCode> {
             body_source: body,
             body_html,
             images,
-            featured_image,
             word_count,
             sort_key,
         });
@@ -2585,6 +2572,7 @@ async fn main() {
         .route("/.well-known/security.txt", get(security_txt))
         .fallback(not_found)
         .nest_service("/static", ServeDir::new("static"))
+        .nest_service("/og", ServeDir::new("og"))
         .with_state(posts);
     let address = std::env::var("PORTFOLIA_BIND").unwrap_or_else(|_| "127.0.0.1:8095".into());
     let listener = tokio::net::TcpListener::bind(&address)

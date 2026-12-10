@@ -1,3 +1,4 @@
+{% import "link_preview.html" as preview %}
 {% import "chrome.html" as chrome %}
 <!doctype html>
 <html lang="en-US">
@@ -8,6 +9,8 @@
   <meta name="color-scheme" content="dark">
   <meta name="robots" content="noindex">
   <link rel="icon" href="/static/img/favicon.png">
+  <meta property="og:type" content="website">
+  {%- call preview::tags("https://sharifhsn.dev/404.html", "Page not found | Sharif Haason", "Rust, compilers, research and tools.", "Rust, compilers, research and tools.") %}
   <title>Page not found | Sharif Haason</title>
   {% include "styles.html" %}
 </head>

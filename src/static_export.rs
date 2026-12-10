@@ -120,6 +120,12 @@ pub(super) fn write_site(posts: &[BlogPost], output_dir: &Path) -> io::Result<()
         output_dir.join("juice").as_path(),
     )?;
 
+    // Link-preview card, loop and touch icon, served at /og/ (see templates/link_preview.html).
+    copy_directory(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("og").as_path(),
+        output_dir.join("og").as_path(),
+    )?;
+
     let not_found = super::render_not_found().map_err(render_status_error)?;
     fs::write(output_dir.join("404.html"), not_found.0)?;
     fs::write(
@@ -348,6 +354,31 @@ mod tests {
         assert!(output.join("static/img/apple-touch-icon.png").is_file());
         assert!(output.join("static/img/icon-192.png").is_file());
         assert!(output.join("static/img/icon-512.png").is_file());
+        for name in ["card.png", "card.mp4", "icon-180.png", "icon-32.png"] {
+            assert!(
+                output.join("og").join(name).is_file(),
+                "og/{name} must export"
+            );
+        }
+        for page in [
+            "index.html",
+            "blog/index.html",
+            "resume/index.html",
+            "404.html",
+        ] {
+            let html = fs::read_to_string(output.join(page)).unwrap();
+            assert_eq!(html.matches("property=\"og:image\"").count(), 1, "{page}");
+            assert_eq!(html.matches("property=\"og:video\"").count(), 1, "{page}");
+            assert!(
+                html.contains("content=\"https://sharifhsn.dev/og/card.png\""),
+                "{page}"
+            );
+            assert!(
+                html.contains("<meta name=\"twitter:card\" content=\"summary_large_image\">"),
+                "{page}"
+            );
+            assert!(!html.contains("profile.jpg\">"), "{page}");
+        }
 
         let blog_index =
             fs::read_to_string(output.join("blog/index.html")).expect("blog index exists");

@@ -1,3 +1,4 @@
+{% import "link_preview.html" as preview %}
 {% import "chrome.html" as chrome %}
 <!doctype html>
 <html lang="en-US">
@@ -32,22 +33,8 @@
   <meta property="og:type" content="{% if page == "home" %}profile{% else %}website{% endif %}">
   {% if page == "home" %}<meta property="profile:first_name" content="Sharif">
   <meta property="profile:last_name" content="Haason">{% endif %}
-  <meta property="og:title" content="{{ title }}">
-  <meta property="og:description" content="{{ description }}">
-  <meta property="og:url" content="{{ canonical_url }}">
-  <meta property="og:site_name" content="Sharif Haason">
   <meta property="og:locale" content="en_US">
-  <meta property="og:image" content="https://sharifhsn.dev/static/img/profile.jpg">
-  <meta property="og:image:secure_url" content="https://sharifhsn.dev/static/img/profile.jpg">
-  <meta property="og:image:type" content="image/jpeg">
-  <meta property="og:image:width" content="800">
-  <meta property="og:image:height" content="800">
-  <meta property="og:image:alt" content="Portrait of Sharif Haason">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="{{ title }}">
-  <meta name="twitter:description" content="{{ description }}">
-  <meta name="twitter:image" content="https://sharifhsn.dev/static/img/profile.jpg">
-  <meta name="twitter:image:alt" content="Portrait of Sharif Haason">
+  {%- call preview::tags(canonical_url, title, description, description) %}
   <title>{{ title }}</title>
   {% include "styles.html" %}
   {% if page == "experiments" || page == "experiment" %}<link rel="stylesheet" href="{{ crate::assets::url("css/experiments.css") }}">{% endif %}

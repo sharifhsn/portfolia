@@ -36,6 +36,8 @@ for name in ('llms.txt', 'robots.txt', 'sitemap.xml'):
     (out / name).write_text(text)
 (out / '_headers').write_text((here / '_headers').read_text())
 (out / '404.html').write_text((here / '404.html').read_text())
+# Link-preview card, loop and touch icon (site-previews kit), served at /og/.
+shutil.copytree(here / 'og', out / 'og', dirs_exist_ok=True)
 
 print(f'source {src / "index.html"} sha256 {hashlib.sha256(article.encode()).hexdigest()[:16]}')
 print(f'built {out / "index.html"}: {len(html.encode()):,} bytes')

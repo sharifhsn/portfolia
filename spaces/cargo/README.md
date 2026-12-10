@@ -30,7 +30,9 @@ python3 build.py [path/to/article/dist]
 The default source path is the research article's `dist/`. Output goes to
 `dist/`, along with the current deployment's public companions (`article.md`,
 `llms.txt`, `robots.txt`, `sitemap.xml`, the verification key), repointed at
-`https://cargo.sharifhsn.dev`, plus `_headers` and a dark `404.html`.
+`https://cargo.sharifhsn.dev`, plus `_headers`, a dark `404.html` and `og/`
+(the link-preview card, loop and touch icon that `shell.html` and `404.html`
+name in their Open Graph and Twitter tags).
 
 ## Deploy
 

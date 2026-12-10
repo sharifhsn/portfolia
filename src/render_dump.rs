@@ -34,7 +34,6 @@ fn sample_posts() -> Vec<BlogPost> {
             body_source: String::new(),
             body_html: SAMPLE_BODY.into(),
             images: vec![],
-            featured_image: None,
             word_count: 1200,
             sort_key: format!("2026-11-0{}", i + 1),
         })
