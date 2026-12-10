@@ -8,7 +8,8 @@
 // The wordmark reads "Wedeo.sharifhsn.dev": the name links to the site's
 // home, "sharifhsn.dev" links to the main site, and the dot opens the pet.
 // The pet offers feedback: the reader clicks any element on the page or drags
-// a rectangle over any part of it, writes a note, and the feedback Worker
+// a rectangle over any part of it (on a touch screen: taps to place a cursor,
+// and a second cursor for an area), writes a note, and the feedback Worker
 // files the note as a GitHub issue.
 (() => {
   const me = document.currentScript;
@@ -105,17 +106,21 @@
   // Picker: click an element, or drag a rectangle over any part of the page --
   const outline = h("div", { class: "sp-outline", hidden: true });
   const box = h("div", { class: "sp-region", hidden: true });
+  const hint = h("span", { class: "sp-hint" });
+  const useBtn = btn("Use this", useCursors, true);
+  useBtn.hidden = true;
   const banner = h("div", { class: "sp-banner", hidden: true },
-    h("span", {}, "Click a part of the page, or drag to mark an area."),
-    btn("Whole page", () => compose(null)), btn("Cancel", () => { stopPicking(); greet(); }));
+    hint, useBtn, btn("Whole page", () => compose(null)), btn("Cancel", () => { stopPicking(); greet(); }));
   document.body.append(outline, box, banner);
   let picking = false;
   let hovered = null;
   let down = null;      // pointer-down point while picking
   let dragged = false;  // the current press became a drag
   let region = null;    // marked area in page coordinates
+  let lastType = "";    // pointerType of the latest press
+  let pins = [];        // touch cursors: { x, y } tip in page coordinates, el
 
-  const ours = (el) => el && (panel.contains(el) || banner.contains(el) || composer.contains(el) || anchor.contains(el));
+  const ours = (el) => el && (panel.contains(el) || banner.contains(el) || composer.contains(el) || anchor.contains(el) || pins.some((p) => p.el.contains(el)));
 
   function rectFrom(a, b) {
     const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
@@ -127,12 +132,15 @@
   }
 
   function onDown(e) {
+    lastType = e.pointerType;
+    if (e.pointerType === "touch") return touchDown(e);
     if (e.button !== 0 || ours(e.target)) return;
     e.preventDefault();
     down = { x: e.clientX, y: e.clientY };
     dragged = false;
   }
   function onMove(e) {
+    if (e.pointerType === "touch") return touchMove(e);
     if (down) {
       if (!dragged && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) return;
       dragged = true;
@@ -145,14 +153,18 @@
     }
     const el = document.elementFromPoint(e.clientX, e.clientY);
     if (!el || ours(el) || el === outline || el === box) return;
+    highlight(el);
+  }
+  function highlight(el) {
     hovered = el;
     // Views that describe their own contents draw their own hover outline.
-    if (el.localName === "canvas" && pickHook()) { outline.hidden = true; return; }
+    if (!el || (el.localName === "canvas" && pickHook())) { outline.hidden = true; return; }
     const r = el.getBoundingClientRect();
     outline.hidden = false;
     Object.assign(outline.style, { top: `${r.top}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${r.height}px` });
   }
   function onUp(e) {
+    if (e.pointerType === "touch") return touchUp(e);
     if (!down) return;
     const wasDrag = dragged;
     down = null;
@@ -164,7 +176,7 @@
     if (ours(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
-    if (picking && !dragged) compose(hovered || e.target, pickAt(e.clientX, e.clientY));
+    if (picking && !dragged && lastType !== "touch") compose(hovered || e.target, pickAt(e.clientX, e.clientY));
     dragged = false;
   }
   function onKey(e) { if (e.key === "Escape") { stopPicking(); closeComposer(); greet(); } }
@@ -176,9 +188,11 @@
     panel.hidden = true;
     banner.hidden = false;
     document.documentElement.classList.add("sp-picking");
+    touchMode(matchMedia("(pointer: coarse)").matches);
     document.addEventListener("pointerdown", onDown, true);
     document.addEventListener("pointermove", onMove, true);
     document.addEventListener("pointerup", onUp, true);
+    document.addEventListener("pointercancel", touchCancel, true);
     document.addEventListener("click", onClick, true);
     document.addEventListener("keydown", onKey, true);
   }
@@ -186,14 +200,126 @@
     if (!picking) return;
     picking = false;
     down = null;
+    tap = null;
+    touches.clear();
+    for (const p of pins) p.el.remove();
+    pins = [];
+    useBtn.hidden = true;
     banner.hidden = true;
     outline.hidden = true;
-    document.documentElement.classList.remove("sp-picking");
+    document.documentElement.classList.remove("sp-picking", "sp-touch");
     document.removeEventListener("pointerdown", onDown, true);
     document.removeEventListener("pointermove", onMove, true);
     document.removeEventListener("pointerup", onUp, true);
+    document.removeEventListener("pointercancel", touchCancel, true);
     // The click that follows this pointerup still has to be swallowed.
     setTimeout(() => document.removeEventListener("click", onClick, true), 0);
+  }
+
+  // Touch: a tap places a cursor whose tip marks a point; its grip sits 40px
+  // below the tip (site-pet.css) so the finger dragging it doesn't hide the
+  // target. A second cursor makes the two tips opposite corners of an area.
+  // Taps are told from scrolls and pinches by distance and time; only a drag
+  // that starts on a grip is held back from the page.
+  let tap = null;            // the touch that may become a tap
+  const touches = new Set(); // touch points currently down
+  function touchMode(on) {
+    document.documentElement.classList.toggle("sp-touch", on);
+    hint.textContent = on ? "Tap to point. Tap again for an area." : "Click a part of the page, or drag to mark an area.";
+    hint.hidden = false;
+    hint.classList.remove("sp-fade");
+  }
+  function touchDown(e) {
+    if (!document.documentElement.classList.contains("sp-touch")) touchMode(true);
+    touches.add(e.pointerId);
+    tap = touches.size === 1 && !ours(e.target) ? { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+  }
+  function touchMove(e) {
+    if (tap && e.pointerId === tap.id && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) tap = null;
+  }
+  function touchUp(e) {
+    touches.delete(e.pointerId);
+    const t = tap;
+    if (!t || e.pointerId !== t.id) return;
+    tap = null;
+    if (e.timeStamp - t.t > 600 || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10) return;
+    const at = { x: t.x + scrollX, y: t.y + scrollY };
+    // A third tap moves the nearer cursor there.
+    if (pins.length === 2) {
+      const d = (p) => Math.hypot(p.x - at.x, p.y - at.y);
+      Object.assign(d(pins[0]) < d(pins[1]) ? pins[0] : pins[1], at);
+    } else addPin(at);
+    if (!hint.hidden && !hint.classList.contains("sp-fade")) {
+      hint.classList.add("sp-fade");
+      setTimeout(() => { if (hint.classList.contains("sp-fade")) hint.hidden = true; }, 400);
+    }
+    showPins();
+  }
+  function touchCancel(e) {
+    touches.delete(e.pointerId);
+    if (tap && e.pointerId === tap.id) tap = null;
+  }
+  function addPin(at) {
+    const grip = h("div", { class: "sp-pin-grip" });
+    const pin = { ...at, el: h("div", { class: "sp-pin", "aria-hidden": "true" }, grip) };
+    grip.addEventListener("pointerdown", (e) => grab(pin, e));
+    pins.push(pin);
+    document.body.append(pin.el);
+  }
+  // Drag a cursor by its grip; a tap on the grip removes the cursor.
+  function grab(pin, e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const grip = e.currentTarget;
+    try { grip.setPointerCapture(e.pointerId); } catch {}
+    const off = { x: pin.x - e.clientX, y: pin.y - e.clientY };
+    let moved = false;
+    const move = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (!moved && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 8) return;
+      moved = true;
+      pin.x = ev.clientX + off.x;
+      pin.y = ev.clientY + off.y;
+      showPins();
+    };
+    const end = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      grip.removeEventListener("pointermove", move);
+      grip.removeEventListener("pointerup", end);
+      grip.removeEventListener("pointercancel", end);
+      if (!moved && ev.type === "pointerup") { pin.el.remove(); pins = pins.filter((p) => p !== pin); }
+      showPins();
+    };
+    grip.addEventListener("pointermove", move);
+    grip.addEventListener("pointerup", end);
+    grip.addEventListener("pointercancel", end);
+  }
+  // The element under a point, looking through the cursors and the banner.
+  function probe(x, y) {
+    const root = document.documentElement;
+    root.classList.add("sp-probe");
+    const el = document.elementFromPoint(x, y);
+    root.classList.remove("sp-probe");
+    return el && !ours(el) && el !== outline && el !== box ? el : null;
+  }
+  function showPins() {
+    useBtn.hidden = !pins.length;
+    for (const p of pins) Object.assign(p.el.style, { left: `${p.x - scrollX}px`, top: `${p.y - scrollY}px` });
+    if (pins.length === 2) {
+      region = rectFrom(pins[0], pins[1]);
+      box.hidden = false;
+      outline.hidden = true;
+      placeBox();
+    } else {
+      region = null;
+      box.hidden = true;
+      highlight(pins.length ? probe(pins[0].x - scrollX, pins[0].y - scrollY) : null);
+    }
+  }
+  function useCursors() {
+    if (pins.length === 2) return composeRegion();
+    const x = pins[0].x - scrollX, y = pins[0].y - scrollY;
+    compose(probe(x, y), pickAt(x, y));
   }
 
   // What lies under the marked area: the elements, and the visible text.
@@ -305,7 +431,7 @@
     } catch {}
     return "";
   }
-  addEventListener("scroll", placeBox, { passive: true });
+  addEventListener("scroll", () => (pins.length ? showPins() : placeBox()), { passive: true });
 
   function describe(el) {
     if (!el) return { selector: "(whole page)", text: "" };
