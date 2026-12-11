@@ -10,3 +10,7 @@ if (menu) {
     if (menu.open && !menu.contains(event.target)) menu.open = false;
   });
 }
+
+if (menu && new URLSearchParams(location.search).get('edit') === 'text') {
+  import(menu.dataset.editor).then(({ editCopy }) => editCopy(document));
+}

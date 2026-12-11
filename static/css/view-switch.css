@@ -7,3 +7,8 @@
 .view-switch nav a[aria-current] { color: #b6e994; font-weight: 700; }
 .view-switch a:hover, .view-switch summary:hover { background: #222930; }
 .view-switch :focus-visible { outline: 2px solid #b6e994; outline-offset: -2px; }
+.view-switch .edit-copy-link { border-top: 1px solid #39424d; }
+.copy-editor { position: fixed; bottom: max(.5rem,env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 85; display: flex; align-items: center; justify-content: center; gap: .6rem; flex-wrap: wrap; width: max-content; max-width: calc(100vw - 1rem); padding: .35rem .75rem; border: 1px solid #39424d; border-radius: 6px; background: #101418; color: #e2e6ea; font: 14px/1.4 system-ui,sans-serif; }
+.copy-editor :is(button,a) { color: #b6e994; font: inherit; background: transparent; border: 0; cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; }
+.editable-copy { cursor: text; outline: 1px dotted currentColor; outline-offset: 2px; }
+.editable-copy:focus { outline: 2px solid #92aaef; }
