@@ -18,6 +18,7 @@ pub(super) struct Subsite {
     pub(super) summary: &'static str,
     /// One short line, shown beside the structure in the Space.
     pub(super) line: &'static str,
+    pub(super) index_description: &'static str,
     pub(super) glyph: &'static str,
 }
 
@@ -29,6 +30,7 @@ pub(super) const ALL: &[Subsite] = &[
         host: "bomain.sharifhsn.dev",
         summary: "A framework for visualizing software, focusing on memory management.",
         line: "3D primitives for visualizing and debugging software",
+        index_description: "3D primitives for visualizing and debugging software.",
         glyph: "cube",
     },
     Subsite {
@@ -38,6 +40,7 @@ pub(super) const ALL: &[Subsite] = &[
         host: "imre.sharifhsn.dev",
         summary: "An experimental ahead-of-time compiler for typed Python, written in Rust, with LLVM, .NET and WebAssembly backends.",
         line: "Typed Python, compiled ahead of time",
+        index_description: "Python compiled ahead of time to native executables, .NET, and WASM.",
         glyph: "chip",
     },
     Subsite {
@@ -47,6 +50,7 @@ pub(super) const ALL: &[Subsite] = &[
         host: "cargo.sharifhsn.dev",
         summary: "Making Cargo faster: how Buck2 and Bazel reuse work, and what a Rust build keeps on disk.",
         line: "Faster Rust builds",
+        index_description: "Research on reducing build artifact bloat in Rust's Cargo package manager.",
         glyph: "crate",
     },
     Subsite {
@@ -56,6 +60,7 @@ pub(super) const ALL: &[Subsite] = &[
         host: "wedeo.sharifhsn.dev",
         summary: "A rewrite of FFmpeg in Rust.",
         line: "FFmpeg in Rust",
+        index_description: "An incomplete Rust rewrite of FFmpeg, for converting between audio and video formats.",
         glyph: "play",
     },
     Subsite {
@@ -65,6 +70,7 @@ pub(super) const ALL: &[Subsite] = &[
         host: "triage.sharifhsn.dev",
         summary: "Maps a repository's code, links each issue to the code it touches, and replays recorded bug repros step by step.",
         line: "Issues linked to the code they touch",
+        index_description: "Experimental visualizer for reproducing issues and comparing PRs, using Bomain primitives.",
         glyph: "list",
     },
     Subsite {
@@ -74,6 +80,7 @@ pub(super) const ALL: &[Subsite] = &[
         host: "riir.sharifhsn.dev",
         summary: "Rust ports, partial rewrites and alternatives to established software.",
         line: "Rust rewrites, indexed",
+        index_description: "An index of established software and their Rust rewrites, if they exist.",
         glyph: "swap",
     },
     Subsite {
@@ -83,6 +90,7 @@ pub(super) const ALL: &[Subsite] = &[
         host: "areweguiyet.sharifhsn.dev",
         summary: "Rust GUI toolkits: releases, downloads, platforms, accessibility and use in Rust rewrites.",
         line: "Rust GUI toolkits compared",
+        index_description: "An updated version of areweguiyet.com with more focused visuals.",
         glyph: "window",
     },
 ];

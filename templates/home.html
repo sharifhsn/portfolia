@@ -4,29 +4,22 @@
     <div><h1>Sharif Haason</h1><p>Product engineer at Monark Markets</p></div>
   </header>
 
-  <nav class="index-links" aria-label="Pages and profiles">
-    <a href="/blog/">Writing</a><a href="/resume/">Résumé</a>
-    <a href="https://github.com/sharifhsn" rel="me"><svg aria-hidden="true"><use href="/static/img/profile-brands.svg#github"></use></svg>GitHub</a>
-    <a href="https://www.linkedin.com/in/sharif-haason/" rel="me">LinkedIn</a>
-    <a href="https://x.com/sharifhsn" rel="me">X</a><a href="https://www.reddit.com/user/sharifhsn" rel="me">Reddit</a>
+  <nav class="index-links index-icons" aria-label="Pages and profiles">
+    <a href="/blog/" aria-label="Writing" title="Writing"><svg aria-hidden="true"><use href="{{ crate::assets::url("img/profile-brands.svg") }}#pencil"></use></svg></a>
+    <a href="/resume/" aria-label="Résumé" title="Résumé"><svg aria-hidden="true"><use href="{{ crate::assets::url("img/profile-brands.svg") }}#paper"></use></svg></a>
+    <a href="https://github.com/sharifhsn" rel="me" aria-label="GitHub" title="GitHub"><svg aria-hidden="true"><use href="{{ crate::assets::url("img/profile-brands.svg") }}#github"></use></svg></a>
+    <a href="https://www.linkedin.com/in/sharif-haason/" rel="me" aria-label="LinkedIn" title="LinkedIn"><svg aria-hidden="true"><use href="{{ crate::assets::url("img/profile-brands.svg") }}#linkedin"></use></svg></a>
+    <a href="https://x.com/sharifhsn" rel="me" aria-label="X" title="X"><svg aria-hidden="true"><use href="{{ crate::assets::url("img/profile-brands.svg") }}#x"></use></svg></a>
+    <a href="https://www.reddit.com/user/sharifhsn" rel="me" aria-label="Reddit" title="Reddit"><svg aria-hidden="true"><use href="{{ crate::assets::url("img/profile-brands.svg") }}#reddit"></use></svg></a>
+    <a href="https://news.ycombinator.com/user?id=sharifhsn" rel="me" aria-label="Hacker News" title="Hacker News"><svg aria-hidden="true"><use href="{{ crate::assets::url("img/profile-brands.svg") }}#hacker-news"></use></svg></a>
   </nav>
 
-  <section aria-labelledby="selected-work">
-    <h2 id="selected-work">Selected work</h2>
-    <dl>
-      <dt><a href="/experiments/ldsc/">LD score regression in Rust</a></dt>
-      <dd>A genetics calculation went from 25 minutes 49 seconds to 85 seconds on the same data, with identical scores.</dd>
-      <dt><a href="/experiments/rowla/">Rowla</a></dt>
-      <dd>A macOS taskbar with a button for each open window. Hover over a button to preview its window.</dd>
-    </dl>
-  </section>
-
   <section aria-labelledby="project-index">
-    <h2 id="project-index">Projects</h2>
+    <h2 id="project-index">Recent Projects</h2>
     <dl>
       {% for site in subsites %}
       <dt id="{{ site.key }}"><a href="{{ site.url }}">{{ site.name }}</a></dt>
-      <dd>{% if site.key == "cargo" %}A study of what Rust builds keep on disk and which files Cargo can reuse.{% else if site.key == "wedeo" %}A Rust rewrite of FFmpeg codecs for decoding video and audio.{% else if site.key == "riir" %}An index of established software and its Rust rewrites.{% else if site.key == "areweguiyet" %}A comparison of Rust GUI toolkits, platform support, and accessibility.{% else %}{{ site.line }}.{% endif %}</dd>
+      <dd>{{ site.index_description }}</dd>
       {% endfor %}
     </dl>
   </section>

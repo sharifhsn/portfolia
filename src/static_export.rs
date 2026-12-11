@@ -275,7 +275,8 @@ mod tests {
         let home = fs::read_to_string(output.join("index.html")).expect("root page exists");
         assert!(home.contains("Sharif Haason"));
         let desk = fs::read_to_string(output.join("desk/index.html")).unwrap();
-        assert!(home.contains("href=\"/experiments/ldsc/\""));
+        assert!(home.contains("Recent Projects"));
+        assert!(!home.contains("Selected work"));
         assert_eq!(desk.matches("<article>").count(), 3);
         for post in posts.iter().filter(|post| !post.study_note).take(3) {
             assert!(desk.contains(&format!("href=\"/blog/{}/\"", post.slug)));
