@@ -2348,9 +2348,8 @@ fn render_site_with_experiment(
         selected_experiment,
         experiment_study: selected_experiment
             .and_then(|experiment| experiments::study(&experiment.slug)),
-        ldsc_engine: selected_experiment
-            .filter(|experiment| experiment.slug == "ldsc")
-            .map(|_| experiments::ldsc::build()),
+        ldsc_engine: (page == "resume" || selected_experiment.is_some_and(|e| e.slug == "ldsc"))
+            .then(experiments::ldsc::build),
         recent_posts: posts
             .iter()
             .filter(|post| !post.study_note)

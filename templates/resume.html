@@ -28,6 +28,20 @@
         <h2 id="v-{{ visual.key }}-title">{{ visual.entry }}</h2>
         <button type="button" class="visual-close" hidden><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#close"></use></svg><span class="sr-only">Close</span></button>
       </header>
+      {% if visual.key == "ldsc" %}
+      {% if let Some(engine) = ldsc_engine %}
+      <figure class="resume-timings">
+        <figcaption>Time to compute LD scores for 1.66 million variants</figcaption>
+        <dl>
+          {% for run in engine.runtimes %}
+          <div><dt>{{ run.label }}</dt><dd><span>{{ run.time }}</span><svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ run.width }}" height="1"/></svg></dd></div>
+          {% endfor %}
+        </dl>
+        <p>The f64 run matched Python’s scores and finished <strong>{{ engine.speedup }}× faster</strong>. Switching to f32 saved another 19 seconds, with a maximum difference of {{ engine.f32_error }} LD-score units.</p>
+        <p class="timing-source">Ryzen 5 5600X · One Python run, three runs per Rust mode. ± shows one standard deviation. <a href="/experiments/ldsc/#performance-title">Benchmark details</a></p>
+      </figure>
+      {% endif %}
+      {% endif %}
       {% for plate in visual.plates %}
       <figure class="plate">
         <img src="/static/img/resume/{{ plate.src }}.webp" alt="{{ visual.entry }}: {{ plate.label }}" width="{{ plate.width }}" height="{{ plate.height }}" loading="lazy" decoding="async">
