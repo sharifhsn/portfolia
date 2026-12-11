@@ -67,3 +67,9 @@
 .sp-composer { max-height: calc(100vh - 24px); overflow-y: auto; }
 .sp-ctx-list { max-height: 34vh; overflow-y: auto; }
 .sp-composer > .sp-actions { position: sticky; bottom: -14px; margin: 0 -14px -14px; padding: 10px 14px 14px; background: #0f1216; border-radius: 0 0 12px 12px; }
+
+.sp-film-picking iframe#film { pointer-events: none; }
+.sp-film:not([hidden]) { display: grid; gap: .35rem; min-width: 0; }
+.sp-film canvas { max-width: 100%; max-height: 12rem; object-fit: contain; }
+.sp-film output { overflow-wrap: anywhere; }
+.sp-capturing .sp-composer, .sp-capturing .sp-region { visibility: hidden !important; }

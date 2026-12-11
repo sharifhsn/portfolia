@@ -376,3 +376,23 @@ test("filing a note notifies the hub, and /watch goes to the hub", async () => {
   await worker.fetch(new Request("https://feedback.sharifhsn.dev/watch", { headers: { upgrade: "websocket" } }), hubEnv, {});
   assert.equal(seen[1], "/watch");
 });
+
+test("film attachments reach the issue and can be retrieved as JPEG", async () => {
+  const saved = new Map();
+  const filmEnv = { ...env, QUEUE: { put: (k, v) => saved.set(k, v), get: k => saved.get(k) } };
+  const origin = "https://oai-app.beta.sharifhsn.dev";
+  const payload = { site: "oai-app-beta", url: origin, v: 1, request: "Inspect this frame",
+    player: {chapter:"Real Space", time:12.25, variant:"video wide"}, frameImage:"data:image/jpeg;base64,/9j/2Q==" };
+  const req = body => new Request("https://feedback.sharifhsn.dev/issues", {
+    method:"POST", headers:{origin}, body:JSON.stringify(body)
+  });
+  assert.equal((await worker.fetch(req(payload), filmEnv)).status, 201);
+  const body = filed.at(-1).body;
+  assert.match(body, /Real Space · 12.25 s · video wide/);
+  const url = body.match(/https:\/\/feedback\.sharifhsn\.dev\/frames\/[a-f0-9-]+\.jpg/)[0];
+  const image = await worker.fetch(new Request(url), filmEnv);
+  assert.equal(image.headers.get("content-type"), "image/jpeg");
+  assert.deepEqual([...new Uint8Array(await image.arrayBuffer())], [255,216,255,217]);
+  assert.equal((await worker.fetch(req({...payload, frameImage:"bad"}), filmEnv)).status, 400);
+  assert.equal(saved.size, 1);
+});

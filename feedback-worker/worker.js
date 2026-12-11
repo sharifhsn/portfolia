@@ -32,6 +32,12 @@ export default {
     const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers, ...cors } });
 
     const { pathname } = new URL(request.url);
+    if (request.method === "GET" && /^\/frames\/[a-f0-9-]{36}\.jpg$/.test(pathname)) {
+      const image = await env.QUEUE.get("image:" + pathname.slice(8), "arrayBuffer");
+      return image ? new Response(image, { headers: { "content-type": "image/jpeg",
+        "x-content-type-options": "nosniff", "content-security-policy": "default-src 'none'; sandbox",
+        "cache-control": "public, max-age=86400" } }) : reply(404, {error:"missing image"});
+    }
     if (pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
       return new Response(request.method === "GET" ? protocolPage : null, {
         headers: {
@@ -120,6 +126,28 @@ export default {
       r && under ? `**Elements in the area:**\n${under}\n` : null,
       quote ? `**${r ? "Text in the area" : "Element text"}:**\n${quoteBlock(quote)}\n` : null,
     ].filter((l) => l !== null);
+    if (data.player || data.frameImage) {
+      if (!v1 || site !== "oai-app-beta" || origin !== "https://oai-app.beta.sharifhsn.dev")
+        return reply(400, {error:"film attachment"});
+      if (data.player) {
+        const p = data.player;
+        const field = (v, max) => typeof v === "string" ? redact(v).replace(/[^\p{L}\p{N} ._:·/-]/gu, "").slice(0, max) : "";
+        const time = Number.isFinite(p.time) && p.time >= 0 ? p.time + " s" : "";
+        areaLines.push("**Player:** " + [field(p.chapter, 100), time, field(p.variant, 160)].filter(Boolean).join(" · "));
+      }
+      if (data.frameImage) {
+        const image = data.frameImage;
+        if (typeof image !== "string" || image.length > 1000000 ||
+            !image.startsWith("data:image/jpeg;base64,/9j/")) return reply(400, {error:"invalid frame"});
+        let bytes;
+        try { bytes = Uint8Array.from(atob(image.slice(23)), c => c.charCodeAt(0)); }
+        catch { return reply(400, {error:"invalid frame"}); }
+        if (bytes.at(-2) !== 255 || bytes.at(-1) !== 217) return reply(400, {error:"invalid JPEG"});
+        const name = crypto.randomUUID() + ".jpg";
+        await env.QUEUE.put("image:" + name, bytes.buffer);
+        areaLines.push("![Reviewed film capture](https://feedback.sharifhsn.dev/frames/" + name + ")");
+      }
+    }
     const body = v1 ? renderV1({ site, data, page: redact(page), areaLines, browserLines }).body : [
       quoteBlock(comment),
       "",
