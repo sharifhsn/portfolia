@@ -1,9 +1,9 @@
 <main id="main" class="personal-index">
   <header class="index-person">
     <img src="{{ crate::assets::url("img/sharif-dock.webp") }}" alt="" width="68" height="68">
-    <div><h1 data-site-mark>Sharif Haason</h1><p>Product engineer at Monark Markets</p></div>
+    <div><h1>Sharif Haason</h1><p>Product engineer at Monark Markets</p></div>
   </header>
-  {% call chrome::pet() %}
+
   <nav class="index-links" aria-label="Pages and profiles">
     <a href="/blog/">Writing</a><a href="/resume/">Résumé</a>
     <a href="https://github.com/sharifhsn" rel="me"><svg aria-hidden="true"><use href="/static/img/profile-brands.svg#github"></use></svg>GitHub</a>
@@ -33,5 +33,7 @@
 
   <footer class="index-links" aria-label="More">
     <a href="/experiments/">All experiments</a><a href="/feed.xml">Atom feed</a><a href="/feed.json">JSON feed</a><a href="/desk/">Desktop view</a>
+    <span data-site-mark></span>
+    {% call chrome::pet() %}
   </footer>
 </main>

@@ -83,3 +83,14 @@
   </details>
 </footer>
 {% endmacro %}
+
+{% macro views(current) %}
+<details class="view-switch">
+  <summary aria-label="Homepage views"><svg width="19" height="16" viewBox="0 0 19 16" aria-hidden="true"><path d="M2 3h15M2 8h15M2 13h15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></summary>
+  <nav aria-label="Homepage views">
+    <a href="/" {% if current == "home" %}aria-current="page"{% endif %}>Static index</a>
+    <a href="/desk/" {% if current == "desk" %}aria-current="page"{% endif %}>3D desk</a>
+    <a href="/experiments/cel-study/" {% if current == "study" %}aria-current="page"{% endif %}>Anime study</a>
+  </nav>
+</details>
+{% endmacro %}

@@ -12,6 +12,8 @@ pub(super) fn write_site(posts: &[BlogPost], output_dir: &Path) -> io::Result<()
     let home = render_site("home", posts).map_err(render_status_error)?;
     write_route(output_dir, "", &home.0)?;
 
+    let study = super::render_cel_study().map_err(render_status_error)?;
+    write_route(output_dir, "experiments/cel-study", &study.0)?;
     let desk = render_site("desk", posts).map_err(render_status_error)?;
     write_route(output_dir, "desk", &desk.0)?;
 

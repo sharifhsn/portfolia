@@ -40,10 +40,12 @@
   {% if page == "experiments" || page == "experiment" %}<link rel="stylesheet" href="{{ crate::assets::url("css/experiments.css") }}">{% endif %}
   {% if page == "home" %}<link rel="stylesheet" href="{{ crate::assets::url("css/home-index.css") }}">{% else if page == "desk" %}<link rel="stylesheet" href="{{ crate::assets::url("css/desk.css") }}">{% endif %}
   {% if page == "resume" %}<link rel="stylesheet" href="{{ crate::assets::url("css/resume.css") }}">{% endif %}
+  {% if page == "home" || page == "desk" %}<link rel="stylesheet" href="{{ crate::assets::url("css/view-switch.css") }}"><script defer src="{{ crate::assets::url("js/view-switch.js") }}"></script>{% endif %}
   <script type="application/ld+json">{{ structured_data|safe }}</script>
 </head>
 <body{% if page == "desk" %} class="space-home"{% endif %}>
   <a class="skip-link" href="#main">Skip to content</a>
+  {% if page == "home" || page == "desk" %}{% call chrome::views(page) %}{% endif %}
   {% if page == "home" %}{% include "home.html" %}
   {% else if page == "desk" %}{% include "desk.html" %}
   {% else %}
