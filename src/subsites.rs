@@ -107,7 +107,7 @@ pub(super) struct Document {
 pub(super) const DOCUMENTS: &[Document] = &[
     Document {
         key: "resume",
-        name: "Résumé",
+        name: "Resume",
         url: "/resume/",
         glyph: "doc",
     },

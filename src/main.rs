@@ -2368,18 +2368,6 @@ fn render_site_with_experiment(
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
 }
 
-#[derive(Template)]
-#[template(path = "cel-study.html")]
-struct CelStudy;
-
-async fn cel_study() -> Result<Html<String>, StatusCode> {
-    render_cel_study()
-}
-
-fn render_cel_study() -> Result<Html<String>, StatusCode> {
-    CelStudy.render().map(Html).map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
-}
-
 async fn desk(State(posts): State<Arc<Vec<BlogPost>>>) -> Result<Html<String>, StatusCode> {
     render_site("desk", posts.as_slice())
 }
@@ -2556,8 +2544,6 @@ async fn main() {
     let posts = Arc::new(load_blog_posts().expect("Could not load blog content"));
     let app = Router::new()
         .route("/", get(home))
-        .route("/experiments/cel-study", get(cel_study))
-        .route("/experiments/cel-study/", get(cel_study))
         .route("/desk", get(desk))
         .route("/desk/", get(desk))
         .route("/blog", get(blog_index))

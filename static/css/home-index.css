@@ -20,7 +20,7 @@
 .personal-index footer { margin-top: 1.8rem; border-top: 1px solid var(--rule-strong); padding-top: .55rem; font-size: .9rem; }
 .index-links a { min-width: 44px; justify-content: center; }
 
-.index-icons { gap: .125rem; }
+.index-socials { display: flex; flex-wrap: wrap; gap: .125rem; }
 .index-icons a { color: var(--ink); border-radius: .3rem; }
 .index-icons a:hover { color: var(--link); background: var(--paper-raised); }
 .index-icons svg { width: 23px; height: 23px; }
