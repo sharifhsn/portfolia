@@ -374,11 +374,23 @@
   };
   note.addEventListener("keydown", sendKey);
 
-  // Dictation through the browser's own speech recognition (Chrome, Edge,
-  // Safari). The button is left out where the browser has none.
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const mic = Recognition ? h("button", { type: "button", class: "sp-btn sp-mic", "aria-label": "Dictate", "aria-pressed": "false", onclick: () => (rec ? stopDictation() : startDictation()) },
-) : null;
+  // iOS link previews can expose Web Speech and terminate their host app at
+  // the permission prompt. Route iOS, including desktop-mode iPad, to the keyboard.
+  const keyboardDictation = /iPhone|iPad|iPod/i.test(navigator.userAgent + " " + navigator.platform)
+    || (/Mac/i.test(navigator.platform || navigator.userAgent) && navigator.maxTouchPoints > 1);
+  const Recognition = keyboardDictation ? null : window.SpeechRecognition || window.webkitSpeechRecognition;
+  const mic = keyboardDictation || Recognition ? h("button", {
+    type: "button", class: "sp-btn sp-mic",
+    "aria-label": keyboardDictation ? "Use keyboard dictation" : "Dictate",
+    "aria-pressed": keyboardDictation ? null : "false",
+    onclick: () => {
+      if (keyboardDictation) {
+        note.focus();
+        status.textContent = "Tap the microphone on the keyboard.";
+      } else if (rec) stopDictation();
+      else startDictation();
+    },
+  }) : null;
   if (mic) mic.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>';
   let rec = null;      // the running recognizer
   let spoken = "";     // note text before the current recognizer started
@@ -425,7 +437,7 @@
     const r = rec;
     rec = null;
     if (r) try { r.stop(); } catch {}
-    if (mic) { mic.setAttribute("aria-pressed", "false"); mic.setAttribute("aria-label", "Dictate"); }
+    if (mic && !keyboardDictation) { mic.setAttribute("aria-pressed", "false"); mic.setAttribute("aria-label", "Dictate"); }
   }
 
   const composer = h("form", { class: "sp-composer", hidden: true, onsubmit: (e) => { e.preventDefault(); submit(); } },
