@@ -23,7 +23,7 @@
       <img src="{{ crate::assets::url("space/still-wide.webp") }}" alt="" width="1920" height="1080" fetchpriority="high">
     </picture>
     <video class="space-review" aria-label="Project animation" hidden controls playsinline preload="none" data-imre-mp4="{{ crate::assets::url("space/imre.mp4") }}" data-imre-png="{{ crate::assets::url("space/imre.png") }}" data-wedeo-mp4="{{ crate::assets::url("space/wedeo.mp4") }}" data-wedeo-png="{{ crate::assets::url("space/wedeo.png") }}"></video>
-    <canvas class="space" aria-hidden="true" hidden data-models="{{ crate::assets::url("space/models.bin") }}" data-atlas="{{ crate::assets::url("space/models.webp") }}" data-wasm="{{ crate::assets::url("space/space.wasm") }}" data-wgsl="{{ crate::assets::url("space/scene.wgsl") }}"></canvas>
+    <canvas class="space" aria-hidden="true" hidden data-models-gzip="{{ crate::assets::url("space/models.bin.gz") }}" data-models="{{ crate::assets::url("space/models.bin") }}" data-atlas="{{ crate::assets::url("space/models.webp") }}" data-wasm="{{ crate::assets::url("space/space.wasm") }}" data-wgsl="{{ crate::assets::url("space/scene.wgsl") }}"></canvas>
     <div class="space-labels" aria-hidden="true"></div>
     <ul class="docs">
       {% for doc in documents %}

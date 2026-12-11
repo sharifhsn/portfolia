@@ -76,12 +76,22 @@ function init(root) {
 
   function syncPlay() { play.textContent = playing ? "Ⅱ Pause" : t >= 1 ? "↺ Replay" : "▶ Play"; }
 
+  let raf = 0, inView = !('IntersectionObserver' in window);
+  function schedule() {
+    if (!raf && inView && !document.hidden && (playing || dirty)) raf = requestAnimationFrame(frame);
+  }
+  function invalidate() { dirty = true; schedule(); }
+  function visibility() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0; last = 0; schedule();
+  }
+
   function restart() {
     describe();
     t = reduced.matches ? 1 : 0;
     playing = !reduced.matches;
     last = 0;
-    dirty = true;
+    invalidate();
     syncPlay();
   }
 
@@ -95,9 +105,9 @@ function init(root) {
   play.addEventListener("click", () => {
     if (t >= 1) { t = 0; playing = true; } else playing = !playing;
     if (reduced.matches && playing) { t = 1; playing = false; }
-    last = 0; dirty = true; syncPlay();
+    last = 0; invalidate(); syncPlay();
   });
-  root.querySelector(".ts-theater-reset").addEventListener("click", () => { yaw = 0.42; pitch = 0.46; dirty = true; });
+  root.querySelector(".ts-theater-reset").addEventListener("click", () => { yaw = 0.42; pitch = 0.46; invalidate(); });
 
   for (const c of canvases) {
     let point = null;
@@ -107,7 +117,7 @@ function init(root) {
       yaw = Math.max(-0.75, Math.min(0.75, yaw + (e.clientX - point[0]) * 0.007));
       pitch = Math.max(0.2, Math.min(0.9, pitch + (e.clientY - point[1]) * 0.005));
       point = [e.clientX, e.clientY];
-      dirty = true;
+      invalidate();
     });
     const up = () => { point = null; };
     c.addEventListener("pointerup", up);
@@ -218,6 +228,8 @@ function init(root) {
   }
 
   function frame(now) {
+    raf = 0;
+    if (!inView || document.hidden) return;
     if (playing) {
       const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
       t = Math.min(1, t + dt / 3.4);
@@ -226,21 +238,30 @@ function init(root) {
     }
     last = now;
     if (dirty) { canvases.forEach((c, i) => render(c, i === 1)); dirty = false; }
-    requestAnimationFrame(frame);
+    schedule();
   }
 
-  new ResizeObserver(() => { dirty = true; }).observe(root.querySelector(".ts-theater-stage"));
-  reduced.addEventListener?.("change", () => { if (reduced.matches) { playing = false; t = 1; dirty = true; syncPlay(); } });
+  new ResizeObserver(invalidate).observe(root.querySelector(".ts-theater-stage"));
+  document.addEventListener("visibilitychange", visibility);
+  reduced.addEventListener?.("change", () => {
+    if (reduced.matches) { playing = false; t = 1; }
+    syncPlay(); invalidate();
+  });
 
   buildProjects();
   describe();
-  syncPlay();
-  // Start the reclaim animation once the scene is on screen.
-  if (!reduced.matches && "IntersectionObserver" in window) {
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) { io.disconnect(); if (t === 0) { playing = true; last = 0; syncPlay(); } }
-    }, { threshold: 0.35 });
-    io.observe(root);
+  let first = true;
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      if (first && inView) {
+        first = false;
+        if (!reduced.matches && t === 0) playing = true;
+        syncPlay();
+      }
+      visibility();
+    }).observe(root);
   } else { t = 1; }
-  requestAnimationFrame(frame);
+  syncPlay();
+  schedule();
 }

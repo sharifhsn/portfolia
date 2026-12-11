@@ -1,5 +1,5 @@
 """Pack the approved Sculta OBJ exports and Wedeo RGBA/WAV decode into GPU assets."""
-import json, math, struct, sys, wave
+import gzip, json, math, struct, sys, wave
 from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw
@@ -63,4 +63,5 @@ for i in range(48):
     draw.line([(j,18-v*26) for j,v in enumerate(pcm[i*4000:i*4000+528:6])],fill='#a2dbbd',width=2)
     atlas.paste(waveim,(1280+88*pos[0],256+36*pos[1]))
 (dest/'models.bin').write_bytes(struct.pack('<4I',*ranges[0],*ranges[1])+buffer)
+(dest/'models.bin.gz').write_bytes(gzip.compress((dest/'models.bin').read_bytes(), compresslevel=9, mtime=0))
 atlas.save(dest/'models.webp',lossless=True)

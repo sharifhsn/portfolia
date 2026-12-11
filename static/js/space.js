@@ -9,6 +9,21 @@ const MAX_BOXES = 512;
 const HDR = 'rgba16float';
 const BLOOM_LEVELS = 5;
 
+async function loadGeometry({models, modelsGzip}) {
+  if (modelsGzip && typeof DecompressionStream === 'function') {
+    try {
+      const response = await fetch(modelsGzip);
+      if (!response.ok) throw new Error('Compressed model unavailable');
+      const bytes = await response.arrayBuffer();
+      // Some hosts apply Content-Encoding and fetch returns the decoded model.
+      const header = new Uint8Array(bytes, 0, 2);
+      if (header[0] !== 31 || header[1] !== 139) return bytes;
+      return await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+    } catch { /* Old deployments and clients can still use the raw asset. */ }
+  }
+  return fetch(models).then(response => response.arrayBuffer());
+}
+
 export async function init(doc) {
   const desk = doc.querySelector('.desk');
   const canvas = doc.querySelector('canvas.space');
@@ -18,7 +33,7 @@ export async function init(doc) {
   const wasm = await fetch(canvas.dataset.wasm).then((r) => r.arrayBuffer()).then((b) => WebAssembly.instantiate(b, {}));
   const x = wasm.instance.exports;
   const folders = [...doc.querySelectorAll('.folders .folder')];
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const tags = folders.map(label);
   const keys = folders.map((f) => f.dataset.key);
 
@@ -98,7 +113,7 @@ export async function init(doc) {
   const boxMain = bind(P.box, [[0, U[0]], [1, boxes]]);
   const boxMirror = bind(P.boxM, [[0, U[1]], [1, boxes]]);
   const [modelData, atlasBlob] = await Promise.all([
-    fetch(canvas.dataset.models).then(r => r.arrayBuffer()),
+    loadGeometry(canvas.dataset),
     fetch(canvas.dataset.atlas).then(r => r.blob()),
   ]);
   const ranges = new Uint32Array(modelData, 0, 4);
@@ -141,19 +156,29 @@ export async function init(doc) {
     device.queue.writeBuffer(b, 0, new Float32Array([1 / w, 1 / h, mode, 0]));
     return b;
   };
+  let lastWidth = -1, lastHeight = -1;
   function build() {
     const cssW = canvas.clientWidth, cssH = canvas.clientHeight;
     const dpr = Math.min(devicePixelRatio || 1, cssW < 760 ? 2 : 1.5) * quality;
     const w = Math.max(1, Math.round(cssW * dpr)), h = Math.max(1, Math.round(cssH * dpr));
+    if (cssW !== lastWidth || cssH !== lastHeight) {
+      x.resize(cssW, cssH); lastWidth = cssW; lastHeight = cssH;
+    }
+    if (T && canvas.width === w && canvas.height === h) return;
     canvas.width = w; canvas.height = h;
-    x.resize(cssW, cssH);
     for (const t of T ? T.all : []) t.destroy();
     const msaa = tex(w, h, HDR, 4), hdr = tex(w, h, HDR), depth = tex(w, h, 'depth24plus', 4);
     const rw = w >> 1, rh = h >> 1;
     const refl = tex(rw, rh, HDR), reflDepth = tex(rw, rh, 'depth24plus');
     const mips = [];
     for (let i = 0; i < BLOOM_LEVELS; i++) mips.push(tex(w >> (i + 1), h >> (i + 1), HDR));
-    const finalU = postU(w, h, 0);
+    const uniforms = [];
+    const passU = (width, height, mode) => {
+      const buffer = postU(width, height, mode);
+      uniforms.push(buffer);
+      return buffer;
+    };
+    const finalU = passU(w, h, 0);
     T = {
       all: [msaa, hdr, depth, refl, reflDepth, ...mips],
       msaa: msaa.createView(), hdr: hdr.createView(), depth: depth.createView(),
@@ -162,12 +187,13 @@ export async function init(doc) {
       sea: bind(P.sea, [[0, U[0]], [2, refl], [3, lin]]),
       down: mips.map((m, i) => {
         const src = i === 0 ? hdr : mips[i - 1];
-        return bind(P.down, [[0, src], [1, lin], [2, postU(src.width, src.height, i === 0 ? 1 : 0)]]);
+        return bind(P.down, [[0, src], [1, lin], [2, passU(src.width, src.height, i === 0 ? 1 : 0)]]);
       }),
-      up: mips.slice(1).map((m) => bind(P.up, [[0, m], [1, lin], [2, postU(m.width, m.height, 1)]])),
+      up: mips.slice(1).map((m) => bind(P.up, [[0, m], [1, lin], [2, passU(m.width, m.height, 1)]])),
       finalU,
       final: bind(P.final, [[0, hdr], [1, lin], [2, finalU], [3, mips[0]]]),
     };
+    T.all.push(...uniforms);
   }
 
   function draw(t) {
@@ -264,35 +290,50 @@ export async function init(doc) {
   });
   folders.forEach((f, i) => f.addEventListener('focus', () => { x.focus(i); show(i); }));
 
-  x.init(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight, still ? 1 : 0);
+  x.init(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight, motion.matches ? 1 : 0);
   const fromHash = keys.indexOf(location.hash.slice(1));
   if (fromHash >= 0) x.focus(fromHash);
 
   stillObserver.disconnect();
   desk.classList.remove('space-still');
   canvas.hidden = false;
-  build();
-  new ResizeObserver(() => { build(); kick(); }).observe(canvas);
-
-  // The loop runs continuously unless motion is reduced; then it draws only
-  // after input, until the camera settles.
-  const t0 = performance.now();
-  let raf = 0, settle = 0, slow = 0, last = 0;
+  let raf = 0, last = 0, slow = 0, time = 0, inView = true, ready = false, resizePending = true;
   function tick(now) {
     raf = 0;
-    const dt = last ? now - last : 16;
+    if (doc.hidden || !inView) return;
+    const dt = last ? now - last : 0;
     last = now;
-    // Drop resolution if frames keep running long.
+    if (!motion.matches) time += dt / 1000;
     if (dt > 24) slow++; else slow = Math.max(0, slow - 1);
-    if (slow > 90 && quality > 0.6) { quality *= 0.8; slow = 0; build(); }
-    draw((now - t0) / 1000);
-    if (!poster.hidden) device.queue.onSubmittedWorkDone().then(() => { poster.hidden = true; });
-    if (!still || settle-- > 0) raf = requestAnimationFrame(tick);
+    if (slow > 90 && quality > 0.6) { quality *= 0.8; slow = 0; resizePending = true; }
+    if (resizePending) { build(); resizePending = false; }
+    draw(time);
+    if (!ready) {
+      ready = true;
+      device.queue.onSubmittedWorkDone().then(() => { poster.hidden = true; });
+    }
+    if (!motion.matches) kick();
   }
   function kick() {
-    settle = 90;
-    if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
+    if (!raf && !doc.hidden && inView) raf = requestAnimationFrame(tick);
   }
+  function visibility() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0; last = 0;
+    kick();
+  }
+  new ResizeObserver(() => { resizePending = true; kick(); }).observe(canvas);
+  doc.addEventListener('visibilitychange', visibility);
+  if ('IntersectionObserver' in window) new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting;
+    visibility();
+  }).observe(canvas);
+  motion.addEventListener('change', () => {
+    const focus = x.focused();
+    x.init(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight, motion.matches ? 1 : 0);
+    x.focus(focus);
+    visibility();
+  });
   kick();
 
   // Labels: each project's name over its structure; the line shows on hover
