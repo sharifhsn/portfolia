@@ -52,6 +52,15 @@ test("a draft for a site without a template gets the defaults and no question", 
   assert.equal(d.question, null);
 });
 
+test("the film beta accepts drafts and files a beta-labelled note", async () => {
+  const site = "oai-app-beta";
+  const origin = "https://oai-app.beta.sharifhsn.dev";
+  assert.equal((await post("/reports/draft", { site, offer: {} }, origin)).status, 200);
+  const res = await post("/issues", { ...OLD, site, url: origin + "/" }, origin);
+  assert.equal(res.status, 201);
+  assert.deepEqual(filed.at(-1).labels, ["feedback", site]);
+});
+
 test("private or unknown sites are refused on both routes", async () => {
   assert.equal((await post("/reports/draft", { v: 1, site: "workspace", offer: {} })).status, 400);
   assert.equal((await post("/issues", { v: 1, site: "workspace", request: "x" })).status, 400);
