@@ -7,6 +7,7 @@
 // GET /riir/search and POST /riir/effort serve riir.sharifhsn.dev: see riir.js.
 
 import { SITES, negotiate } from "./sites.js";
+import { protocolPage } from "./protocol-page.js";
 import { clip, redact, renderV1 } from "./report.js";
 import { checkRust, effortIssue, search, validateEffort } from "./riir.js";
 export { Hub } from "./hub.js";
@@ -31,6 +32,16 @@ export default {
     const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers, ...cors } });
 
     const { pathname } = new URL(request.url);
+    if (pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
+      return new Response(request.method === "GET" ? protocolPage : null, {
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "cache-control": "public, max-age=60",
+          "x-content-type-options": "nosniff",
+          "referrer-policy": "no-referrer",
+        },
+      });
+    }
     // Aster's fast lane listens here for new notes (hub.js). Same-origin only matters for browsers;
     // the socket carries nothing that GitHub doesn't already show.
     if (pathname === "/watch" && request.method === "GET" && env.HUB) {
