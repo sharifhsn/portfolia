@@ -215,6 +215,7 @@ fn canonical_path(path: &str) -> String {
 fn site_path(page: &str) -> &'static str {
     match page {
         "home" => "/",
+        "desk" => "/desk/",
         "blog" => "/blog/",
         "projects" => "/projects/",
         "experiments" => "/experiments/",
@@ -227,6 +228,7 @@ fn site_path(page: &str) -> &'static str {
 
 fn page_title(page: &str) -> &'static str {
     match page {
+        "desk" => "Desktop | Sharif Haason",
         "blog" => "Writing | Sharif Haason",
         "projects" => "Projects | Sharif Haason",
         "experiments" => "Experiments & Builds | Sharif Haason",
@@ -2288,6 +2290,7 @@ fn render_site_with_experiment(
 ) -> Result<Html<String>, StatusCode> {
     if ![
         "home",
+        "desk",
         "projects",
         "hornet",
         "resume",
@@ -2363,6 +2366,10 @@ fn render_site_with_experiment(
     .render()
     .map(Html)
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)
+}
+
+async fn desk(State(posts): State<Arc<Vec<BlogPost>>>) -> Result<Html<String>, StatusCode> {
+    render_site("desk", posts.as_slice())
 }
 
 async fn home(State(posts): State<Arc<Vec<BlogPost>>>) -> Result<Html<String>, StatusCode> {
@@ -2537,6 +2544,8 @@ async fn main() {
     let posts = Arc::new(load_blog_posts().expect("Could not load blog content"));
     let app = Router::new()
         .route("/", get(home))
+        .route("/desk", get(desk))
+        .route("/desk/", get(desk))
         .route("/blog", get(blog_index))
         .route("/blog/", get(blog_index))
         .route("/blog/{slug}", get(blog_article))
@@ -2690,7 +2699,8 @@ mod tests {
     #[test]
     fn home_links_every_subsite_on_its_own_host() {
         let Html(home) = render_site("home", &[]).unwrap();
-        assert_eq!(home.matches("class=\"desk-site\"").count(), subsites::ALL.len());
+        assert!(!home.contains("<canvas") && !home.contains("js/space.js"));
+        assert!(home.contains("href=\"/desk/\""));
         for site in subsites::ALL {
             assert!(home.contains(&format!("href=\"{}\"", site.url)));
         }

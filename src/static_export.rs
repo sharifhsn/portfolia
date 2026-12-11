@@ -12,6 +12,9 @@ pub(super) fn write_site(posts: &[BlogPost], output_dir: &Path) -> io::Result<()
     let home = render_site("home", posts).map_err(render_status_error)?;
     write_route(output_dir, "", &home.0)?;
 
+    let desk = render_site("desk", posts).map_err(render_status_error)?;
+    write_route(output_dir, "desk", &desk.0)?;
+
     let blog = render_blog_index(posts).map_err(render_status_error)?;
     write_route(output_dir, "blog", &blog.0)?;
     let experiments = render_site("experiments", posts).map_err(render_status_error)?;
@@ -269,11 +272,13 @@ mod tests {
 
         let home = fs::read_to_string(output.join("index.html")).expect("root page exists");
         assert!(home.contains("Sharif Haason"));
-        assert_eq!(home.matches("<article>").count(), 3);
+        let desk = fs::read_to_string(output.join("desk/index.html")).unwrap();
+        assert!(home.contains("href=\"/experiments/ldsc/\""));
+        assert_eq!(desk.matches("<article>").count(), 3);
         for post in posts.iter().filter(|post| !post.study_note).take(3) {
-            assert!(home.contains(&format!("href=\"/blog/{}/\"", post.slug)));
+            assert!(desk.contains(&format!("href=\"/blog/{}/\"", post.slug)));
         }
-        assert!(home.contains("href=\"/projects/hornet/\""));
+        assert!(desk.contains("href=\"/projects/hornet/\""));
         assert!(!home.contains("/v/6") && !home.contains("/designs"));
         assert!(output.join("blog/index.html").is_file());
         assert!(!output.join("projects/index.html").exists());

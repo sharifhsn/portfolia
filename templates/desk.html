@@ -1,0 +1,66 @@
+{# The home page is one desktop filling the window: a menu bar, the Space (a
+   night sea with one lit structure per project: wasm/space builds and moves
+   it, space.js draws it in WebGPU with static/space/scene.wgsl), the site's
+   documents and a dock.
+   Without WebGPU the folders stand in for the Space; without JavaScript every
+   item is a plain link. Styles: desk.css; behaviour: desk.js and space.js. #}
+<div id="sites" class="desk" data-view="folders">
+  {% call chrome::menubar() %}
+  <main id="main" class="desk-surface">
+    <h1 class="sr-only">Sharif Haason</h1>
+    <ul class="folders">
+      {% for site in subsites %}
+      <li class="desk-site">
+        <a class="folder f-{{ site.key }}" href="{{ site.url }}" data-tip="{{ site.host }}" data-key="{{ site.key }}" data-name="{{ site.name }}" data-line="{{ site.line }}" data-summary="{{ site.summary }}" data-glyph="{{ site.glyph }}">
+          <span class="folder-icon" aria-hidden="true"><svg class="folder-shape"><use href="/static/img/desktop.svg#folder"></use></svg><svg class="glyph"><use href="/static/img/desktop.svg#{{ site.glyph }}"></use></svg></span>
+          <span class="folder-name">{{ site.name }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    <picture class="space-poster" hidden>
+      <source media="(max-width: 760px)" srcset="{{ crate::assets::url("space/still-tall.webp") }}">
+      <img src="{{ crate::assets::url("space/still-wide.webp") }}" alt="" width="1920" height="1080" fetchpriority="high">
+    </picture>
+    <video class="space-review" aria-label="Project animation" hidden controls playsinline preload="none" data-imre-mp4="{{ crate::assets::url("space/imre.mp4") }}" data-imre-png="{{ crate::assets::url("space/imre.png") }}" data-wedeo-mp4="{{ crate::assets::url("space/wedeo.mp4") }}" data-wedeo-png="{{ crate::assets::url("space/wedeo.png") }}"></video>
+    <canvas class="space" aria-hidden="true" hidden data-models="{{ crate::assets::url("space/models.bin") }}" data-atlas="{{ crate::assets::url("space/models.webp") }}" data-wasm="{{ crate::assets::url("space/space.wasm") }}" data-wgsl="{{ crate::assets::url("space/scene.wgsl") }}"></canvas>
+    <div class="space-labels" aria-hidden="true"></div>
+    <ul class="docs">
+      {% for doc in documents %}
+      <li>
+        <a class="doc" href="{{ doc.url }}" data-doc="{{ doc.key }}">
+          <span class="doc-icon" aria-hidden="true"><svg class="doc-shape"><use href="/static/img/desktop.svg#sheet"></use></svg><svg class="glyph"><use href="/static/img/desktop.svg#{{ doc.glyph }}"></use></svg></span>
+          <span class="folder-name">{{ doc.name }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    <div class="desk-window" role="dialog" aria-labelledby="desk-window-name" hidden>
+      <div class="window-bar">
+        <span class="window-host"></span>
+        <a class="window-open" href="/">Open<svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#open"></use></svg></a>
+        <button type="button" class="window-close"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#close"></use></svg><span class="sr-only">Close</span></button>
+      </div>
+      <div class="window-body" data-pane="site">
+        <span class="window-icon" aria-hidden="true"><svg class="folder-shape"><use href="/static/img/desktop.svg#folder"></use></svg><svg class="glyph"><use href="/static/img/desktop.svg#cube"></use></svg></span>
+        <div>
+          <h2 id="desk-window-name" class="window-name"></h2>
+          <p class="window-summary"></p>
+        </div>
+      </div>
+      <ul class="window-list" data-pane="writing" hidden>
+        {% for post in recent_posts %}
+        <li><a href="/blog/{{ post.slug }}/" title="{{ post.description }}"><span class="entry-title">{{ post.title }}</span><time datetime="{{ post.date }}">{{ post.date_display }}</time></a></li>
+        {% endfor %}
+      </ul>
+      <ul class="window-list" data-pane="experiments" hidden>
+        <li><a href="https://github.com/sharifhsn/ldsc"><span class="entry-title">LD score regression in Rust</span><span class="entry-note">85 s vs 25 min 49 s</span></a></li>
+        <li><a href="/experiments/rust-target-size/"><span class="entry-title">Rust target size prototypes</span><span class="entry-note"><code>target/</code> −61–82%</span></a></li>
+        <li><a href="https://cargo.sharifhsn.dev/" title="How Cargo schedules Rust builds, what Buck2 and Bazel cache, and which changes are worth measuring."><span class="entry-title">Making Cargo faster</span></a></li>
+        <li><a href="https://github.com/sharkdp/hexyl/pull/173" title="Profiled the hex viewer and cut formatting and buffered I/O overhead across several upstream pull requests."><span class="entry-title">hexyl performance work</span></a></li>
+        <li><a href="/projects/hornet/"><span class="entry-title">Hornet FX desk</span><span class="entry-note">USD/MXN options worksheet</span></a></li>
+      </ul>
+    </div>
+  </main>
+  {% call chrome::dock() %}
+</div>

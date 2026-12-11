@@ -54,6 +54,7 @@ fn dump_pages_for_screenshots() {
     let mut pages: Vec<(String, String)> = Vec::new();
     for (path, page) in [
         ("index.html", "home"),
+        ("desk/index.html", "desk"),
         ("experiments/index.html", "experiments"),
         ("resume/index.html", "resume"),
         ("chat/index.html", "chat"),

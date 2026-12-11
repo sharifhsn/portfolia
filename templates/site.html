@@ -38,13 +38,14 @@
   <title>{{ title }}</title>
   {% include "styles.html" %}
   {% if page == "experiments" || page == "experiment" %}<link rel="stylesheet" href="{{ crate::assets::url("css/experiments.css") }}">{% endif %}
-  {% if page == "home" %}<link rel="stylesheet" href="{{ crate::assets::url("css/desk.css") }}">{% endif %}
+  {% if page == "home" %}<link rel="stylesheet" href="{{ crate::assets::url("css/home-index.css") }}">{% else if page == "desk" %}<link rel="stylesheet" href="{{ crate::assets::url("css/desk.css") }}">{% endif %}
   {% if page == "resume" %}<link rel="stylesheet" href="{{ crate::assets::url("css/resume.css") }}">{% endif %}
   <script type="application/ld+json">{{ structured_data|safe }}</script>
 </head>
-<body{% if page == "home" %} class="space-home"{% endif %}>
+<body{% if page == "desk" %} class="space-home"{% endif %}>
   <a class="skip-link" href="#main">Skip to content</a>
   {% if page == "home" %}{% include "home.html" %}
+  {% else if page == "desk" %}{% include "desk.html" %}
   {% else %}
   <div class="site-shell">
     {% call chrome::header(page) %}
@@ -63,6 +64,6 @@
     {% call chrome::footer() %}
   </div>
   {% endif %}
-  {% if page == "chat" %}<script type="module" src="{{ crate::assets::url("js/chat.js") }}"></script>{% else if page == "hornet" %}<script type="module" src="{{ crate::assets::url("js/hornet.js") }}"></script>{% else if page == "home" %}<script type="module" src="{{ crate::assets::url("js/desk.js") }}"></script><script type="module" src="{{ crate::assets::url("js/space.js") }}"></script>{% else if page == "resume" %}<script type="module" src="{{ crate::assets::url("js/resume.js") }}"></script><script type="module" src="{{ crate::assets::url("js/willow.js") }}"></script>{% endif %}
+  {% if page == "chat" %}<script type="module" src="{{ crate::assets::url("js/chat.js") }}"></script>{% else if page == "hornet" %}<script type="module" src="{{ crate::assets::url("js/hornet.js") }}"></script>{% else if page == "desk" %}<script type="module" src="{{ crate::assets::url("js/desk.js") }}"></script><script type="module" src="{{ crate::assets::url("js/space.js") }}"></script>{% else if page == "resume" %}<script type="module" src="{{ crate::assets::url("js/resume.js") }}"></script><script type="module" src="{{ crate::assets::url("js/willow.js") }}"></script>{% endif %}
 </body>
 </html>

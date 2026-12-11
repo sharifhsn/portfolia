@@ -1,7 +1,7 @@
 """Drive the home desktop and the résumé pane in headless Chrome and screenshot
 each state. Run after `scripts/shoot.sh` (which writes the pages it reads):
 
-    scripts/shoot.sh -o OUT index resume
+    scripts/shoot.sh -o OUT desk resume
     ~/.cache/software-trace/browser-tools/bin/python -I scripts/check-desk.py OUT
 
 Pages are served from OUT/site (and /static from the checkout) at a made-up
@@ -48,7 +48,7 @@ def main() -> int:
             if not gpu:
                 pg.add_init_script("Object.defineProperty(navigator, 'gpu', { value: undefined })")
             pg.route(f"{ORIGIN}/**", serve)
-            pg.goto(f"{ORIGIN}/{path.removesuffix('index.html')}", wait_until="load")
+            pg.goto(f"{ORIGIN}/{path}", wait_until="load")
             return pg
 
         def shot(pg, name: str, selector: str | None = None) -> None:
@@ -57,7 +57,7 @@ def main() -> int:
             print(out / f"{name}.png")
 
         # Desktop: the desk fills the window and the Space draws every project.
-        home = page(1920, 931, "index.html")
+        home = page(1920, 931, "desk/index.html")
         home.wait_for_selector('.desk[data-view="space"]', timeout=60000)
         home.wait_for_timeout(1500)
         box = home.locator(".desk").bounding_box()
@@ -89,7 +89,7 @@ def main() -> int:
         home.wait_for_selector(".space-label.f-cargo.is-focus")
         home.close()   # each live canvas costs SwiftShader a CPU; keep one at a time
 
-        mid = page(1280, 800, "index.html#imre")
+        mid = page(1280, 800, "desk/index.html#imre")
         mid.wait_for_selector(".space-label.f-imre.is-focus", timeout=60000)
         mid.wait_for_timeout(2500)
         shown = mid.locator(".space-part:not([hidden])").all_inner_texts()
@@ -101,7 +101,7 @@ def main() -> int:
         mid.close()
 
         # Without WebGPU: the FFrames still with every label a link.
-        flat = page(1920, 931, "index.html", gpu=False)
+        flat = page(1920, 931, "desk/index.html", gpu=False)
         flat.wait_for_selector(".desk.space-still .space-label")
         assert flat.locator(".space-poster").is_visible()
         assert flat.locator("canvas.space").is_hidden()
@@ -112,7 +112,7 @@ def main() -> int:
         flat.close()
 
         # Phone: the Space in a tall layout over the profiles; documents are a dock; a tap goes to the site.
-        phone = page(390, 844, "index.html")
+        phone = page(390, 844, "desk/index.html")
         phone.wait_for_selector('.desk[data-view="space"]', timeout=60000)
         phone.wait_for_timeout(1500)
         assert phone.locator(".docs").evaluate("e => getComputedStyle(e).position") == "fixed"
