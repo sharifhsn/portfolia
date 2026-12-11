@@ -85,3 +85,11 @@ a.entry:hover, a.entry:focus-visible, .is-hint > a.entry, .is-line > a.entry { b
 .resume-timings rect { fill: var(--ink); }
 .resume-timings p { margin: .75rem 0; }
 .resume-timings .timing-source { font-size: .82rem; color: var(--muted); }
+
+.willow-stage svg { display: block; width: 100%; height: auto; }
+.willow-stage [data-node] { cursor: pointer; }
+.willow-controls { display: flex; align-items: end; gap: .7rem 1rem; flex-wrap: wrap; margin: .8rem 0; }
+.willow-controls[hidden] { display: none; }
+.willow-controls label { display: grid; gap: .3rem; color: var(--muted); font-size: .8rem; }
+.willow-controls :is(input,select) { min-height: 36px; max-width: 100%; accent-color: #79d7c6; }
+.willow-model p { color: var(--muted); font-size: .82rem; }

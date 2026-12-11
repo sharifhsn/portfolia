@@ -44,7 +44,16 @@
       {% endif %}
       {% for plate in visual.plates %}
       <figure class="plate">
-        <img src="/static/img/resume/{{ plate.src }}.webp" alt="{{ visual.entry }}: {{ plate.label }}" width="{{ plate.width }}" height="{{ plate.height }}" loading="lazy" decoding="async">
+        {% if plate.src == "iwt-tree" %}
+        <div class="willow-model">
+          <div class="willow-stage"><img src="/static/img/resume/willow-model.svg" alt="Branching paths from one futures price to ten possible prices at each of three maturities" width="560" height="390"></div>
+          <div class="willow-controls" hidden>
+            <label>Rotation <input type="range" min="-45" max="45" value="18" aria-label="Tree rotation in degrees"></label>
+            <label>Trace a price <select aria-label="Price node"></select></label>
+          </div>
+          <p>Higher futures prices branch right. Node prices are approximate readings from the <a href="/static/img/resume/iwt-tree.webp">original probability chart</a>.</p>
+        </div>
+        {% else %}<img src="/static/img/resume/{{ plate.src }}.webp" alt="{{ visual.entry }}: {{ plate.label }}" width="{{ plate.width }}" height="{{ plate.height }}" loading="lazy" decoding="async">{% endif %}
         <figcaption>{{ plate.label }}</figcaption>
       </figure>
       {% endfor %}
