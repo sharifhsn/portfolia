@@ -20,7 +20,7 @@ pub const INSTANCE: usize = 16;
 pub const UNIFORMS: usize = 112;
 /// Floats per label: screen x and y in CSS pixels, visibility, distance.
 pub const LABEL: usize = 4;
-pub const PROJECTS: usize = 8;
+pub const PROJECTS: usize = 7;
 
 /// Materials, matching `mat` in scene.wgsl.
 pub const PANEL: f32 = 0.0;
@@ -38,17 +38,16 @@ struct Site {
     color: V3,
 }
 
-/// Placement follows the order of `src/subsites.rs`: bomain, softmap, imre,
-/// cargo, wedeo, triage, riir, areweguiyet.
+/// Placement follows the order of `src/subsites.rs`: bomain, imre, cargo,
+/// wedeo, triage, riir, areweguiyet.
 const SITES: [Site; PROJECTS] = [
     Site { wide: [-19.0, 0.0, -3.0], tall: [-4.5, 0.0, 8.0], height: 9.6, radius: 2.4, color: [0.30, 0.85, 1.00] },
-    Site { wide: [-11.5, 0.0, -10.0], tall: [4.5, 0.0, 2.0], height: 5.6, radius: 4.2, color: [0.35, 0.55, 1.00] },
-    Site { wide: [-4.0, 0.0, -17.0], tall: [-4.5, 0.0, -5.0], height: 8.4, radius: 2.8, color: [1.00, 0.42, 0.25] },
-    Site { wide: [-2.0, 0.0, -4.0], tall: [4.5, 0.0, -12.0], height: 5.4, radius: 3.0, color: [0.35, 1.00, 0.55] },
-    Site { wide: [5.0, 0.0, 4.0], tall: [-4.5, 0.0, -19.0], height: 2.6, radius: 2.6, color: [0.70, 0.38, 1.00] },
-    Site { wide: [10.5, 0.0, -12.0], tall: [4.5, 0.0, -27.0], height: 7.2, radius: 2.0, color: [0.85, 0.92, 1.00] },
-    Site { wide: [3.5, 0.0, -24.0], tall: [-4.5, 0.0, -35.0], height: 8.2, radius: 2.4, color: [1.00, 0.50, 0.16] },
-    Site { wide: [18.0, 0.0, -4.0], tall: [4.5, 0.0, -44.0], height: 4.4, radius: 2.4, color: [0.55, 0.50, 1.00] },
+    Site { wide: [-4.0, 0.0, -17.0], tall: [4.5, 0.0, 2.0], height: 8.4, radius: 2.8, color: [1.00, 0.42, 0.25] },
+    Site { wide: [-2.0, 0.0, -4.0], tall: [-4.5, 0.0, -5.0], height: 5.4, radius: 3.0, color: [0.35, 1.00, 0.55] },
+    Site { wide: [5.0, 0.0, 4.0], tall: [4.5, 0.0, -12.0], height: 2.6, radius: 2.6, color: [0.70, 0.38, 1.00] },
+    Site { wide: [10.5, 0.0, -12.0], tall: [-4.5, 0.0, -19.0], height: 7.2, radius: 2.0, color: [0.85, 0.92, 1.00] },
+    Site { wide: [3.5, 0.0, -24.0], tall: [4.5, 0.0, -27.0], height: 8.2, radius: 2.4, color: [1.00, 0.50, 0.16] },
+    Site { wide: [18.0, 0.0, -4.0], tall: [-4.5, 0.0, -35.0], height: 4.4, radius: 2.4, color: [0.55, 0.50, 1.00] },
 ];
 
 /// Where a camera stands and looks.
@@ -537,20 +536,8 @@ fn build(v: &mut Vec<f32>, i: usize, at: V3, t: f32, lit: f32) {
                 }
             }
         }
-        // SoftMap: three blocks joined by lit seams.
-        1 => {
-            let blocks = [([-2.2, 2.2, 0.0], [3.2, 4.4, 3.4]), ([1.4, 2.8, -0.6], [3.4, 5.6, 3.2]), ([2.4, 1.5, 2.6], [2.6, 3.0, 2.2])];
-            for (p, sz) in blocks {
-                o.panel(p, 0.0, sz);
-                // A lit belt round each block, just proud of its faces.
-                o.glow([p[0], p[1] + sz[1] * 0.18, p[2]], 0.0, [sz[0] + 0.06, 0.07, sz[2] + 0.06], c, 2.2 * k);
-            }
-            o.glow([-0.3, 2.6, -0.3], 0.0, [1.2, 0.12, 0.12], c, 3.0 * k);
-            o.glow([1.9, 1.9, 1.1], 0.0, [0.12, 0.12, 1.2], c, 3.0 * k);
-            o.glow([-0.3, 0.9, 1.4], 0.0, [3.5, 0.06, 0.06], c, 1.6 * k);
-        }
         // Imre: a forge tower with four backend ports.
-        2 => {
+        1 => {
             o.panel([0.0, 3.6, 0.0], 0.0, [4.2, 7.2, 3.0]);
             for r in 0..4 {
                 let x = -1.65 + r as f32 * 1.1;
@@ -564,7 +551,7 @@ fn build(v: &mut Vec<f32>, i: usize, at: V3, t: f32, lit: f32) {
             }
         }
         // Cargo: stacked containers with a green beacon.
-        3 => {
+        2 => {
             for layer in 0..3 {
                 let cols = 3 - layer / 2;
                 for col in 0..cols {
@@ -579,7 +566,7 @@ fn build(v: &mut Vec<f32>, i: usize, at: V3, t: f32, lit: f32) {
             o.glow([0.0, 5.55, 0.0], 0.0, [0.24; 3], c, 7.0 * k * blink);
         }
         // Wedeo: a field of light bars playing a waveform.
-        4 => {
+        3 => {
             for gx in 0..11 {
                 for gz in 0..6 {
                     let x = (gx as f32 - 5.0) * 0.44;
@@ -592,7 +579,7 @@ fn build(v: &mut Vec<f32>, i: usize, at: V3, t: f32, lit: f32) {
             }
         }
         // Triage: a code panel floating over a buoy, tied to it.
-        5 => {
+        4 => {
             let bob = (t * 0.6).sin() * 0.15;
             o.panel([0.0, 0.35, 0.0], 0.0, [0.7, 0.7, 0.7]);
             o.glow([0.0, 0.9, 0.0], 0.0, [0.22, 0.3, 0.22], [0.9, 0.95, 1.0], 5.0 * k);
@@ -609,7 +596,7 @@ fn build(v: &mut Vec<f32>, i: usize, at: V3, t: f32, lit: f32) {
             }
         }
         // Rust Rewrite Index: an archive of slabs, lit between.
-        6 => {
+        5 => {
             for n in 0..11 {
                 let y = 0.4 + n as f32 * 0.72;
                 let id = n as u32;

@@ -32,15 +32,6 @@ pub(super) const ALL: &[Subsite] = &[
         glyph: "cube",
     },
     Subsite {
-        key: "softmap",
-        name: "SoftMap",
-        url: "https://softmap.sharifhsn.dev/",
-        host: "softmap.sharifhsn.dev",
-        summary: "A visual map of a program and its parts.",
-        line: "A map of a program",
-        glyph: "map",
-    },
-    Subsite {
         key: "imre",
         name: "Imre",
         url: "https://imre.sharifhsn.dev/",

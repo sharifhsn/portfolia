@@ -9,7 +9,6 @@
 /* Project colours, one per site. Folders, labels and the window icon read --c;
    space.js keeps the same colours for the plots. */
 .f-bomain { --c: #2f8a78; }
-.f-softmap { --c: #3e74b3; }
 .f-imre { --c: #c0602f; }
 .f-cargo { --c: #a07d1f; }
 .f-wedeo { --c: #8a4da0; }
