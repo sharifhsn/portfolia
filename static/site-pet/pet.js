@@ -524,15 +524,15 @@
     tabButton.disabled = true;
     try {
       navigator.mediaDevices.setCaptureHandleConfig({handle, permittedOrigins:[location.origin]});
+      document.documentElement.classList.add("sp-capturing");
       stream = await navigator.mediaDevices.getDisplayMedia({video:true, audio:false, preferCurrentTab:true});
       const track = stream.getVideoTracks()[0];
       if (track.getCaptureHandle?.()?.handle !== handle) throw new Error("Choose this tab.");
       const video = document.createElement("video");
       video.muted = true; video.srcObject = stream;
-      document.documentElement.classList.add("sp-capturing");
       await video.play();
-      await Promise.race([new Promise(resolve => video.requestVideoFrameCallback(() => video.requestVideoFrameCallback(resolve))),
-        new Promise((_, reject) => setTimeout(() => reject(new Error("Capture timed out.")), 3000))]);
+      // A paused tab may deliver only one frame. play() already waits for data.
+      if (!video.videoWidth || !video.videoHeight) throw new Error("Tab frame unavailable.");
       if (draft !== filmDraft || composer.hidden) return;
       if (scrollX !== draft.scrollX || scrollY !== draft.scrollY || innerWidth !== draft.width || innerHeight !== draft.height)
         throw new Error("Select the area again.");
