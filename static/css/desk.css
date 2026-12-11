@@ -248,3 +248,32 @@
 
 .space-review { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #05070a; }
 .space-review[hidden] { display: none; }
+
+.dock-profile { display: flex; gap: .7rem; align-items: center; margin: 0 .45rem 0 .2rem; }
+.dock-profile img { border-radius: 50%; width: 48px; height: 48px; }
+.dock-profile strong, .dock-profile span { display: block; white-space: nowrap; }
+.dock-profile strong { font-size: .98rem; font-weight: 650; }
+.dock-profile span { margin-top: .12rem; font-size: .73rem; color: var(--muted); }
+.dock-links a, .dock-more summary { width: 46px; height: 46px; }
+.dock-links .icon { width: 27px; height: 27px; fill: currentColor; }
+.dock-links .dock-github { display: flex; gap: .4rem; justify-content: center; width: auto; padding-inline: .65rem; color: var(--ink); font-size: .85rem; font-weight: 600; }
+.dock :is(a,summary):focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+@media (max-width: 760px) {
+  .dock { display: grid; grid-template-columns: 1fr auto; row-gap: .2rem; }
+  .dock-profile { grid-column: 1 / -1; padding: .12rem .4rem; }
+  .dock-profile img { width: 36px; height: 36px; }
+  .dock-profile div { display: flex; flex-direction: column; }
+  .dock-links { gap: 0; }
+  .dock-links a, .dock-more summary { width: 44px; height: 44px; }
+  .dock-links .dock-github { padding-inline: .32rem; }
+  .dock-more { padding-left: 0; }
+}
+@media (max-width: 380px) {
+  .dock { width: calc(100vw - 1.5rem); max-width: 20rem; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .dock-profile { grid-area: 1 / 1 / 2 / 4; gap: .4rem; margin: 0; }
+  .dock-profile strong { font-size: .86rem; }
+  .dock-profile span { display: none; }
+  .dock-links { display: contents; }
+  .dock-links .dock-github { grid-area: 1 / 4 / 2 / 6; }
+  .dock-links a, .dock-more { justify-self: center; }
+}

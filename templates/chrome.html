@@ -58,11 +58,15 @@
 {# Home page: the footer links as a dock along the bottom edge. #}
 {% macro dock() %}
 <footer class="dock">
+  <div class="dock-profile">
+    <img src="{{ crate::assets::url("img/sharif-dock.webp") }}" width="52" height="52" alt="">
+    <div><strong>Sharif Haason</strong><span>Product Engineer · Monark Markets</span></div>
+  </div>
   <nav class="dock-links" aria-label="Profiles">
-    <a href="https://github.com/sharifhsn/" rel="me" data-tip="GitHub">{% call icon("github") %}<span class="sr-only">GitHub</span></a>
-    <a href="https://www.linkedin.com/in/sharif-haason/" rel="me" data-tip="LinkedIn">{% call icon("linkedin") %}<span class="sr-only">LinkedIn</span></a>
-    <a href="https://x.com/sharifhsn" rel="me" data-tip="X">{% call icon("x") %}<span class="sr-only">X</span></a>
-    <a href="https://www.reddit.com/user/sharifhsn" rel="me" data-tip="Reddit">{% call icon("reddit") %}<span class="sr-only">Reddit</span></a>
+    <a class="dock-github" href="https://github.com/sharifhsn" aria-label="GitHub profile, @sharifhsn" rel="me" data-tip="GitHub"><svg class="icon" aria-hidden="true"><use href="/static/img/profile-brands.svg#github"></use></svg><span>@sharifhsn</span></a>
+    <a href="https://www.linkedin.com/in/sharif-haason/" rel="me" data-tip="LinkedIn"><svg class="icon" aria-hidden="true"><use href="/static/img/profile-brands.svg#linkedin"></use></svg><span class="sr-only">LinkedIn</span></a>
+    <a href="https://x.com/sharifhsn" rel="me" data-tip="X"><svg class="icon" aria-hidden="true"><use href="/static/img/profile-brands.svg#x"></use></svg><span class="sr-only">X</span></a>
+    <a href="https://www.reddit.com/user/sharifhsn" rel="me" data-tip="Reddit"><svg class="icon" aria-hidden="true"><use href="/static/img/profile-brands.svg#reddit"></use></svg><span class="sr-only">Reddit</span></a>
     <a href="/feed.xml" data-tip="RSS"><svg class="glyph" aria-hidden="true"><use href="/static/img/desktop.svg#rss"></use></svg><span class="sr-only">RSS / Atom</span></a>
   </nav>
   <details class="dock-more">
