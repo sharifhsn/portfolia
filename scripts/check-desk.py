@@ -63,7 +63,7 @@ def main() -> int:
         box = home.locator(".desk").bounding_box()
         assert box and box["height"] == 931, f"desk is not the viewport: {box}"
         assert home.evaluate("document.documentElement.scrollHeight") <= 931, "home scrolls"
-        assert home.locator(".space-label").count() == 8, "a project has no label"
+        assert home.locator(".space-label").count() == 7, "a project has no label"
         assert home.locator(".dock a[rel=me]").count() == 4, "profiles missing from the dock"
         assert home.locator(".docs").is_hidden(), "documents drawn twice (the menu bar has them)"
         shot(home, "space-1920")
@@ -79,6 +79,8 @@ def main() -> int:
         home.wait_for_selector(".space-label.f-wedeo.is-focus .space-open")
         assert home.evaluate("location.hash") == "#wedeo"
         home.wait_for_timeout(2500)
+        shown = home.locator(".space-part:not([hidden])").all_inner_texts()
+        assert {"FFmpeg", "H.264", "VP9", "Opus", "Player", "MKV"} <= set(shown), f"Wedeo's parts: {shown}"
         shot(home, "space-1920-wedeo")
         home.keyboard.press("Escape")
         home.wait_for_selector(".space-label.f-wedeo:not(.is-focus)")
@@ -90,6 +92,10 @@ def main() -> int:
         mid = page(1280, 800, "index.html#imre")
         mid.wait_for_selector(".space-label.f-imre.is-focus", timeout=60000)
         mid.wait_for_timeout(2500)
+        shown = mid.locator(".space-part:not([hidden])").all_inner_texts()
+        assert {"Python", "LLVM", ".NET", "WebAssembly"} <= set(shown), f"Imre's parts: {shown}"
+        assert "FFmpeg" not in shown, "another structure's parts show"
+
         assert mid.evaluate("document.documentElement.scrollHeight") <= 800, "home scrolls at 1280"
         shot(mid, "space-1280-imre")
         mid.close()
@@ -99,7 +105,7 @@ def main() -> int:
         flat.wait_for_selector(".desk.space-still .space-label")
         assert flat.locator(".space-poster").is_visible()
         assert flat.locator("canvas.space").is_hidden()
-        assert flat.locator(".space-label:not([hidden])").count() == 8
+        assert flat.locator(".space-label:not([hidden])").count() == 7
         shot(flat, "space-1920-still")
         with flat.expect_request(lambda r: "wedeo.sharifhsn.dev" in r.url):
             flat.locator(".space-label.f-wedeo").click()

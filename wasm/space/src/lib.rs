@@ -7,6 +7,7 @@
 //!
 //! Units are metres, y is up and the water is the plane y = 0.
 
+mod diagrams;
 mod math;
 use math::*;
 
@@ -20,12 +21,16 @@ pub const INSTANCE: usize = 16;
 pub const UNIFORMS: usize = 112;
 /// Floats per label: screen x and y in CSS pixels, visibility, distance.
 pub const LABEL: usize = 4;
+/// Floats per part tag: screen x and y in CSS pixels, visibility, and
+/// anchor (-1 text ends at the point, 0 centred on it, 1 starts there).
+pub const PART: usize = 4;
 pub const PROJECTS: usize = 7;
 
 /// Materials, matching `mat` in scene.wgsl.
 pub const PANEL: f32 = 0.0;
 pub const GLOW: f32 = 1.0;
 pub const SCREEN: f32 = 2.0;
+pub const MODEL: f32 = 3.0;
 
 struct Site {
     /// Placement on a wide screen and on a tall one.
@@ -42,11 +47,11 @@ struct Site {
 /// wedeo, triage, riir, areweguiyet.
 const SITES: [Site; PROJECTS] = [
     Site { wide: [-19.0, 0.0, -3.0], tall: [-4.5, 0.0, 8.0], height: 9.6, radius: 2.4, color: [0.30, 0.85, 1.00] },
-    Site { wide: [-4.0, 0.0, -17.0], tall: [4.5, 0.0, 2.0], height: 8.4, radius: 2.8, color: [1.00, 0.42, 0.25] },
-    Site { wide: [-2.0, 0.0, -4.0], tall: [-4.5, 0.0, -5.0], height: 5.4, radius: 3.0, color: [0.35, 1.00, 0.55] },
-    Site { wide: [5.0, 0.0, 4.0], tall: [4.5, 0.0, -12.0], height: 2.6, radius: 2.6, color: [0.70, 0.38, 1.00] },
-    Site { wide: [10.5, 0.0, -12.0], tall: [-4.5, 0.0, -19.0], height: 7.2, radius: 2.0, color: [0.85, 0.92, 1.00] },
-    Site { wide: [3.5, 0.0, -24.0], tall: [4.5, 0.0, -27.0], height: 8.2, radius: 2.4, color: [1.00, 0.50, 0.16] },
+    Site { wide: [8.0, 0.0, -19.0], tall: [4.5, 0.0, 2.0], height: 8.0, radius: 3.9, color: [1.00, 0.42, 0.25] },
+    Site { wide: [-4.0, 0.0, -4.0], tall: [-4.5, 0.0, -5.0], height: 5.4, radius: 3.0, color: [0.35, 1.00, 0.55] },
+    Site { wide: [-11.0, 0.0, 1.0], tall: [4.5, 0.0, -12.0], height: 5.6, radius: 3.7, color: [0.70, 0.38, 1.00] },
+    Site { wide: [13.5, 0.0, -10.0], tall: [-4.5, 0.0, -19.0], height: 7.2, radius: 2.0, color: [0.85, 0.92, 1.00] },
+    Site { wide: [1.0, 0.0, -26.0], tall: [4.5, 0.0, -27.0], height: 8.2, radius: 2.4, color: [1.00, 0.50, 0.16] },
     Site { wide: [18.0, 0.0, -4.0], tall: [-4.5, 0.0, -35.0], height: 4.4, radius: 2.4, color: [0.55, 0.50, 1.00] },
 ];
 
@@ -73,6 +78,8 @@ pub struct Scene {
     pointer_in: bool,
     pub hot: i32,
     pub focus: i32,
+    /// For the still tool: draw only this structure, framed from the front.
+    solo: i32,
     /// Flight progress 0..1 of the current camera move, for the arc.
     flight: f32,
     from: Pose,
@@ -85,6 +92,12 @@ pub struct Scene {
     pub instances: Vec<f32>,
     pub uniforms: [f32; UNIFORMS * 2],
     pub labels: [f32; LABEL * PROJECTS],
+    /// Named parts of every structure, in the order `build` tags them;
+    /// `parts` holds `PART` floats for each, visible only on the focused
+    /// structure, and `part_names` their names, one per line.
+    tags: Vec<Tag>,
+    pub parts: Vec<f32>,
+    pub part_names: String,
     view_proj: M4,
     fov: f32,
 }
@@ -105,6 +118,7 @@ impl Scene {
             pointer_in: false,
             hot: -1,
             focus: -1,
+            solo: -1,
             flight: 1.0,
             from: Pose { eye: [0.0; 3], target: [0.0; 3] },
             started: false,
@@ -113,6 +127,9 @@ impl Scene {
             instances: Vec::with_capacity(INSTANCE * 320),
             uniforms: [0.0; UNIFORMS * 2],
             labels: [0.0; LABEL * PROJECTS],
+            tags: Vec::new(),
+            parts: Vec::new(),
+            part_names: String::new(),
             view_proj: [0.0; 16],
             fov: 0.7,
         };
@@ -202,7 +219,26 @@ impl Scene {
         Pose { eye, target }
     }
 
+    /// Draw only structure `i`, filling the frame from the front; the still
+    /// tool's close-ups use it.
+    pub fn solo(&mut self, i: i32) {
+        self.solo = if (0..PROJECTS as i32).contains(&i) { i } else { -1 };
+        self.set_focus(self.solo);
+    }
+
+    fn front(&self, i: usize) -> Pose {
+        let s = &SITES[i];
+        let ty = (Self::fov_for(self.aspect()) * 0.5).tan();
+        let tx = ty * self.aspect();
+        let d = (s.height * 0.56 / ty).max(s.radius * 1.1 / tx) + s.radius * 0.5;
+        let target = add(self.at[i], [0.0, s.height * 0.5, 0.0]);
+        Pose { eye: add(target, [d * 0.16, d * 0.1, d]), target }
+    }
+
     fn goal(&self) -> Pose {
+        if self.solo >= 0 {
+            return self.front(self.solo as usize);
+        }
         let p = if self.focus >= 0 { self.close(self.focus as usize) } else { self.overview() };
         // The dragged orbit turns the camera around its target.
         let (sin, cos) = (self.orbit.sin(), self.orbit.cos());
@@ -212,7 +248,8 @@ impl Scene {
     }
 
     /// Whether structure `i` stands between the camera's goal and the
-    /// focused structure.
+    /// focused structure, or just behind the focused one where its parts
+    /// would tangle with the focused structure's.
     fn blocks(&self, i: usize, goal: Pose) -> bool {
         if self.focus < 0 || i as i32 == self.focus {
             return false;
@@ -220,9 +257,9 @@ impl Scene {
         let s = &SITES[i];
         let c = add(self.at[i], [0.0, s.height * 0.5, 0.0]);
         let d = sub(goal.target, goal.eye);
-        let t = (dot(sub(c, goal.eye), d) / dot(d, d)).clamp(0.0, 1.0);
+        let t = (dot(sub(c, goal.eye), d) / dot(d, d)).clamp(0.0, 2.2);
         let gap = len(sub(c, add(goal.eye, scale(d, t))));
-        t < 0.97 && gap < s.radius.max(s.height * 0.5) + 1.5
+        (t < 0.97 || t > 1.15) && gap < s.radius.max(s.height * 0.5) + 1.5
     }
 
     pub fn set_focus(&mut self, i: i32) {
@@ -374,15 +411,49 @@ impl Scene {
         }
 
         self.instances.clear();
+        self.tags.clear();
         for i in 0..PROJECTS {
+            if self.solo >= 0 && i as i32 != self.solo {
+                continue;
+            }
             let lit = if i as i32 == self.hot || i as i32 == self.focus { 1.0 } else { 0.0 };
             let sunk = smooth(self.sink[i]) * (SITES[i].height + 1.0);
             let at = sub(self.at[i], [0.0, sunk, 0.0]);
-            build(&mut self.instances, i, at, anim, lit);
+            build(&mut self.instances, &mut self.tags, i, at, anim, lit);
         }
 
         self.write_uniforms(view_eye, view_target, anim);
         self.write_labels();
+        self.write_parts();
+    }
+
+    /// Screen positions of the focused structure's tags. Tags that would
+    /// overlap one already shown are hidden, so a small screen keeps fewer.
+    fn write_parts(&mut self) {
+        // The tags only change when the still tool draws one structure alone.
+        if self.part_names.is_empty() || self.part_names.split('\n').count() != self.tags.len() {
+            self.part_names = self.tags.iter().map(|t| t.name).collect::<Vec<_>>().join("\n");
+        }
+        self.parts.clear();
+        let mut shown: Vec<[f32; 4]> = Vec::new();
+        for t in &self.tags {
+            let c = transform(&self.view_proj, [t.at[0], t.at[1], t.at[2], 1.0]);
+            let (x, y) = ((c[0] / c[3] * 0.5 + 0.5) * self.width, (0.5 - c[1] / c[3] * 0.5) * self.height);
+            let w = t.name.chars().count() as f32 * 6.4 + 6.0;
+            let x0 = x - w * (1.0 - t.anchor) * 0.5;
+            let rect = [x0, y - 6.0, x0 + w, y + 6.0];
+            let on = t.owner as i32 == self.focus
+                && c[3] > 0.1
+                && rect[0] > 0.0
+                && rect[2] < self.width
+                && rect[1] > 0.0
+                && rect[3] < self.height
+                && !shown.iter().any(|r| r[0] < rect[2] && rect[0] < r[2] && r[1] < rect[3] && rect[1] < r[3]);
+            if on {
+                shown.push(rect);
+            }
+            self.parts.extend_from_slice(&[x, y, if on { 1.0 } else { 0.0 }, t.anchor]);
+        }
     }
 
     fn write_uniforms(&mut self, eye: V3, target: V3, t: f32) {
@@ -481,13 +552,27 @@ fn hash(n: u32) -> f32 {
 
 const DARK: V3 = [0.035, 0.038, 0.045];
 
+/// A named part of a structure, in world space.
+struct Tag {
+    at: V3,
+    name: &'static str,
+    anchor: f32,
+    owner: usize,
+}
+
+/// Where a structure's boxes and tags go while it is built.
 struct Out<'a> {
     v: &'a mut Vec<f32>,
+    tags: &'a mut Vec<Tag>,
     owner: f32,
     at: V3,
 }
 
 impl Out<'_> {
+    /// Name the part at `p`; `anchor` as in `PART`.
+    fn tag(&mut self, p: V3, name: &'static str, anchor: f32) {
+        self.tags.push(Tag { at: add(self.at, p), name, anchor, owner: self.owner as usize });
+    }
     #[allow(clippy::too_many_arguments)]
     fn push(&mut self, p: V3, yaw: f32, size: V3, mat: f32, albedo: V3, rough: f32, glow: V3) {
         let p = add(self.at, p);
@@ -506,11 +591,11 @@ impl Out<'_> {
 
 /// Build project `i`'s structure at time `t`; `lit` is 1 while it is
 /// hovered or focused.
-fn build(v: &mut Vec<f32>, i: usize, at: V3, t: f32, lit: f32) {
+fn build(v: &mut Vec<f32>, tags: &mut Vec<Tag>, i: usize, at: V3, t: f32, lit: f32) {
     let s = &SITES[i];
     let c = s.color;
     let k = 1.0 + lit * 0.8;
-    let mut o = Out { v, owner: i as f32, at };
+    let mut o = Out { v, tags, owner: i as f32, at };
     match i {
         // Bomain: a stack of byte cubes, one lit at a time.
         0 => {
@@ -536,20 +621,9 @@ fn build(v: &mut Vec<f32>, i: usize, at: V3, t: f32, lit: f32) {
                 }
             }
         }
-        // Imre: a forge tower with four backend ports.
-        1 => {
-            o.panel([0.0, 3.6, 0.0], 0.0, [4.2, 7.2, 3.0]);
-            for r in 0..4 {
-                let x = -1.65 + r as f32 * 1.1;
-                o.panel([x, 3.5, 1.55], 0.0, [0.7, 7.0, 0.35]);
-            }
-            o.panel([0.0, 7.6, -0.2], 0.0, [3.4, 0.8, 2.4]);
-            let ports: [V3; 4] = [[1.0, 0.32, 0.24], [1.0, 0.62, 0.22], [0.62, 0.42, 1.0], [0.92, 0.95, 1.0]];
-            for (j, pc) in ports.iter().enumerate() {
-                let flick = 1.0 + 0.08 * (t * 3.0 + j as f32 * 2.1).sin();
-                o.glow([-1.1 + j as f32 * 0.733, 4.9, 1.78], 0.0, [0.36, 0.7, 0.12], *pc, 4.0 * k * flick);
-            }
-        }
+        // Imre: Python's grid carried through the compiler into one grid
+        // per backend.
+        1 => diagrams::model(&mut o, true, t),
         // Cargo: stacked containers with a green beacon.
         2 => {
             for layer in 0..3 {
@@ -565,19 +639,9 @@ fn build(v: &mut Vec<f32>, i: usize, at: V3, t: f32, lit: f32) {
             let blink = 0.55 + 0.45 * ((t * 1.4).sin() * 0.5 + 0.5);
             o.glow([0.0, 5.55, 0.0], 0.0, [0.24; 3], c, 7.0 * k * blink);
         }
-        // Wedeo: a field of light bars playing a waveform.
-        3 => {
-            for gx in 0..11 {
-                for gz in 0..6 {
-                    let x = (gx as f32 - 5.0) * 0.44;
-                    let z = (gz as f32 - 2.5) * 0.44;
-                    let id = (gx * 7 + gz) as u32;
-                    let w = (x * 1.3 - t * 1.6).sin() * 0.5 + (z * 2.1 + t * 0.9).sin() * 0.3 + (x * 3.1 + z * 0.7 - t * 2.3).sin() * 0.2;
-                    let h = 0.35 + (w * 0.5 + 0.5) * 1.9 + hash(id) * 0.3;
-                    o.glow([x, h * 0.5, z], 0.0, [0.12, h, 0.12], c, 1.6 * k);
-                }
-            }
-        }
+        // Wedeo: containers, FFmpeg's decoders and outputs, with packets
+        // and frames moving between them.
+        3 => diagrams::model(&mut o, false, t),
         // Triage: a code panel floating over a buoy, tied to it.
         4 => {
             let bob = (t * 0.6).sin() * 0.15;
@@ -638,7 +702,40 @@ mod tests {
                 assert!(l[2] > 0.0, "label {i} off screen at {w}x{h}");
                 assert!(l[0] > 0.0 && l[0] < w && l[1] > 0.0 && l[1] < h, "label {i} at {:?} for {w}x{h}", &l[..2]);
             }
-            assert!(s.instances.len() / INSTANCE > 100);
+            for owner in 0..PROJECTS {
+                assert!(s.instances.chunks_exact(INSTANCE).any(|b| b[15] as usize == owner));
+            }
+        }
+    }
+
+    #[test]
+    fn boxes_fit_the_page_buffer() {
+        // static/js/space.js uploads at most MAX_BOXES = 512.
+        for (w, h) in [(1920.0, 1080.0), (390.0, 844.0)] {
+            let mut s = Scene::new(w, h, false);
+            for f in 0..400 {
+                s.frame(f as f32 * 0.05);
+                assert!(s.instances.len() / INSTANCE <= 512, "{} boxes", s.instances.len() / INSTANCE);
+            }
+        }
+    }
+
+    #[test]
+    fn parts_show_only_on_the_focused_structure() {
+        let mut s = Scene::new(1920.0, 1080.0, true);
+        s.frame(0.0);
+        let names: Vec<String> = s.part_names.split('\n').map(String::from).collect();
+        assert_eq!(names.len() * PART, s.parts.len());
+        assert!(s.parts.chunks_exact(PART).all(|p| p[2] == 0.0));
+        for (i, want) in [(3, ["FFmpeg", "MP4 · H.264 + AAC", "Decoded frame", "Decoded samples"].as_slice()), (1, ["Python", "Ruff", "ty", "LLVM", ".NET", "WebAssembly"].as_slice())] {
+            s.set_focus(i);
+            s.frame(0.0);
+            for name in want {
+                let k = names.iter().position(|n| n == name).unwrap();
+                let p = &s.parts[k * PART..];
+                assert_eq!(p[2], 1.0, "{name} hidden");
+                assert!(p[0] > 0.0 && p[0] < 1920.0 && p[1] > 0.0 && p[1] < 1080.0, "{name} at {:?}", &p[..2]);
+            }
         }
     }
 

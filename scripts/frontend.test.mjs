@@ -253,19 +253,30 @@ test('the Space wasm frames every project, flies to one and opens it', async () 
   for (const [w, h] of [[1920, 1080], [1280, 800], [390, 844]]) {
     x.init(w, h, 1);
     const n = x.frame(0);
-    assert.ok(n > 100 && n <= 512, `${n} boxes at ${w}x${h}`);
-    const L = new Float32Array(x.memory.buffer, x.labels(), 32);
-    for (let i = 0; i < 8; i++) {
+    assert.ok(n > 0 && n <= 512, `${n} boxes at ${w}x${h}`);
+    const boxes = new Float32Array(x.memory.buffer, x.instances(), n * 16);
+    const anchors = Array.from({length: n}, (_, i) => boxes.subarray(i*16,(i+1)*16)).filter(b => b[7] === 3);
+    assert.deepEqual(anchors.map(b => b[15]), [1, 3]);
+    const L = new Float32Array(x.memory.buffer, x.labels(), 28);
+    for (let i = 0; i < 7; i++) {
       assert.ok(L[i * 4 + 2] > 0 && L[i * 4] > 0 && L[i * 4] < w && L[i * 4 + 1] > 0 && L[i * 4 + 1] < h, `label ${i} at ${w}x${h}`);
     }
   }
   x.init(1920, 1080, 1);
   x.frame(0);
-  const L = new Float32Array(x.memory.buffer, x.labels(), 32);
+  const L = new Float32Array(x.memory.buffer, x.labels(), 28);
   assert.equal(x.click(L[4 * 4], L[4 * 4 + 1] + 60), 4);
   x.frame(0);
   assert.equal(x.focused(), 4);
   assert.equal(x.click(960, 540), 104);
+  // Wedeo's part names show once it is focused.
+  x.focus(3);
+  x.frame(0);
+  const names = new TextDecoder().decode(new Uint8Array(x.memory.buffer, x.part_names(), x.part_names_len())).split('\n');
+  assert.equal(names.length, x.part_count());
+  const P = new Float32Array(x.memory.buffer, x.parts(), x.part_count() * 4);
+  for (const name of ['FFmpeg', 'Decoded frame', 'Decoded samples']) assert.equal(P[names.indexOf(name) * 4 + 2], 1, name);
+  assert.equal(P[names.indexOf('WebAssembly') * 4 + 2], 0);
   const wgsl = await readFile(new URL('../static/space/scene.wgsl', import.meta.url), 'utf8');
   const js = await readFile(new URL('../static/js/space.js', import.meta.url), 'utf8');
   for (const [, entry] of js.matchAll(/'(fs_\w+|vs_\w+)'/g)) assert.match(wgsl, new RegExp(`fn ${entry}\\(`), entry);

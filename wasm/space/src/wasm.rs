@@ -70,6 +70,28 @@ pub extern "C" fn labels() -> *const f32 {
     scene().labels.as_ptr()
 }
 
+/// Part tags: `PART` floats each, as many as `part_count`.
+#[unsafe(no_mangle)]
+pub extern "C" fn parts() -> *const f32 {
+    scene().parts.as_ptr()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn part_count() -> u32 {
+    (scene().parts.len() / crate::PART) as u32
+}
+
+/// The parts' names as UTF-8, one per line, `part_names_len` bytes.
+#[unsafe(no_mangle)]
+pub extern "C" fn part_names() -> *const u8 {
+    scene().part_names.as_ptr()
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn part_names_len() -> u32 {
+    scene().part_names.len() as u32
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn hot() -> i32 {
     scene().hot

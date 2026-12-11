@@ -42,7 +42,19 @@ export async function init(doc) {
   onStill();
 
   const adapter = navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null);
-  if (!adapter) return;
+  // Deep links retain their reviewed FFrames scene on devices without WebGPU.
+  const clip = doc.querySelector('.space-review');
+  function showReview() {
+    const project = location.hash.slice(1);
+    if (!clip || !['imre','wedeo'].includes(project)) return;
+    clip.poster = clip.dataset[project + 'Png'];
+    clip.src = clip.dataset[project + 'Mp4'];
+    clip.setAttribute('aria-label', project === 'imre' ? 'Imre compiler targets' : 'Wedeo decoding video and audio');
+    clip.hidden = false;
+    labels.hidden = true;
+    poster.hidden = true;
+  }
+  if (!adapter) { showReview(); return; }
   const device = await adapter.requestDevice();
   const code = await fetch(canvas.dataset.wgsl).then((r) => r.text());
 
@@ -55,7 +67,7 @@ export async function init(doc) {
 
   const pipe = (module, fs, target, opts = {}) => device.createRenderPipeline({
     layout: 'auto',
-    vertex: { module, entryPoint: opts.vs || 'vs_full' },
+    vertex: { module, entryPoint: opts.vs || 'vs_full', buffers: opts.buffers || [] },
     fragment: { module, entryPoint: fs, targets: [{ format: target, blend: opts.blend }] },
     primitive: { topology: 'triangle-list', cullMode: opts.cull || 'none' },
     depthStencil: opts.depth ? { format: 'depth24plus', depthWriteEnabled: opts.depth === 'write', depthCompare: opts.depth === 'write' ? 'less' : 'always' } : undefined,
@@ -85,6 +97,37 @@ export async function init(doc) {
   });
   const boxMain = bind(P.box, [[0, U[0]], [1, boxes]]);
   const boxMirror = bind(P.boxM, [[0, U[1]], [1, boxes]]);
+  const [modelData, atlasBlob] = await Promise.all([
+    fetch(canvas.dataset.models).then(r => r.arrayBuffer()),
+    fetch(canvas.dataset.atlas).then(r => r.blob()),
+  ]);
+  const ranges = new Uint32Array(modelData, 0, 4);
+  const vertices = buf(modelData.byteLength - 16, GPUBufferUsage.VERTEX);
+  device.queue.writeBuffer(vertices, 0, modelData, 16);
+  const bitmap = await createImageBitmap(atlasBlob);
+  const atlas = device.createTexture({ size: [bitmap.width, bitmap.height], format: 'rgba8unorm',
+    usage: GPUTextureUsage.COPY_DST | GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT });
+  device.queue.copyExternalImageToTexture({ source: bitmap }, { texture: atlas }, [bitmap.width, bitmap.height]);
+  bitmap.close();
+  const buffers = [{ arrayStride: 36, attributes: [
+    {shaderLocation: 0, offset: 0, format: 'float32x3'}, {shaderLocation: 1, offset: 12, format: 'float32x2'},
+    {shaderLocation: 2, offset: 20, format: 'float32'}, {shaderLocation: 3, offset: 24, format: 'float32x3'},
+  ] }];
+  const models = [4, 1].map((samples, i) => {
+    const pipeline = pipe(scene, 'fs_model', HDR, {vs: 'vs_model', depth: 'write', buffers, samples});
+    return {pipeline, group: bind(pipeline, [[0,U[i]], [1,boxes], [2,atlas], [3,lin]])};
+  });
+  function drawModels(pass, mirror, instances) {
+    const {pipeline, group} = models[mirror ? 1 : 0];
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(0, group);
+    pass.setVertexBuffer(0, vertices);
+    for (let j = 0; j < instances.length; j += BOX / 4) {
+      if (instances[j + 7] !== 3) continue;
+      const range = instances[j + 15] === 1 ? 0 : 2;
+      pass.draw(ranges[range + 1], 1, ranges[range], j / (BOX / 4));
+    }
+  }
   const skyMirror = bind(P.skyM, [[0, U[1]]]);
 
   // Render targets, rebuilt on resize. `quality` drops if frames run long.
@@ -134,6 +177,7 @@ export async function init(doc) {
     device.queue.writeBuffer(U[0], 0, mem, x.uniforms(), UNIFORMS);
     device.queue.writeBuffer(U[1], 0, mem, x.uniforms() + UNIFORMS, UNIFORMS);
     device.queue.writeBuffer(T.finalU, 12, new Float32Array([t]));
+    const instances = new Float32Array(mem, x.instances(), n * BOX / 4);
     const enc = device.createCommandEncoder();
     const color = (view, resolveTarget) => ({ view, resolveTarget, loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 1] });
     const depth = (view) => ({ view, depthLoadOp: 'clear', depthStoreOp: 'discard', depthClearValue: 1 });
@@ -141,11 +185,13 @@ export async function init(doc) {
     let p = enc.beginRenderPass({ colorAttachments: [color(T.refl)], depthStencilAttachment: depth(T.reflDepth) });
     p.setPipeline(P.skyM); p.setBindGroup(0, skyMirror); p.draw(3);
     p.setPipeline(P.boxM); p.setBindGroup(0, boxMirror); p.draw(36, n);
+    drawModels(p, true, instances);
     p.end();
 
     p = enc.beginRenderPass({ colorAttachments: [color(T.msaa, T.hdr)], depthStencilAttachment: depth(T.depth) });
     p.setPipeline(P.sea); p.setBindGroup(0, T.sea); p.draw(3);
     p.setPipeline(P.box); p.setBindGroup(0, boxMain); p.draw(36, n);
+    drawModels(p, false, instances);
     p.end();
 
     for (let i = 0; i < BLOOM_LEVELS; i++) {
@@ -160,6 +206,7 @@ export async function init(doc) {
     p.setPipeline(P.final); p.setBindGroup(0, T.final); p.draw(3); p.end();
     device.queue.submit([enc.finish()]);
     place(x.hot(), x.focused());
+    placeParts();
   }
 
   // Input: hover and drag go to the wasm; a click or tap flies to a
@@ -264,13 +311,39 @@ export async function init(doc) {
     labels.append(a);
     return a;
   }
+  // Part names (codecs, backends) on the focused structure, placed by the
+  // wasm, which also hides any that would overlap.
+  let parts = null;
+  function placeParts() {
+    const n = x.part_count();
+    if (!parts) {
+      const names = new TextDecoder().decode(new Uint8Array(x.memory.buffer, x.part_names(), x.part_names_len())).split('\n');
+      parts = names.slice(0, n).map((name) => {
+        const s = doc.createElement('span');
+        s.className = 'space-part';
+        s.textContent = name;
+        s.hidden = true;
+        labels.append(s);
+        return s;
+      });
+    }
+    const P = new Float32Array(x.memory.buffer, x.parts(), n * 4);
+    parts.forEach((s, i) => {
+      const on = P[i * 4 + 2] > 0.5;
+      if (s.hidden !== !on) s.hidden = !on;
+      if (!on) return;
+      s.style.translate = `${P[i * 4].toFixed(1)}px ${P[i * 4 + 1].toFixed(1)}px`;
+      s.dataset.anchor = P[i * 4 + 3] < -0.5 ? 'end' : P[i * 4 + 3] > 0.5 ? 'start' : 'middle';
+    });
+  }
   function place(hot, focus, map = (px, py) => [px, py]) {
     const L = new Float32Array(x.memory.buffer, x.labels(), tags.length * 4);
     desk.classList.toggle('space-pointing', hot >= 0);
     desk.classList.toggle('space-focused', focus >= 0);
     tags.forEach((a, i) => {
       const [px, py] = map(L[i * 4], L[i * 4 + 1]);
-      a.style.translate = `${px.toFixed(1)}px ${py.toFixed(1)}px`;
+      const y = i === focus ? Math.max(72, py) : py;
+      a.style.translate = `${px.toFixed(1)}px ${y.toFixed(1)}px`;
       a.hidden = L[i * 4 + 2] < 0.5;
       a.classList.toggle('is-hot', i === hot);
       a.classList.toggle('is-focus', i === focus);

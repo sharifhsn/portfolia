@@ -174,6 +174,7 @@ struct BoxOut {
   var o: BoxOut;
   let m = select(1.0, -1.0, F.state.z > 0.5);
   o.pos = F.view_proj * vec4f(world.x, world.y * m, world.z, 1.0);
+  if (b.s.w >= 3.0) { o.pos = vec4f(0.0, 0.0, 2.0, 1.0); }
   o.world = world;
   o.n = vec3f(n.x * cy + n.z * sy, n.y, -n.x * sy + n.z * cy);
   o.face = vec2f(dot(local, t1s[f]), dot(local, t2s[f]));
@@ -235,6 +236,37 @@ fn ggx(n: vec3f, v: vec3f, l: vec3f, rough: f32) -> f32 {
     c = b.e.rgb * (0.35 + 0.65 * max(rows, side) + pow(1.0 - abs(dot(n, v)), 3.0));
   }
   return vec4f(atmosphere(c, F.cam.xyz, -v, length(F.cam.xyz - i.world)), 1.0);
+}
+
+// Sculta geometry shares the box pass camera, depth buffer and water reflection.
+struct ModelOut {
+  @builtin(position) pos: vec4f,
+  @location(0) uv: vec2f,
+  @location(1) tint: vec3f,
+  @location(2) @interpolate(flat) kind: u32,
+  @location(3) world: vec3f,
+}
+@vertex fn vs_model(@location(0) p: vec3f, @location(1) uv: vec2f,
+    @location(2) material: f32, @location(3) tint: vec3f, @builtin(instance_index) anchor: u32) -> ModelOut {
+  var o: ModelOut;
+  o.world = boxes[anchor].p.xyz + p;
+  let m = select(1.0, -1.0, F.state.z > 0.5);
+  o.pos = F.view_proj * vec4f(o.world.x, o.world.y * m, o.world.z, 1.0);
+  o.kind = u32(material);
+  o.tint = tint;
+  o.uv = uv;
+  let frame = u32(max(0.0, F.cam.w) * 12.0) % 48u;
+  let tile = vec2f(f32(frame % 8u), f32(frame / 8u));
+  if (o.kind == 2u) { o.uv += tile * vec2f(160.0, 90.0) / vec2f(2048.0, 1024.0); }
+  if (o.kind == 3u) { o.uv += tile * vec2f(88.0, 36.0) / vec2f(2048.0, 1024.0); }
+  return o;
+}
+@fragment fn fs_model(i: ModelOut) -> @location(0) vec4f {
+  let texel = textureSampleLevel(refl, samp, i.uv, 0.0);
+  if (i.world.y < 0.0 || (i.kind != 0u && texel.a < 0.35)) { discard; }
+  let color = select(i.tint * i.tint, texel.rgb * texel.rgb * 1.5, i.kind != 0u);
+  let delta = i.world - F.cam.xyz;
+  return vec4f(atmosphere(color, F.cam.xyz, normalize(delta), length(delta)), 1.0);
 }
 
 //--- post ---

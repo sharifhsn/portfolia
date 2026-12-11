@@ -194,6 +194,15 @@
 .space-label.is-hot, .space-label.is-focus { color: #f2f5fa; }
 .space-label.is-hot .space-line, .space-label.is-focus .space-line { display: block; color: #c3ccd8; font-weight: 400; letter-spacing: 0; }
 .desk.space-focused .space-label:not(.is-focus, .is-hot) { opacity: .3; }
+/* Names of a focused structure's parts: codecs, formats, backends. */
+.space-part {
+  position: absolute; left: 0; top: 0; transform: translate(-50%, -50%);
+  color: #e6ebf2; font: 500 .69rem/1 var(--font-ui); white-space: nowrap;
+  text-shadow: 0 0 3px #000, 0 1px 6px #000;
+}
+.space-part[data-anchor="end"] { transform: translate(-100%, -50%); }
+.space-part[data-anchor="start"] { transform: translate(0, -50%); }
+.space-part[hidden] { display: none; }
 .space-label.is-focus { pointer-events: auto; }
 .space-label.is-focus .space-open {
   display: block; margin-top: .45rem; padding: .3rem .9rem; border: 1px solid #ffffff38; border-radius: 999px;
@@ -236,3 +245,6 @@
   .doc .folder-name { font-size: .74rem; }
   .dock { position: static; width: max-content; margin: 2.25rem auto 0; translate: none; box-shadow: none; }
 }
+
+.space-review { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #05070a; }
+.space-review[hidden] { display: none; }
