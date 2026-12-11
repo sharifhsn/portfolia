@@ -28,7 +28,7 @@ pub(super) const ALL: &[Subsite] = &[
         url: "https://bomain.sharifhsn.dev/",
         host: "bomain.sharifhsn.dev",
         summary: "A framework for visualizing software, focusing on memory management.",
-        line: "Software drawn down to memory",
+        line: "3D primitives for visualizing and debugging software",
         glyph: "cube",
     },
     Subsite {
