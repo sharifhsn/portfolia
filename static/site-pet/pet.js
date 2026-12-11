@@ -176,7 +176,7 @@
     if (ours(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
-    if (picking && !dragged && lastType !== "touch") compose(hovered || e.target, pickAt(e.clientX, e.clientY));
+    if (picking && !dragged && lastType !== "touch") compose((filmSite ? probe(e.clientX, e.clientY) : hovered) || e.target, pickAt(e.clientX, e.clientY));
     dragged = false;
   }
   function onKey(e) { if (e.key === "Escape") { stopPicking(); closeComposer(); greet(); } }
@@ -188,6 +188,7 @@
     panel.hidden = true;
     banner.hidden = false;
     document.documentElement.classList.add("sp-picking");
+    if (filmSite) document.documentElement.classList.add("sp-film-picking");
     touchMode(matchMedia("(pointer: coarse)").matches);
     document.addEventListener("pointerdown", onDown, true);
     document.addEventListener("pointermove", onMove, true);
@@ -207,7 +208,7 @@
     useBtn.hidden = true;
     banner.hidden = true;
     outline.hidden = true;
-    document.documentElement.classList.remove("sp-picking", "sp-touch");
+    document.documentElement.classList.remove("sp-picking", "sp-touch", "sp-film-picking");
     document.removeEventListener("pointerdown", onDown, true);
     document.removeEventListener("pointermove", onMove, true);
     document.removeEventListener("pointerup", onUp, true);
@@ -296,6 +297,11 @@
   }
   // The element under a point, looking through the cursors and the banner.
   function probe(x, y) {
+    if (filmSite) {
+      const f = document.querySelector("iframe#film");
+      const b = f?.getBoundingClientRect();
+      if (b && x >= b.left && x < b.right && y >= b.top && y < b.bottom) return f;
+    }
     const root = document.documentElement;
     root.classList.add("sp-probe");
     const el = document.elementFromPoint(x, y);
@@ -428,8 +434,122 @@
     if (mic) { mic.setAttribute("aria-pressed", "false"); mic.setAttribute("aria-label", "Dictate"); }
   }
 
+  // Keep the reviewed pixels and player values together, even if playback resumes.
+  const filmSite = cfg.site === "oai-app-beta" && location.hostname === "oai-app.beta.sharifhsn.dev";
+  const filmBox = h("fieldset", { hidden: true, class: "sp-film" }, h("legend", {}, "Film"));
+  const playerCheck = h("input", { type: "checkbox" });
+  const imageCheck = h("input", { type: "checkbox" });
+  const playerText = h("output");
+  const preview = h("canvas", { hidden: true, "aria-label": "Frame preview" });
+  const captureNote = h("span", { role: "status" });
+  const tabButton = h("button", { type: "button", class: "sp-btn", onclick: captureTab }, "Capture tab area");
+  filmBox.append(h("label", {}, playerCheck, " Player details"), playerText,
+    h("label", {}, imageCheck, " Attach image to public issue"), preview, tabButton, captureNote);
+  let filmDraft;
+  const intersect = (a, b) => {
+    const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
+    return new DOMRect(x, y, Math.max(0, Math.min(a.right, b.right) - x),
+      Math.max(0, Math.min(a.bottom, b.bottom) - y));
+  };
+  function showImage(source, sx, sy, sw, sh, width, height) {
+    const scale = Math.min(1, 1280 / width, 900 / height);
+    preview.width = Math.max(1, Math.round(width * scale));
+    preview.height = Math.max(1, Math.round(height * scale));
+    preview.getContext("2d").drawImage(source, sx, sy, sw, sh, 0, 0, preview.width, preview.height);
+    const data = preview.toDataURL("image/jpeg", .8);
+    if (data.length > 1000000) throw new Error("size");
+    filmDraft.image = data;
+    preview.hidden = false;
+    imageCheck.disabled = false;
+  }
+  function inspectFilm(r) {
+    filmDraft = null;
+    filmBox.hidden = true;
+    if (!filmSite) return;
+    const frame = document.querySelector("iframe#film");
+    const nested = frame && !frame.hidden;
+    let doc, info;
+    try {
+      doc = nested ? frame.contentDocument : document;
+      info = nested ? frame.contentWindow.__film?.info?.() : null;
+    } catch { return; }
+    const media = [...(doc?.querySelectorAll(nested ? "video,canvas#stage" : "video#extra") || [])]
+      .find(el => el.getBoundingClientRect().width && doc.defaultView.getComputedStyle(el).visibility !== "hidden");
+    const outer = nested ? frame : media;
+    if (!outer) return;
+    const bounds = outer.getBoundingClientRect();
+    const area = intersect(r || bounds, new DOMRect(0, 0, innerWidth, innerHeight));
+    if (!area.width || !area.height) return;
+    const part = intersect(area, bounds);
+    const seconds = info?.T ?? media?.currentTime;
+    const player = {
+      chapter: document.querySelector("#playing")?.textContent?.trim().slice(0, 100),
+      time: Number.isFinite(seconds) ? +seconds.toFixed(2) : undefined,
+      variant: [media?.localName, info?.tier, info?.shape,
+        media?.currentSrc && new URL(media.currentSrc).pathname.split("/").pop()].filter(Boolean).join(" · ").slice(0, 160)
+    };
+    filmDraft = { player, area, scrollX, scrollY, width: innerWidth, height: innerHeight };
+    filmBox.hidden = false;
+    playerCheck.checked = false;
+    imageCheck.checked = false;
+    imageCheck.disabled = true;
+    preview.hidden = true;
+    playerText.textContent = [player.chapter, player.time != null && player.time + " s", player.variant].filter(Boolean).join(" · ");
+    tabButton.hidden = !(navigator.mediaDevices?.getDisplayMedia && navigator.mediaDevices?.setCaptureHandleConfig);
+    captureNote.textContent = "";
+    if (!media || !part.width || !part.height) return;
+    try {
+      const mr = media.getBoundingClientRect();
+      const rect = new DOMRect(mr.x + (nested ? bounds.x + frame.clientLeft : 0),
+        mr.y + (nested ? bounds.y + frame.clientTop : 0), mr.width, mr.height);
+      const w = media.videoWidth || media.width, h = media.videoHeight || media.height;
+      if (!w || !h || !rect.width || !rect.height) return;
+      const fit = doc.defaultView.getComputedStyle(media).objectFit;
+      let dw = rect.width, dh = rect.height;
+      if (fit === "cover" || fit === "contain") {
+        const scale = Math[fit === "cover" ? "max" : "min"](dw / w, dh / h);
+        dw = w * scale; dh = h * scale;
+      }
+      const image = new DOMRect(rect.x + (rect.width - dw) / 2, rect.y + (rect.height - dh) / 2, dw, dh);
+      const crop = intersect(intersect(part, rect), image);
+      if (crop.width && crop.height) showImage(media, (crop.x-image.x)*w/dw, (crop.y-image.y)*h/dh,
+        crop.width*w/dw, crop.height*h/dh, crop.width, crop.height);
+    } catch { captureNote.textContent = "Frame unavailable."; }
+  }
+  async function captureTab() {
+    const draft = filmDraft;
+    if (!draft) return;
+    let stream;
+    const handle = crypto.randomUUID();
+    tabButton.disabled = true;
+    try {
+      navigator.mediaDevices.setCaptureHandleConfig({handle, permittedOrigins:[location.origin]});
+      stream = await navigator.mediaDevices.getDisplayMedia({video:true, audio:false, preferCurrentTab:true});
+      const track = stream.getVideoTracks()[0];
+      if (track.getCaptureHandle?.()?.handle !== handle) throw new Error("Choose this tab.");
+      const video = document.createElement("video");
+      video.muted = true; video.srcObject = stream;
+      document.documentElement.classList.add("sp-capturing");
+      await video.play();
+      await Promise.race([new Promise(resolve => video.requestVideoFrameCallback(() => video.requestVideoFrameCallback(resolve))),
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Capture timed out.")), 3000))]);
+      if (draft !== filmDraft || composer.hidden) return;
+      if (scrollX !== draft.scrollX || scrollY !== draft.scrollY || innerWidth !== draft.width || innerHeight !== draft.height)
+        throw new Error("Select the area again.");
+      const a = draft.area, dx = video.videoWidth / innerWidth, dy = video.videoHeight / innerHeight;
+      showImage(video, a.x*dx, a.y*dy, a.width*dx, a.height*dy, a.width, a.height);
+      imageCheck.checked = false;
+      captureNote.textContent = "";
+    } catch (e) { captureNote.textContent = e.name === "NotAllowedError" ? "Capture canceled." : e.message; }
+    finally {
+      stream?.getTracks().forEach(t => t.stop());
+      tabButton.disabled = false;
+      navigator.mediaDevices.setCaptureHandleConfig({handle:"", permittedOrigins:[]});
+      document.documentElement.classList.remove("sp-capturing");
+    }
+  }
   const composer = h("form", { class: "sp-composer", hidden: true, onsubmit: (e) => { e.preventDefault(); submit(); } },
-    quote, note, ask, ctxBox, trap, status, h("div", { class: "sp-actions" }, mic, btn("Cancel", () => { closeComposer(); greet(); toggle(true); }), send));
+    quote, note, ask, filmBox, ctxBox, trap, status, h("div", { class: "sp-actions" }, mic, btn("Cancel", () => { closeComposer(); greet(); toggle(true); }), send));
   document.body.append(composer);
   let target = null;
 
@@ -484,7 +604,7 @@
     region = null;
     box.hidden = true;
     target = describe(el);
-    if (pick) { target.text = pick.text; target.pick = pick.data; }
+    if (pick && !(filmSite && el?.id === "film")) { target.text = pick.text; target.pick = pick.data; }
     quote.textContent = target.text || (el ? `<${el.localName}>` : "The whole page");
     openComposer(el ? el.getBoundingClientRect() : null);
   }
@@ -500,6 +620,7 @@
     note.value = draft();
     send.disabled = false;
     composer.hidden = false;
+    inspectFilm(region ? new DOMRect(region.x - scrollX, region.y - scrollY, region.w, region.h) : r);
     prepareContext();
     const top = r ? Math.min(r.bottom + 8, innerHeight - composer.offsetHeight - 12) : innerHeight / 2 - composer.offsetHeight / 2;
     const left = r ? Math.min(Math.max(12, r.left), innerWidth - composer.offsetWidth - 12) : innerWidth / 2 - composer.offsetWidth / 2;
@@ -520,7 +641,7 @@
   new ResizeObserver(keepInView).observe(composer);
   composer.addEventListener("toggle", keepInView, true); // <details> opening or closing
   addEventListener("resize", keepInView);
-  function closeComposer() { stopDictation(); ctxGen++; composer.hidden = true; box.hidden = true; region = null; }
+  function closeComposer() { filmDraft = null; preview.width = 1; stopDictation(); ctxGen++; composer.hidden = true; box.hidden = true; region = null; }
 
   // Page details ------------------------------------------------------------
   // site-pet.js records console errors, uncaught errors, blocked content and
@@ -691,6 +812,8 @@
           viewport: `${innerWidth}×${innerHeight}`, website: trap.value,
           ...(target.pick && { pick: target.pick }),
           v: 1, request: comment,
+          ...(filmDraft && playerCheck.checked && { player: filmDraft.player }),
+          ...(filmDraft && imageCheck.checked && filmDraft.image && { frameImage: filmDraft.image }),
           ...(question && answer.value.trim() && { answer: { id: question.id, text: answer.value.trim() } }),
           context: ctxItems.filter((c) => c.on).map((c) => c.item),
           ...(region && {
