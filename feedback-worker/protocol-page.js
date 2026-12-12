@@ -89,6 +89,9 @@ export const protocolPage = `<!DOCTYPE html>
       gap: 16px;
     }
 
+    .site-domain button { border:0; padding:0; width:22px; height:28px; background:none; cursor:pointer; vertical-align:middle }
+    .site-domain button::after { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:#9be564 }
+    .site-domain a { color:inherit; text-decoration:none }
     .site-domain {
       font-family: var(--font-sans);
       font-size: 14px;
@@ -782,12 +785,13 @@ export const protocolPage = `<!DOCTYPE html>
     }
   .diagram-col,.proto-card,.prose-block,.spec-column,.wire-block,.spec-table-wrap {min-width:0} .card-meta,.card-title,.section-anchor,.feature-desc{overflow-wrap:anywhere} @media(max-width:700px){.spec-table{min-width:620px}.status-table{table-layout:fixed;width:100%}.wire-pre{white-space:pre-wrap;overflow-wrap:anywhere}}
 </style>
+<script defer src="https://sharifhsn.dev/static/site-pet/site-pet.js?v=2" data-site="feedback" data-name="Feedback Protocol" data-pet="owl"></script>
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to specification</a>
 
   <header class="site-header">
-    <a href="#top" class="site-domain" id="top">feedback.sharifhsn.dev</a>
+    <span class="site-domain brand" id="top"><a href="#top">feedback</a><button type="button" title="Feedback" aria-label="Give feedback" data-site-pet-dot></button><a href="https://sharifhsn.dev/">sharifhsn.dev</a></span>
     <a href="https://github.com/sharifhsn/site-feedback/issues/new?title=Feedback+Protocol+discussion" class="repo-link" rel="noopener noreferrer">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <polygon points="7.5,2 16.5,2 22,7.5 22,16.5 16.5,22 7.5,22 2,16.5 2,7.5"></polygon>

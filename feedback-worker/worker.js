@@ -7,6 +7,7 @@
 // GET /riir/search and POST /riir/effort serve riir.sharifhsn.dev: see riir.js.
 
 import { SITES, negotiate } from "./sites.js";
+import { standalone } from "./standalone.js";
 import { protocolPage } from "./protocol-page.js";
 import { clip, redact, renderV1 } from "./report.js";
 import { checkRust, effortIssue, search, validateEffort } from "./riir.js";
@@ -32,8 +33,9 @@ export default {
     const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers, ...cors } });
 
     const { pathname } = new URL(request.url);
-    if (pathname === "/" && (request.method === "GET" || request.method === "HEAD")) {
-      return new Response(request.method === "GET" ? protocolPage : null, {
+    const pageHTML = pathname === "/" ? protocolPage : standalone(pathname);
+    if (pageHTML && (request.method === "GET" || request.method === "HEAD")) {
+      return new Response(request.method === "GET" ? pageHTML : null, {
         headers: {
           "content-type": "text/html; charset=utf-8",
           "cache-control": "public, max-age=60",

@@ -376,3 +376,23 @@ test("filing a note notifies the hub, and /watch goes to the hub", async () => {
   await worker.fetch(new Request("https://feedback.sharifhsn.dev/watch", { headers: { upgrade: "websocket" } }), hubEnv, {});
   assert.equal(seen[1], "/watch");
 });
+
+test("public site feedback uses a separate site label and the standard draft", async () => {
+  for (const site of ["vm", "feedback", "passkey", "scratch", "oai-app"]) {
+    const origin = "https://" + site + ".sharifhsn.dev";
+    assert.equal((await post("/reports/draft", { site, offer: {} }, origin)).status, 200);
+    const result = await post("/issues", {site, comment: "example", url: origin + "/"}, origin);
+    assert.equal(result.status, 201);
+    assert.deepEqual(filed.at(-1).labels, ["feedback", site]);
+  }
+});
+
+test("standalone feedback uses fixed public locations and never reflects query strings", async () => {
+  for (const site of ["passkey", "scratch", "oai-app", "workspace"]) {
+    const res = await worker.fetch(new Request("https://feedback.sharifhsn.dev/for/" + site + "?invite=PRIVATE"), env);
+    assert.equal(res.status, site === "workspace" ? 404 : 200);
+    const html = await res.text();
+    assert.doesNotMatch(html, /PRIVATE|location.href|document.referrer/);
+    if (res.ok) assert.ok(html.includes("https://" + site + ".sharifhsn.dev/"));
+  }
+});
