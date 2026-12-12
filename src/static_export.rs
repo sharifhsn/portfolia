@@ -135,9 +135,10 @@ pub(super) fn write_site(posts: &[BlogPost], output_dir: &Path) -> io::Result<()
         output_dir.join("_redirects"),
         include_str!("../context/experiment-redirects.txt"),
     )?;
-    // Only / permits the desktop Annotate interaction stylesheet and its two
+    // Only / permits the desktop Annotate interaction stylesheets and the two
     // cursor states (element selection and text selection). Hashes cover the
-    // exact style text from browser-page-preload.js, including whitespace.
+    // evaluated browser-page-preload.js styles: Aster 26.1103.60933, both
+    // shared cursor states, and Mac 26.1209.22210 (different marker transition).
     // Cloudflare applies exact routes before wildcard rules and combines CSPs.
     // Constrain non-root paths with a second policy so the exception is root-only.
     // Recheck in a shadow-root manual popover if the desktop client changes.
@@ -150,7 +151,7 @@ pub(super) fn write_site(posts: &[BlogPost], output_dir: &Path) -> io::Result<()
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()
   Strict-Transport-Security: max-age=31536000
-  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://feedback.sharifhsn.dev; form-action 'self'; manifest-src 'self'; upgrade-insecure-requests; style-src-elem 'self' 'sha256-62lPaUtpvg47KrxPOXYc0Ki8fkE6PNsbY5I9DpyEwZ4=' 'sha256-OUoShR0c3lqWNHEaHdorwfYnp/0EJHI/7QhTEUtan9w=' 'sha256-6ddE/BE/E7OfXOyznfBSKxo7Dfm3OMuxy0O5a2y6TqI='
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://feedback.sharifhsn.dev; form-action 'self'; manifest-src 'self'; upgrade-insecure-requests; style-src-elem 'self' 'sha256-62lPaUtpvg47KrxPOXYc0Ki8fkE6PNsbY5I9DpyEwZ4=' 'sha256-OUoShR0c3lqWNHEaHdorwfYnp/0EJHI/7QhTEUtan9w=' 'sha256-6ddE/BE/E7OfXOyznfBSKxo7Dfm3OMuxy0O5a2y6TqI=' 'sha256-ZzewhgBFITQeUHvM5w6+OEK1cxiNvPd1ERZK8Kga1C8='
   X-Frame-Options: DENY
   X-Permitted-Cross-Domain-Policies: none
   Cross-Origin-Opener-Policy: same-origin
