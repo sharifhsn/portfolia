@@ -7,6 +7,7 @@ reel animation and field notes are authored here in shell.html.
 """
 from pathlib import Path
 import hashlib
+import json
 import re
 import shutil
 import sys
@@ -47,7 +48,23 @@ def chart(count):
 
 charts = chart(4) + ''.join(f'<template id="wt-{i}">{chart(i)}</template>' for i in range(1, 5))
 
+receipts = here / 'workspace-checks.json'
+shutil.copyfile(receipts, out / receipts.name)
+cases = json.loads(receipts.read_text())['cases']
+crates = ['itoa', 'ryu', 'memchr', 'display', 'regex-lite', 'CLI']
+for case in cases:
+    assert set(case['result']) == set(crates)
+choices = ''.join('<option' + (' selected' if i == 2 else '') + '>' +
+                  escape(case['change']) + '</option>' for i, case in enumerate(cases))
+nodes = ''
+for crate in crates:
+    status = escape(cases[2]['result'][crate])
+    nodes += (f'<div>{crate}<span data-crate="{crate}" '
+              f'data-status="{status}">{status}</span></div>')
+records = json.dumps(cases).replace('<', r'\u003c')
+
 shell = (here / 'shell.html').read_text()
+shell = shell.replace('{{choices}}', choices).replace('{{nodes}}', nodes).replace('{{records}}', records)
 html = shell.replace('{{worktrees}}', charts).replace('{{toc}}', toc).replace('{{article}}', main)
 assert '{{' not in html
 (out / 'index.html').write_text(html)

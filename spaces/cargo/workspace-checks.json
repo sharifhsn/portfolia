@@ -1,0 +1,136 @@
+{
+  "date": "2026-12-12",
+  "command": "cargo check --offline --locked -j1",
+  "toolchain": "ohm-1.100.0-15",
+  "cargo": "8578fa75f",
+  "sources": {
+    "itoa-1.0.19": "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4",
+    "ryu-1.0.23": "9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f",
+    "regex-lite-0.1.9": "cab834c73d247e67f4fae452806d17d3c7501756d98c8808d7c9c7aa7d18f973",
+    "memchr-2.8.4": "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
+  },
+  "scope": "Local library sources with isolated manifests. Compare ryu/small against --workspace. Each case uses a separate Git worktree. The CLI runs normally. Bypassed libraries go to rustc.",
+  "cases": [
+    {
+      "change": "First check",
+      "result": {
+        "ryu": "Compiled",
+        "itoa": "Compiled",
+        "display": "Compiled",
+        "memchr": "Compiled",
+        "regex-lite": "Compiled",
+        "CLI": "Checked"
+      }
+    },
+    {
+      "change": "CLI edit",
+      "result": {
+        "ryu": "Reused",
+        "itoa": "Reused",
+        "display": "Reused",
+        "regex-lite": "Reused",
+        "memchr": "Reused",
+        "CLI": "Checked"
+      }
+    },
+    {
+      "change": "New public item in itoa",
+      "result": {
+        "itoa": "Compiled",
+        "ryu": "Reused",
+        "display": "Compiled",
+        "regex-lite": "Reused",
+        "memchr": "Reused",
+        "CLI": "Checked"
+      }
+    },
+    {
+      "change": "Enable ryu/small",
+      "result": {
+        "ryu": "Compiled",
+        "itoa": "Reused",
+        "display": "Compiled",
+        "regex-lite": "Reused",
+        "memchr": "Reused",
+        "CLI": "Checked"
+      }
+    },
+    {
+      "change": "Change display to u32",
+      "result": {
+        "ryu": "Reused",
+        "itoa": "Reused",
+        "display": "Compiled",
+        "regex-lite": "Reused",
+        "memchr": "Reused",
+        "CLI": "Type error"
+      }
+    },
+    {
+      "change": "Repeat the incompatible edit",
+      "result": {
+        "ryu": "Reused",
+        "itoa": "Reused",
+        "display": "Reused",
+        "memchr": "Reused",
+        "regex-lite": "Reused",
+        "CLI": "Type error"
+      }
+    },
+    {
+      "change": "Read CARGO_MANIFEST_DIR",
+      "result": {
+        "ryu": "Reused",
+        "itoa": "Reused",
+        "display": "Bypassed",
+        "memchr": "Reused",
+        "regex-lite": "Reused",
+        "CLI": "Checked"
+      }
+    },
+    {
+      "change": "Include a manifest",
+      "result": {
+        "ryu": "Reused",
+        "itoa": "Reused",
+        "display": "Bypassed",
+        "regex-lite": "Reused",
+        "memchr": "Reused",
+        "CLI": "Checked"
+      }
+    },
+    {
+      "change": "Add a build script",
+      "result": {
+        "ryu": "Reused",
+        "itoa": "Reused",
+        "display": "Bypassed",
+        "regex-lite": "Reused",
+        "memchr": "Reused",
+        "CLI": "Checked"
+      }
+    },
+    {
+      "change": "Add a symlink",
+      "result": {
+        "itoa": "Reused",
+        "ryu": "Reused",
+        "display": "Bypassed",
+        "regex-lite": "Reused",
+        "memchr": "Reused",
+        "CLI": "Checked"
+      }
+    },
+    {
+      "change": "Damage cached metadata",
+      "result": {
+        "ryu": "Reused",
+        "itoa": "Reused",
+        "display": "Bypassed",
+        "regex-lite": "Reused",
+        "memchr": "Reused",
+        "CLI": "Checked"
+      }
+    }
+  ]
+}

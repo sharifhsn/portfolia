@@ -193,9 +193,22 @@ li::marker{color:var(--accent)}
   .drawing>svg{filter:none}
   .layout{display:block}
 }
-.wt-cases{margin:0 0 24px;max-width:740px;font-size:15px}
-.wt-cases div{display:grid;grid-template-columns:1fr 40%;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}
-.wt-cases dd{margin:0;color:var(--soft);text-align:right}
+#workspace-reuse{scroll-margin-top:16px}
+.reuse-map{margin:26px 0;max-width:650px}
+.reuse-map label,.reuse-map figcaption{font:14px/1.5 var(--sans);color:var(--soft)}
+.reuse-map select{display:block;width:100%;max-width:390px;margin-top:6px;border-radius:5px;padding:10px;font:15px var(--sans);border:1px solid var(--rule-strong);color:var(--ink-strong);background:var(--panel);color-scheme:dark}
+.reuse-map select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.reuse-graph{position:relative;height:264px;display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:62px 62px 62px;row-gap:39px;margin:24px 0 16px}
+.reuse-graph svg{position:absolute;inset:0;width:100%;height:100%;color:var(--muted);pointer-events:none}
+.reuse-graph div{display:flex;flex-direction:column;justify-content:center;align-items:center;grid-column:span 2;margin:0 4px;border:1px solid var(--rule-strong);border-radius:5px;font:clamp(13px,3.4vw,16px)/1.45 var(--mono);background:var(--panel)}
+.reuse-graph div:first-of-type{grid-column:2/span 2}
+.reuse-graph div:nth-of-type(3){grid-column:1/span 2}
+.reuse-graph div:last-of-type{grid-column:3/span 2}
+.reuse-graph span{font:14px/1.4 var(--sans);color:var(--soft)}
+.reuse-graph [data-status="Compiled"]{color:var(--amber)}
+.reuse-graph [data-status="Reused"]{color:var(--accent)}
+.reuse-graph [data-status="Type error"]{color:var(--red)}
+@media(max-width:450px){.reuse-graph div{margin:0 2px;font-size:12px}.reuse-graph span{font-size:13px}}
 .wt{margin:30px 0;max-width:740px;font:14px/1.5 var(--mono)}
 .wt figcaption{color:var(--ink-strong);margin-bottom:12px}
 .wt-steps:not([hidden]){display:flex;gap:6px;margin-bottom:22px}
@@ -452,25 +465,39 @@ println!("cargo::rerun-if-env-changed=PROTOC");</code></pre>
 <div class="wt-bars" aria-live="polite"><div class="wt-row"><span>Ohm</span><span>750 ms</span><div class="wt-track"><i style="width:19.8353%" title="Build 337.2 ms"></i><i style="width:10.0706%" title="Rebuild 171.2 ms"></i><i style="width:4.6412%" title="Check 78.9 ms"></i><i style="width:9.5529%" title="Test 162.4 ms"></i></div></div><div class="wt-row"><span>Forge</span><span>866 ms</span><div class="wt-track"><i style="width:4.5647%" title="Build 77.6 ms"></i><i style="width:7.6941%" title="Rebuild 130.8 ms"></i><i style="width:29.0941%" title="Check 494.6 ms"></i><i style="width:9.5706%" title="Test 162.7 ms"></i></div></div><div class="wt-row"><span>Ohm + store</span><span>1,628 ms</span><div class="wt-track"><i style="width:27.5118%" title="Build 467.7 ms"></i><i style="width:15.9118%" title="Rebuild 270.5 ms"></i><i style="width:37.2824%" title="Check 633.8 ms"></i><i style="width:15.0529%" title="Test 255.9 ms"></i></div></div><template id="wt-1"><div class="wt-row"><span>Ohm</span><span>337 ms</span><div class="wt-track"><i style="width:19.8353%" title="Build 337.2 ms"></i></div></div><div class="wt-row"><span>Forge</span><span>78 ms</span><div class="wt-track"><i style="width:4.6000%" title="Build 78.2 ms"></i></div></div><div class="wt-row"><span>Ohm + store</span><span>365 ms</span><div class="wt-track"><i style="width:21.4471%" title="Build 364.6 ms"></i></div></div></template><template id="wt-2"><div class="wt-row"><span>Ohm</span><span>508 ms</span><div class="wt-track"><i style="width:19.8353%" title="Build 337.2 ms"></i><i style="width:10.0706%" title="Rebuild 171.2 ms"></i></div></div><div class="wt-row"><span>Forge</span><span>211 ms</span><div class="wt-track"><i style="width:4.7118%" title="Build 80.1 ms"></i><i style="width:7.7118%" title="Rebuild 131.1 ms"></i></div></div><div class="wt-row"><span>Ohm + store</span><span>535 ms</span><div class="wt-track"><i style="width:21.4471%" title="Build 364.6 ms"></i><i style="width:10.0235%" title="Rebuild 170.4 ms"></i></div></div></template><template id="wt-3"><div class="wt-row"><span>Ohm</span><span>587 ms</span><div class="wt-track"><i style="width:19.8353%" title="Build 337.2 ms"></i><i style="width:10.0706%" title="Rebuild 171.2 ms"></i><i style="width:4.6412%" title="Check 78.9 ms"></i></div></div><div class="wt-row"><span>Forge</span><span>703 ms</span><div class="wt-track"><i style="width:4.5647%" title="Build 77.6 ms"></i><i style="width:7.6941%" title="Rebuild 130.8 ms"></i><i style="width:29.0941%" title="Check 494.6 ms"></i></div></div><div class="wt-row"><span>Ohm + store</span><span>1,364 ms</span><div class="wt-track"><i style="width:21.4471%" title="Build 364.6 ms"></i><i style="width:10.0235%" title="Rebuild 170.4 ms"></i><i style="width:48.7941%" title="Check 829.5 ms"></i></div></div></template><template id="wt-4"><div class="wt-row"><span>Ohm</span><span>750 ms</span><div class="wt-track"><i style="width:19.8353%" title="Build 337.2 ms"></i><i style="width:10.0706%" title="Rebuild 171.2 ms"></i><i style="width:4.6412%" title="Check 78.9 ms"></i><i style="width:9.5529%" title="Test 162.4 ms"></i></div></div><div class="wt-row"><span>Forge</span><span>866 ms</span><div class="wt-track"><i style="width:4.5647%" title="Build 77.6 ms"></i><i style="width:7.6941%" title="Rebuild 130.8 ms"></i><i style="width:29.0941%" title="Check 494.6 ms"></i><i style="width:9.5706%" title="Test 162.7 ms"></i></div></div><div class="wt-row"><span>Ohm + store</span><span>1,628 ms</span><div class="wt-track"><i style="width:27.5118%" title="Build 467.7 ms"></i><i style="width:15.9118%" title="Rebuild 270.5 ms"></i><i style="width:37.2824%" title="Check 633.8 ms"></i><i style="width:15.0529%" title="Test 255.9 ms"></i></div></div></template></div>
 <div class="wt-key"><span>Build</span><span>Rebuild after edit</span><span>Check</span><span>Test</span></div>
 </figure>
-<h3>Workspace reuse</h3>
-<p><a href="https://github.com/astral-experiments/ohm/releases/tag/ohm-1.100.0-15">Ohm</a> shares registry dependencies. <a href="https://github.com/0xtlt/forge/tree/v0.2.0">Forge</a> can also restore local crates by matching their inputs. With Forge’s store over Ohm, only the three registry crates came back.</p>
-<p>Identical library sources produced different metadata because each file contained its checkout path. I compiled the library in a directory named by a hash of its inputs, then restored its metadata into a second worktree.</p>
-<h3>Metadata prototype</h3>
-<p>Six Git worktrees, one library, <code>cargo check</code> only. This experiment runs through an Ohm compiler wrapper and sits outside the timings above.</p>
-<dl class="wt-cases">
-<div><dt>First check</dt><dd>Compiled</dd></div>
-<div><dt>CLI edit</dt><dd>Reused</dd></div>
-<div><dt>Library argument changed from <code>u64</code> to <code>u32</code></dt><dd>Compiled · type error</dd></div>
-<div><dt>Same API in another worktree</dt><dd>Reused · same error</dd></div>
-<div><dt>Original API restored</dt><dd>Reused</dd></div>
-<div><dt>Compiler flags changed</dt><dd>Compiled</dd></div>
-</dl>
-<p>The wrapper accepts two known versions of a single source file. Build scripts, procedural macros and linked binaries are still open questions.</p>
 <details><summary>Benchmark method and timings</summary>
 <p>Three runs per tool on x86-64 Linux, one Cargo job, debug info off. Each run started with a fresh build in one checkout. In a second checkout I built the same revision, ran a no-op build, changed the program’s output, rebuilt, checked and tested. The clock starts after Git creates the worktree. The bars omit the no-op and show the run with the median total through the selected step.</p>
 <p>The two-crate workspace uses <code>itoa</code>, <code>ryu</code> and <code>memchr</code>. Ohm 1.100.0-15 used my active-artifacts patch. Forge 0.2.0 used Rust 1.100.1. The combined run used Forge’s <code>--llvm</code> mode with Ohm. The native Forge plugin requires a matching compiler.</p>
 <a href="/worktrees.csv" download>Download timings (CSV)</a>
 </details>
+<h3>Workspace reuse</h3>
+<p><a href="https://github.com/astral-experiments/ohm/releases/tag/ohm-1.100.0-15">Ohm</a> shares registry dependencies. <a href="https://github.com/0xtlt/forge/tree/v0.2.0">Forge</a> can also restore local crates by matching their inputs. With Forge’s store over Ohm, only the three registry crates came back.</p>
+<p>Identical library sources produced different metadata because each file contained its checkout path. I compiled the library in a directory named by a hash of its inputs, then restored its metadata into a second worktree.</p>
+<h3 id="workspace-reuse">Workspace checks</h3>
+<p>Five libraries feed one CLI. After I moved the original checkout and edited the CLI in a second worktree, <code>cargo check</code> reused all five libraries. Changing <code>itoa</code> also rebuilt its consumer, <code>display</code>.</p>
+<figure class="reuse-map">
+<label for="change">Worktree change</label>
+<select id="change" disabled><option>First check</option><option>CLI edit</option><option selected>New public item in itoa</option><option>Enable ryu/small</option><option>Change display to u32</option><option>Repeat the incompatible edit</option><option>Read CARGO_MANIFEST_DIR</option><option>Include a manifest</option><option>Add a build script</option><option>Add a symlink</option><option>Damage cached metadata</option></select>
+<div class="reuse-graph" aria-live="polite" aria-atomic="true">
+<svg viewBox="0 0 600 264" preserveAspectRatio="none" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">
+<path d="M200 62V71Q200 82 211 82H389Q400 82 400 71V62M300 82V102M100 163V172Q100 183 111 183H489Q500 183 500 172V163M300 163V203"/>
+<path d="m294 94 6 6 6-6M294 195l6 6 6-6"/>
+</svg>
+<div>itoa<span data-crate="itoa" data-status="Compiled">Compiled</span></div><div>ryu<span data-crate="ryu" data-status="Reused">Reused</span></div><div>memchr<span data-crate="memchr" data-status="Reused">Reused</span></div><div>display<span data-crate="display" data-status="Compiled">Compiled</span></div><div>regex-lite<span data-crate="regex-lite" data-status="Reused">Reused</span></div><div>CLI<span data-crate="CLI" data-status="Checked">Checked</span></div>
+</div>
+<figcaption>Each selection shows a recorded check. Bypassed libraries went through ordinary Ohm.</figcaption>
+</figure>
+<details><summary>Experiment and results</summary>
+<p>I used the library sources from <code>itoa</code> 1.0.19, <code>ryu</code> 1.0.23, <code>memchr</code> 2.8.4 and <code>regex-lite</code> 0.1.9 with smaller manifests, plus a local formatting library. Each checkout had its own target directory. The feature comparison used <code>--workspace</code> on both sides.</p>
+<p>On a cache hit, the warning in <code>regex-lite</code> matched the original. Changing an argument from <code>u64</code> to <code>u32</code> made the CLI fail. A second checkout reused the incompatible library and reported the same error at the same line.</p>
+<a href="/workspace-checks.json" download>Download results (JSON)</a>
+</details>
+<h3>Proposed Cargo integration</h3>
+<p>Keep Cargo’s freshness check first. For a library that needs checking, match its source files, compiler settings and dependency metadata. Verify the stored bytes before Cargo tells downstream crates they can start.</p>
+<p>The experimental wrapper handles library metadata only. It skips build scripts, procedural macros and path-sensitive inputs it recognizes. A general implementation needs the compiler to record every input, including missing files and environment variables.</p>
+<p>These checks measure correctness. The chart above compares the original tools without this wrapper.</p>
+<script type="application/json" id="check-data">[{"change": "First check", "result": {"ryu": "Compiled", "itoa": "Compiled", "display": "Compiled", "memchr": "Compiled", "regex-lite": "Compiled", "CLI": "Checked"}}, {"change": "CLI edit", "result": {"ryu": "Reused", "itoa": "Reused", "display": "Reused", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Checked"}}, {"change": "New public item in itoa", "result": {"itoa": "Compiled", "ryu": "Reused", "display": "Compiled", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Checked"}}, {"change": "Enable ryu/small", "result": {"ryu": "Compiled", "itoa": "Reused", "display": "Compiled", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Checked"}}, {"change": "Change display to u32", "result": {"ryu": "Reused", "itoa": "Reused", "display": "Compiled", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Type error"}}, {"change": "Repeat the incompatible edit", "result": {"ryu": "Reused", "itoa": "Reused", "display": "Reused", "memchr": "Reused", "regex-lite": "Reused", "CLI": "Type error"}}, {"change": "Read CARGO_MANIFEST_DIR", "result": {"ryu": "Reused", "itoa": "Reused", "display": "Bypassed", "memchr": "Reused", "regex-lite": "Reused", "CLI": "Checked"}}, {"change": "Include a manifest", "result": {"ryu": "Reused", "itoa": "Reused", "display": "Bypassed", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Checked"}}, {"change": "Add a build script", "result": {"ryu": "Reused", "itoa": "Reused", "display": "Bypassed", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Checked"}}, {"change": "Add a symlink", "result": {"itoa": "Reused", "ryu": "Reused", "display": "Bypassed", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Checked"}}, {"change": "Damage cached metadata", "result": {"ryu": "Reused", "itoa": "Reused", "display": "Bypassed", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Checked"}}]</script>
+
 </section>
 <div id="keep" class="part-head">
   <p class="part"><span>4 October 2026</span></p>
@@ -563,6 +590,20 @@ buttons.forEach((button,i)=>button.addEventListener('click',()=>{
   document.querySelectorAll('.wt-key span').forEach((s,j)=>s.hidden=j>i);
 }));
 steps.hidden=false;
+
+const change=document.getElementById('change');
+const checks=JSON.parse(document.getElementById('check-data').textContent);
+function drawCheck(){
+  const result=checks[change.selectedIndex].result;
+  document.querySelectorAll('.reuse-graph [data-crate]').forEach(node=>{
+    const status=result[node.dataset.crate];
+    node.textContent=status;
+    node.dataset.status=status;
+  });
+}
+change.disabled=false;
+change.addEventListener('change',drawCheck);
+drawCheck();
 
 /* The reel: the Cargo chapter of the application film, redrawn for a dark stage. */
 const reel=document.getElementById('reel'),cv=document.getElementById('reel-canvas'),c=cv.getContext('2d');
