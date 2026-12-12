@@ -135,6 +135,10 @@ pub(super) fn write_site(posts: &[BlogPost], output_dir: &Path) -> io::Result<()
         output_dir.join("_redirects"),
         include_str!("../context/experiment-redirects.txt"),
     )?;
+    // Only / permits the desktop Annotate interaction stylesheet and its two
+    // cursor states (element selection and text selection). Hashes cover the
+    // exact style text from browser-page-preload.js, including whitespace.
+    // Recheck in a shadow-root manual popover if the desktop client changes.
     fs::write(
         output_dir.join("_headers"),
         r#"/*
@@ -148,6 +152,10 @@ pub(super) fn write_site(posts: &[BlogPost], output_dir: &Path) -> io::Result<()
   X-Frame-Options: DENY
   X-Permitted-Cross-Domain-Policies: none
   Cross-Origin-Opener-Policy: same-origin
+
+/
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data:; font-src 'self'; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://feedback.sharifhsn.dev; form-action 'self'; manifest-src 'self'; upgrade-insecure-requests; style-src-elem 'self' 'sha256-62lPaUtpvg47KrxPOXYc0Ki8fkE6PNsbY5I9DpyEwZ4=' 'sha256-OUoShR0c3lqWNHEaHdorwfYnp/0EJHI/7QhTEUtan9w=' 'sha256-6ddE/BE/E7OfXOyznfBSKxo7Dfm3OMuxy0O5a2y6TqI='
 
 /juice/*
   ! Content-Security-Policy
