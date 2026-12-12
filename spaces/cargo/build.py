@@ -22,8 +22,33 @@ main = re.search(r'<main id="article">(.*)</main>', article, re.S).group(1)
 main = re.sub(r'<footer>.*?</footer>', '', main, flags=re.S).strip()
 toc = re.search(r'<nav class="sidebar"[^>]*>.*?<ol>(.*?)</ol>', article, re.S).group(1).strip()
 
+# Choose the median run for each prefix so its visible pieces add up to the total.
+import csv
+from html import escape
+samples = {}
+with (here / 'worktrees.csv').open() as stream:
+    for row in csv.DictReader(stream):
+        samples.setdefault(row['tool'], []).append([
+            float(row[step + '_ms']) for step in ('build', 'edit', 'check', 'test')
+        ])
+shutil.copyfile(here / 'worktrees.csv', out / 'worktrees.csv')
+
+def chart(count):
+    rows = []
+    for tool, trials in samples.items():
+        assert len(trials) == 3
+        parts = sorted((t[:count] for t in trials), key=sum)[1]
+        marks = ''
+        for label, value in zip(('Build', 'Rebuild', 'Check', 'Test'), parts):
+            marks += f'<i style="width:{value / 17:.4f}%" title="{label} {value} ms"></i>'
+        rows.append(f'<div class="wt-row"><span>{escape(tool)}</span><span>{sum(parts):,.0f} ms</span>'
+                    f'<div class="wt-track">{marks}</div></div>')
+    return ''.join(rows)
+
+charts = chart(4) + ''.join(f'<template id="wt-{i}">{chart(i)}</template>' for i in range(1, 5))
+
 shell = (here / 'shell.html').read_text()
-html = shell.replace('{{toc}}', toc).replace('{{article}}', main)
+html = shell.replace('{{worktrees}}', charts).replace('{{toc}}', toc).replace('{{article}}', main)
 assert '{{' not in html
 (out / 'index.html').write_text(html)
 

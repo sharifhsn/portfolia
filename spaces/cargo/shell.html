@@ -193,6 +193,25 @@ li::marker{color:var(--accent)}
   .drawing>svg{filter:none}
   .layout{display:block}
 }
+.wt-cases{margin:0 0 24px;max-width:740px;font-size:15px}
+.wt-cases div{display:grid;grid-template-columns:1fr 40%;gap:12px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.wt-cases dd{margin:0;color:var(--soft);text-align:right}
+.wt{margin:30px 0;max-width:740px;font:14px/1.5 var(--mono)}
+.wt figcaption{color:var(--ink-strong);margin-bottom:12px}
+.wt-steps:not([hidden]){display:flex;gap:6px;margin-bottom:22px}
+.wt-steps button{flex:1;padding:9px 0;border:1px solid var(--rule-strong);border-radius:5px;color:var(--soft)}
+.wt-steps button[aria-pressed=true]{background:var(--ink-strong);color:var(--ground)}
+.wt-steps button:hover{border-color:var(--ink-strong)}
+.wt-row{display:grid;grid-template-columns:1fr auto;gap:5px;margin-bottom:15px;font-variant-numeric:tabular-nums}
+.wt-track{grid-column:1/-1;display:flex;height:18px;background:#22272e}
+.wt-track i,.wt-key span:before{background:var(--accent)}
+.wt-track i:nth-child(2),.wt-key span:nth-child(2):before{background:var(--blue)}
+.wt-track i:nth-child(3),.wt-key span:nth-child(3):before{background:var(--amber)}
+.wt-track i:nth-child(4),.wt-key span:nth-child(4):before{background:#c9b1ee}
+.wt-key{display:flex;flex-wrap:wrap;gap:6px 16px;font:14px/1.5 var(--sans);color:var(--soft)}
+.wt-key span:before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px}
+#ohm-forge summary{cursor:pointer;color:var(--accent)}
+#ohm-forge details[open] summary{margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -205,7 +224,7 @@ li::marker{color:var(--accent)}
 <div class="wrap" id="top">
 <div class="hero">
   <h1>Making Cargo<br>faster</h1>
-  <div class="facts"><span><b>Essay</b> · 8 Nov 2026</span><span><b>Prototypes</b> · Sep–Oct 2026</span><span><b>Projects</b> · Bevy, Polars, Nushell, Ruff, uv</span></div>
+  <div class="facts"><a href="#ohm-forge">Ohm and Forge</a><span><b>Essay</b> · 8 Nov 2026</span><span><b>Prototypes</b> · Sep–Oct 2026</span><span><b>Projects</b> · Bevy, Polars, Nushell, Ruff, uv</span></div>
 </div>
 
 <figure class="reel" id="reel" aria-labelledby="reel-title">
@@ -226,7 +245,7 @@ li::marker{color:var(--accent)}
 <nav class="sidebar" aria-label="Space contents"><div class="label">Essay</div><ol>
 {{toc}}
 </ol><div class="group">Field notes</div><ol class="notes-toc">
-<li><a href="#keep">What Cargo keeps</a></li><li><a href="#retention">Cargo: evict old configurations</a></li><li><a href="#compact">rustc + Wild: compact artifacts</a></li><li><a href="#keep-limits">Scope and provenance</a></li>
+<li><a href="#ohm-forge">Ohm and Forge</a></li><li><a href="#keep">What Cargo keeps</a></li><li><a href="#retention">Cargo: evict old configurations</a></li><li><a href="#compact">rustc + Wild: compact artifacts</a></li><li><a href="#keep-limits">Scope and provenance</a></li>
 </ol></nav>
 <main>
 <div id="essay" class="part-head">
@@ -237,6 +256,38 @@ li::marker{color:var(--accent)}
 
 <div class="part-break" role="presentation"></div>
 
+<section id="ohm-forge">
+<p class="part"><span>12 December 2026</span></p>
+<h2>Ohm and Forge</h2>
+<p>Forge restored all five crates in a second Git worktree. Ohm rebuilt the two local crates, then reused the build for <code>cargo check</code>.</p>
+<figure class="wt">
+<figcaption>Elapsed time through the selected step</figcaption>
+<div class="wt-steps" role="group" aria-label="Last step included" hidden>
+<button aria-pressed="false">Build</button><button aria-pressed="false">Edit</button><button aria-pressed="false">Check</button><button aria-pressed="true">Test</button>
+</div>
+<div class="wt-bars" aria-live="polite">{{worktrees}}</div>
+<div class="wt-key"><span>Build</span><span>Rebuild after edit</span><span>Check</span><span>Test</span></div>
+</figure>
+<h3>Workspace reuse</h3>
+<p><a href="https://github.com/astral-experiments/ohm/releases/tag/ohm-1.100.0-15">Ohm</a> shares registry dependencies. <a href="https://github.com/0xtlt/forge/tree/v0.2.0">Forge</a> can also restore local crates by matching their inputs. With Forge’s store over Ohm, only the three registry crates came back.</p>
+<p>Identical library sources produced different metadata because each file contained its checkout path. I compiled the library in a directory named by a hash of its inputs, then restored its metadata into a second worktree.</p>
+<h3>Metadata prototype</h3>
+<p>Six Git worktrees, one library, <code>cargo check</code> only. This experiment runs through an Ohm compiler wrapper and sits outside the timings above.</p>
+<dl class="wt-cases">
+<div><dt>First check</dt><dd>Compiled</dd></div>
+<div><dt>CLI edit</dt><dd>Reused</dd></div>
+<div><dt>Library argument changed from <code>u64</code> to <code>u32</code></dt><dd>Compiled · type error</dd></div>
+<div><dt>Same API in another worktree</dt><dd>Reused · same error</dd></div>
+<div><dt>Original API restored</dt><dd>Reused</dd></div>
+<div><dt>Compiler flags changed</dt><dd>Compiled</dd></div>
+</dl>
+<p>The wrapper accepts two known versions of a single source file. Build scripts, procedural macros and linked binaries are still open questions.</p>
+<details><summary>Benchmark method and timings</summary>
+<p>Three runs per tool on x86-64 Linux, one Cargo job, debug info off. Each run started with a fresh build in one checkout. In a second checkout I built the same revision, ran a no-op build, changed the program’s output, rebuilt, checked and tested. The clock starts after Git creates the worktree. The bars omit the no-op and show the run with the median total through the selected step.</p>
+<p>The two-crate workspace uses <code>itoa</code>, <code>ryu</code> and <code>memchr</code>. Ohm 1.100.0-15 used my active-artifacts patch. Forge 0.2.0 used Rust 1.100.1. The combined run used Forge’s <code>--llvm</code> mode with Ohm. The native Forge plugin requires a matching compiler.</p>
+<a href="/worktrees.csv" download>Download timings (CSV)</a>
+</details>
+</section>
 <div id="keep" class="part-head">
   <p class="part"><span>4 October 2026</span></p>
   <h2 class="part-title">What Cargo keeps</h2>
@@ -317,6 +368,17 @@ addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);upd
 const links=[...document.querySelectorAll('.sidebar a')];
 const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)links.forEach(a=>{const on=a.hash==='#'+e.target.id;a.classList.toggle('active',on);on?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current')})},{rootMargin:'-5% 0px -70% 0px'});
 document.querySelectorAll('main section,#keep').forEach(s=>io.observe(s));
+
+const steps=document.querySelector('.wt-steps');
+const buttons=[...steps.querySelectorAll('button')];
+const bars=document.querySelector('.wt-bars');
+const charts=[...bars.querySelectorAll('template')];
+buttons.forEach((button,i)=>button.addEventListener('click',()=>{
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+  bars.replaceChildren(charts[i].content.cloneNode(true));
+  document.querySelectorAll('.wt-key span').forEach((s,j)=>s.hidden=j>i);
+}));
+steps.hidden=false;
 
 /* The reel: the Cargo chapter of the application film, redrawn for a dark stage. */
 const reel=document.getElementById('reel'),cv=document.getElementById('reel-canvas'),c=cv.getContext('2d');
