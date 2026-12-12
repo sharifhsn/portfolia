@@ -378,7 +378,7 @@ test("filing a note notifies the hub, and /watch goes to the hub", async () => {
 });
 
 test("public site feedback uses a separate site label and the standard draft", async () => {
-  for (const site of ["vm", "feedback", "passkey", "scratch", "oai-app"]) {
+  for (const site of ["vm", "lev", "feedback", "passkey", "scratch", "oai-app"]) {
     const origin = "https://" + site + ".sharifhsn.dev";
     assert.equal((await post("/reports/draft", { site, offer: {} }, origin)).status, 200);
     const result = await post("/issues", {site, comment: "example", url: origin + "/"}, origin);
