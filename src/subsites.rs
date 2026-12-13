@@ -81,13 +81,13 @@ pub(super) const ALL: &[Subsite] = &[
     },
     Subsite {
         key: "riir",
-        preview_alt: "The leaderboard pairs projects with Rust rewrites, including n8n-rs for n8n.",
+        preview_alt: "Rust alternatives include Zed for VS Code, Tauri for Electron and Polars for pandas.",
         name: "Rust Rewrite Index",
         url: "https://riir.sharifhsn.dev/",
         host: "riir.sharifhsn.dev",
         summary: "Rust ports, partial rewrites and alternatives to established software.",
         line: "Rust rewrites, indexed",
-        index_description: "An index of established software and their Rust rewrites, if they exist.",
+        index_description: "Rust ports, partial rewrites and alternatives to established software.",
         glyph: "swap",
     },
     Subsite {
