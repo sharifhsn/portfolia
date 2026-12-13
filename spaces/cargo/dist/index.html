@@ -465,8 +465,29 @@ println!("cargo::rerun-if-env-changed=PROTOC");</code></pre>
 <section id="native-checks">
 <p class="part"><span>13 December 2026</span></p>
 <h2>Native workspace checks</h2>
-<p>I added an optional metadata cache to my Ohm Cargo fork. It runs after Cargo’s freshness check and can reuse a local library across Git worktrees.</p>
-<h3>Second worktree</h3>
+<p>My Ohm Cargo fork can reuse checked libraries across worktrees. I now limit reuse to dependencies in a fresh target. Selected packages keep their local incremental state.</p>
+<h3>Policy replay</h3>
+<p>I tested this rule with the first prototype’s package list. The revised executable still needs testing.</p>
+<figure class="wt" id="dependency-checks">
+<div class="wt-steps" role="group" aria-label="Dependency check phase" hidden><button aria-pressed="true">Total</button><button aria-pressed="false">Check</button><button aria-pressed="false">Edit 1</button><button aria-pressed="false">Edit 2</button></div>
+<div aria-live="polite">
+<div data-samples><h4>Xilem example · app edit · 3 pairs</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>3.535 B</span></div><div class="nat-row"><span>Replay</span><i style="width:23.8862%"></i><span>0.844 B</span></div><h4>Xilem example · Core edit · 3 pairs</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>4.214 B</span></div><div class="nat-row"><span>Replay</span><i style="width:91.2732%"></i><span>3.846 B</span></div><h4>Xilem Core · direct edit · 3 pairs</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>4.319 B</span></div><div class="nat-row"><span>Replay</span><i style="width:99.8859%"></i><span>4.314 B</span></div><h4>Imre compiler and runtime · 1 pair</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>179.748 B</span></div><div class="nat-row"><span>Replay</span><i style="width:99.7949%"></i><span>179.380 B</span></div></div>
+<div data-samples hidden><h4>Xilem example · app edit · 3 pairs</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>3.067 B</span></div><div class="nat-row"><span>Replay</span><i style="width:12.3929%"></i><span>0.380 B</span></div><h4>Xilem example · Core edit · 3 pairs</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>3.064 B</span></div><div class="nat-row"><span>Replay</span><i style="width:12.3914%"></i><span>0.380 B</span></div><h4>Xilem Core · direct edit · 3 pairs</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>3.229 B</span></div><div class="nat-row"><span>Replay</span><i style="width:99.9473%"></i><span>3.228 B</span></div><h4>Imre compiler and runtime · 1 pair</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>156.811 B</span></div><div class="nat-row"><span>Replay</span><i style="width:99.7388%"></i><span>156.402 B</span></div></div>
+<div data-samples hidden><h4>Xilem example · app edit · 3 pairs</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>0.234 B</span></div><div class="nat-row"><span>Replay</span><i style="width:99.0405%"></i><span>0.232 B</span></div><h4>Xilem example · Core edit · 3 pairs</h4><div class="nat-row"><span>Installed</span><i style="width:20.3401%"></i><span>0.592 B</span></div><div class="nat-row"><span>Replay</span><i style="width:100.0000%"></i><span>2.911 B</span></div><h4>Xilem Core · direct edit · 3 pairs</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>0.562 B</span></div><div class="nat-row"><span>Replay</span><i style="width:99.6876%"></i><span>0.560 B</span></div><h4>Imre compiler and runtime · 1 pair</h4><div class="nat-row"><span>Installed</span><i style="width:99.8762%"></i><span>11.505 B</span></div><div class="nat-row"><span>Replay</span><i style="width:100.0000%"></i><span>11.520 B</span></div></div>
+<div data-samples hidden><h4>Xilem example · app edit · 3 pairs</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>0.234 B</span></div><div class="nat-row"><span>Replay</span><i style="width:99.2664%"></i><span>0.232 B</span></div><h4>Xilem example · Core edit · 3 pairs</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>0.558 B</span></div><div class="nat-row"><span>Replay</span><i style="width:99.5983%"></i><span>0.556 B</span></div><h4>Xilem Core · direct edit · 3 pairs</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>0.528 B</span></div><div class="nat-row"><span>Replay</span><i style="width:99.7557%"></i><span>0.527 B</span></div><h4>Imre compiler and runtime · 1 pair</h4><div class="nat-row"><span>Installed</span><i style="width:99.7675%"></i><span>11.432 B</span></div><div class="nat-row"><span>Replay</span><i style="width:100.0000%"></i><span>11.458 B</span></div></div>
+</div>
+<figcaption>Billions of user-mode instructions · first check and two edits · separate scale per pair</figcaption>
+</figure>
+<p>App edits saved the most work. Editing a reused library started a local incremental session, so the first edit cost more. The second edit cost about the same on both runs. Imre showed little change in one pair.</p>
+<details><summary>Test setup and data</summary>
+<p>I compared installed Ohm with the first prototype. I allowed dependency reuse only on the first check. This replay excludes the new code that keeps incremental state on a cache miss.</p>
+<p>The example uses Xilem’s <code>user_interface.rs</code> as a separate app. I changed its initial value or a diagnostic in Core. The direct check selects Core itself. Imre uses the compiler and runtime with a diagnostic edit in the runtime. Four dependencies matched in a fresh target in the same checkout.</p>
+<p>Each pair starts with empty targets and warm registry dependencies. I alternated the order and excluded setup and queued pairs. Each bar shows the median across runs. Linux perf counts work in the command and its children. It excludes waiting time. Imre’s setup run used much more work after a cache miss. The single measured pair cannot establish how often this happens.</p>
+<a href="/dependency-checks.json" download>Dependency checks (JSON)</a>
+</details>
+<h3>First prototype</h3>
+<p>The first version also cached directly selected packages. It discarded incremental state on a miss.</p>
+
 <p>In Imre, two libraries matched the first checkout. Two more had different inputs. Cargo checked the compiler, runtime and three other libraries as usual.</p>
 <figure class="wt native-hits">
 <div class="wt-row"><span>Xilem Core</span><span>1 of 1 reused</span><div class="wt-track"><i style="width:100%"></i></div></div>
@@ -485,7 +506,7 @@ println!("cargo::rerun-if-env-changed=PROTOC");</code></pre>
 </div>
 <figcaption>User-mode instructions in billions. Each pair shares a scale.</figcaption>
 </figure>
-<p>Xilem Core reused the library on the first check. The next edit cost more because the cache leaves incremental compiler state behind. A second edit erased the initial saving.</p>
+<p>Xilem Core reused the library on the first check. The next edit cost more because the first version lacked local incremental state. A second edit erased the initial saving.</p>
 <p>For Imre, the first check and edit together used nearly the same CPU work on both binaries. The Wasm run bypassed the cache.</p>
 <figure class="wt" id="native-long">
 <h4>Xilem Core</h4><div class="nat-row"><span>Installed</span><i style="width:68.3363%"></i><span>4.35 B</span></div><div class="nat-row"><span>Candidate</span><i style="width:100.0000%"></i><span>6.36 B</span></div>
@@ -651,7 +672,7 @@ change.disabled=false;
 change.addEventListener('change',drawCheck);
 drawCheck();
 
-const comparison = document.querySelector('#native-checks');
+document.querySelectorAll('#native-checks figure:has(.wt-steps)').forEach(comparison=>{
 const phases = comparison.querySelectorAll('button');
 const samples = comparison.querySelectorAll('[data-samples]');
 phases.forEach((button,i)=>button.addEventListener('click',()=>{
@@ -659,6 +680,7 @@ phases.forEach((button,i)=>button.addEventListener('click',()=>{
   samples.forEach((group,j)=>group.hidden=i!==j);
 }));
 comparison.querySelector('.wt-steps').hidden=false;
+});
 
 /* The reel: the Cargo chapter of the application film, redrawn for a dark stage. */
 const reel=document.getElementById('reel'),cv=document.getElementById('reel-canvas'),c=cv.getContext('2d');

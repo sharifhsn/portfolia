@@ -96,6 +96,29 @@ def native_chart(phase):
 shell = shell.replace('{{native_second}}', native_chart('second'))
 shell = shell.replace('{{native_first}}', native_chart('fresh')).replace('{{native_warm}}', native_chart('warm')).replace('{{native_total}}', native_chart('total'))
 
+dep_file = here / "dependency-checks.json"
+shutil.copyfile(dep_file, out / dep_file.name)
+dep = json.loads(dep_file.read_text())
+for phase in ("total", "fresh", "warm", "next"):
+    rows = []
+    for case in dep["workloads"]:
+        pairs = [r for r in case["rounds"] if r["included"]]
+        if not pairs:
+            continue
+        values = [
+            statistics.median(sum(v["instructions"] for step, v in r[arm].items()
+                                  if phase in (step, "total")) for r in pairs) / 1e9
+            for arm in ("installed", "candidate")
+        ]
+        count = len(pairs)
+        rows.append(f'<h4>{escape(case["title"])} · {count} {"pair" if count == 1 else "pairs"}</h4>')
+        for label, value in zip(("Installed", "Replay"), values, strict=True):
+            rows.append(f'<div class="nat-row"><span>{label}</span>'
+                        f'<i style="width:{100 * value / max(values):.4f}%"></i>'
+                        f'<span>{value:.3f} B</span></div>')
+    assert rows
+    shell = shell.replace("{{dep_" + phase + "}}", "".join(rows))
+
 html = shell.replace('{{worktrees}}', charts).replace('{{toc}}', toc).replace('{{article}}', main)
 assert '{{' not in html
 (out / 'index.html').write_text(html)

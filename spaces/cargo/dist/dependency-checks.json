@@ -1,0 +1,981 @@
+{
+  "date": "2026-12-13",
+  "rustc": "Ohm 1.100.0-15 (67dfa0e07)",
+  "installed": "8578fa75f",
+  "candidate": "e20ee62e3",
+  "policy_source": "aa14851e1 (not executed in these measurements)",
+  "method": "Policy replay. Compare installed Ohm with the first native prototype. Externally allow only dependencies on first check and disable lookups on subsequent edits. Same rustc and host Cargo launcher. Excludes the revised binary, the admission logic, and any savings from preserving new sessions on store misses. Linux perf stat instructions:u and minor-faults including descendants. Round zero warms the registry. A pair includes the first check and two successive edits. Exclude queued or incomplete pairs. Each round alternates order. No elapsed-time inference.",
+  "fixtures": "The Xilem Core direct check uses a prepared checkout per arm. For the example, each arm uses a fresh extraction with Xilem Core and its user_interface.rs as a separate consumer. Change the initial value in the app, or a diagnostic in Core. Imre uses prepared trees with a diagnostic change in the runtime. New private targets each round. Offline, two jobs.",
+  "workloads": [
+    {
+      "title": "Xilem example · app edit",
+      "task": "example",
+      "revision": "05805a5bfcbf5ea545184f6e1af9b5f4f08f7294",
+      "command": "cargo check --locked --offline -j2 --message-format short -p ui-consumer",
+      "rounds": [
+        {
+          "round": 0,
+          "order": [
+            "installed",
+            "candidate"
+          ],
+          "installed": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3060349451,
+              "queued": false,
+              "faults": 62597,
+              "start": 95.875,
+              "end": 95.875
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 234268177,
+              "queued": false,
+              "faults": 10748,
+              "start": 95.875,
+              "end": 95.875
+            },
+            "next": {
+              "trace": [],
+              "instructions": 234076184,
+              "queued": false,
+              "faults": 10759,
+              "start": 95.875,
+              "end": 95.875
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "trace": [
+                [
+                  "xilem_core",
+                  "store"
+                ]
+              ],
+              "instructions": 4721562765,
+              "queued": false,
+              "faults": 137145,
+              "start": 95.875,
+              "end": 96.0
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 245914869,
+              "queued": true,
+              "faults": 10322,
+              "start": 96.0,
+              "end": 94.875
+            },
+            "next": {
+              "trace": [],
+              "instructions": 232417466,
+              "queued": false,
+              "faults": 10339,
+              "start": 94.875,
+              "end": 94.875
+            }
+          },
+          "included": false
+        },
+        {
+          "round": 1,
+          "order": [
+            "candidate",
+            "installed"
+          ],
+          "installed": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3062786772,
+              "queued": false,
+              "faults": 63428,
+              "start": 93.25,
+              "end": 93.0
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 234446153,
+              "queued": false,
+              "faults": 10746,
+              "start": 93.0,
+              "end": 93.0
+            },
+            "next": {
+              "trace": [],
+              "instructions": 234242302,
+              "queued": false,
+              "faults": 10751,
+              "start": 93.0,
+              "end": 92.875
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "trace": [
+                [
+                  "xilem_core",
+                  "hit"
+                ]
+              ],
+              "instructions": 380067380,
+              "queued": false,
+              "faults": 37387,
+              "start": 93.5,
+              "end": 93.375
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 231959526,
+              "queued": false,
+              "faults": 10311,
+              "start": 93.375,
+              "end": 93.25
+            },
+            "next": {
+              "trace": [],
+              "instructions": 232375224,
+              "queued": false,
+              "faults": 10325,
+              "start": 93.25,
+              "end": 93.25
+            }
+          },
+          "included": true
+        },
+        {
+          "round": 2,
+          "order": [
+            "installed",
+            "candidate"
+          ],
+          "installed": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3066767487,
+              "queued": false,
+              "faults": 63649,
+              "start": 92.0,
+              "end": 92.125
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 234366812,
+              "queued": false,
+              "faults": 10750,
+              "start": 92.125,
+              "end": 92.125
+            },
+            "next": {
+              "trace": [],
+              "instructions": 234092447,
+              "queued": false,
+              "faults": 10757,
+              "start": 92.125,
+              "end": 92.125
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "trace": [
+                [
+                  "xilem_core",
+                  "hit"
+                ]
+              ],
+              "instructions": 380060458,
+              "queued": false,
+              "faults": 37436,
+              "start": 92.125,
+              "end": 92.0
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 232117985,
+              "queued": false,
+              "faults": 10298,
+              "start": 92.0,
+              "end": 91.875
+            },
+            "next": {
+              "trace": [],
+              "instructions": 232432081,
+              "queued": false,
+              "faults": 10320,
+              "start": 91.875,
+              "end": 91.875
+            }
+          },
+          "included": true
+        },
+        {
+          "round": 3,
+          "order": [
+            "candidate",
+            "installed"
+          ],
+          "installed": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3066999892,
+              "queued": false,
+              "faults": 62836,
+              "start": 91.625,
+              "end": 91.875
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 234029849,
+              "queued": false,
+              "faults": 10750,
+              "start": 91.875,
+              "end": 91.75
+            },
+            "next": {
+              "trace": [],
+              "instructions": 234073851,
+              "queued": false,
+              "faults": 10748,
+              "start": 91.75,
+              "end": 91.75
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "trace": [
+                [
+                  "xilem_core",
+                  "hit"
+                ]
+              ],
+              "instructions": 379572055,
+              "queued": false,
+              "faults": 37032,
+              "start": 92.0,
+              "end": 91.75
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 232278082,
+              "queued": false,
+              "faults": 10319,
+              "start": 91.75,
+              "end": 91.75
+            },
+            "next": {
+              "trace": [],
+              "instructions": 232323674,
+              "queued": false,
+              "faults": 10327,
+              "start": 91.75,
+              "end": 91.625
+            }
+          },
+          "included": true
+        }
+      ]
+    },
+    {
+      "title": "Xilem example · Core edit",
+      "task": "library",
+      "revision": "05805a5bfcbf5ea545184f6e1af9b5f4f08f7294",
+      "command": "cargo check --locked --offline -j2 --message-format short -p ui-consumer",
+      "rounds": [
+        {
+          "round": 0,
+          "order": [
+            "candidate",
+            "installed"
+          ],
+          "installed": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3058475606,
+              "queued": false,
+              "faults": 61817,
+              "start": 94.75,
+              "end": 94.625
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 592215972,
+              "queued": false,
+              "faults": 20417,
+              "start": 94.625,
+              "end": 94.625
+            },
+            "next": {
+              "trace": [],
+              "instructions": 558289285,
+              "queued": false,
+              "faults": 19872,
+              "start": 94.625,
+              "end": 94.625
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "trace": [
+                [
+                  "xilem_core",
+                  "hit"
+                ]
+              ],
+              "instructions": 380123260,
+              "queued": false,
+              "faults": 38028,
+              "start": 94.875,
+              "end": 94.75
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 2911270262,
+              "queued": false,
+              "faults": 32899,
+              "start": 94.75,
+              "end": 94.875
+            },
+            "next": {
+              "trace": [],
+              "instructions": 555768428,
+              "queued": false,
+              "faults": 19386,
+              "start": 94.875,
+              "end": 94.75
+            }
+          },
+          "included": false
+        },
+        {
+          "round": 1,
+          "order": [
+            "installed",
+            "candidate"
+          ],
+          "installed": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3064154875,
+              "queued": false,
+              "faults": 61821,
+              "start": 92.875,
+              "end": 92.75
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 591680982,
+              "queued": false,
+              "faults": 20562,
+              "start": 92.75,
+              "end": 92.625
+            },
+            "next": {
+              "trace": [],
+              "instructions": 557994880,
+              "queued": false,
+              "faults": 19862,
+              "start": 92.625,
+              "end": 92.5
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "trace": [
+                [
+                  "xilem_core",
+                  "hit"
+                ]
+              ],
+              "instructions": 379691620,
+              "queued": false,
+              "faults": 37428,
+              "start": 92.5,
+              "end": 92.25
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 2910994273,
+              "queued": false,
+              "faults": 32880,
+              "start": 92.25,
+              "end": 92.0
+            },
+            "next": {
+              "trace": [],
+              "instructions": 555209568,
+              "queued": false,
+              "faults": 19405,
+              "start": 92.0,
+              "end": 91.875
+            }
+          },
+          "included": true
+        },
+        {
+          "round": 2,
+          "order": [
+            "candidate",
+            "installed"
+          ],
+          "installed": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3059209671,
+              "queued": false,
+              "faults": 61907,
+              "start": 92.375,
+              "end": 92.25
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 592318197,
+              "queued": false,
+              "faults": 20425,
+              "start": 92.25,
+              "end": 92.125
+            },
+            "next": {
+              "trace": [],
+              "instructions": 558540993,
+              "queued": false,
+              "faults": 19870,
+              "start": 92.125,
+              "end": 92.0
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "trace": [
+                [
+                  "xilem_core",
+                  "hit"
+                ]
+              ],
+              "instructions": 380982459,
+              "queued": false,
+              "faults": 38335,
+              "start": 91.875,
+              "end": 91.625
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 2911728115,
+              "queued": false,
+              "faults": 32906,
+              "start": 91.625,
+              "end": 92.5
+            },
+            "next": {
+              "trace": [],
+              "instructions": 556054187,
+              "queued": false,
+              "faults": 19390,
+              "start": 92.5,
+              "end": 92.375
+            }
+          },
+          "included": true
+        },
+        {
+          "round": 3,
+          "order": [
+            "installed",
+            "candidate"
+          ],
+          "installed": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3064578194,
+              "queued": false,
+              "faults": 62307,
+              "start": 91.75,
+              "end": 91.75
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 592193075,
+              "queued": false,
+              "faults": 20411,
+              "start": 91.75,
+              "end": 91.75
+            },
+            "next": {
+              "trace": [],
+              "instructions": 558296692,
+              "queued": false,
+              "faults": 19871,
+              "start": 91.75,
+              "end": 91.75
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "trace": [
+                [
+                  "xilem_core",
+                  "hit"
+                ]
+              ],
+              "instructions": 378574635,
+              "queued": false,
+              "faults": 36347,
+              "start": 91.625,
+              "end": 91.25
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 2911455630,
+              "queued": false,
+              "faults": 32878,
+              "start": 91.25,
+              "end": 92.0
+            },
+            "next": {
+              "trace": [],
+              "instructions": 556066388,
+              "queued": false,
+              "faults": 19395,
+              "start": 92.0,
+              "end": 91.875
+            }
+          },
+          "included": true
+        }
+      ]
+    },
+    {
+      "title": "Xilem Core · direct edit",
+      "task": "xilem",
+      "revision": "05805a5bfcbf5ea545184f6e1af9b5f4f08f7294",
+      "command": "cargo check --locked --offline -j2 --message-format short -p xilem_core",
+      "rounds": [
+        {
+          "round": 0,
+          "order": [
+            "installed",
+            "candidate"
+          ],
+          "installed": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3231773896,
+              "queued": false,
+              "faults": 52887,
+              "start": 94.5,
+              "end": 94.0
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 561204253,
+              "queued": false,
+              "faults": 19772,
+              "start": 94.0,
+              "end": 93.875
+            },
+            "next": {
+              "trace": [],
+              "instructions": 527340122,
+              "queued": false,
+              "faults": 18927,
+              "start": 93.875,
+              "end": 93.75
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3229106311,
+              "queued": false,
+              "faults": 51772,
+              "start": 93.75,
+              "end": 93.75
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 560074209,
+              "queued": false,
+              "faults": 19336,
+              "start": 93.75,
+              "end": 93.625
+            },
+            "next": {
+              "trace": [],
+              "instructions": 526444853,
+              "queued": false,
+              "faults": 18493,
+              "start": 93.625,
+              "end": 93.5
+            }
+          },
+          "included": false
+        },
+        {
+          "round": 1,
+          "order": [
+            "candidate",
+            "installed"
+          ],
+          "installed": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3229351851,
+              "queued": false,
+              "faults": 53613,
+              "start": 91.625,
+              "end": 92.0
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 561507128,
+              "queued": false,
+              "faults": 19769,
+              "start": 92.0,
+              "end": 92.125
+            },
+            "next": {
+              "trace": [],
+              "instructions": 527988637,
+              "queued": false,
+              "faults": 18924,
+              "start": 92.125,
+              "end": 92.0
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3231900726,
+              "queued": false,
+              "faults": 53437,
+              "start": 91.875,
+              "end": 91.875
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 559895621,
+              "queued": false,
+              "faults": 19344,
+              "start": 91.875,
+              "end": 91.75
+            },
+            "next": {
+              "trace": [],
+              "instructions": 526510008,
+              "queued": false,
+              "faults": 18496,
+              "start": 91.75,
+              "end": 91.625
+            }
+          },
+          "included": true
+        },
+        {
+          "round": 2,
+          "order": [
+            "installed",
+            "candidate"
+          ],
+          "installed": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3226944657,
+              "queued": false,
+              "faults": 52942,
+              "start": 92.0,
+              "end": 92.0
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 562019121,
+              "queued": false,
+              "faults": 19765,
+              "start": 92.0,
+              "end": 91.875
+            },
+            "next": {
+              "trace": [],
+              "instructions": 527790974,
+              "queued": false,
+              "faults": 18911,
+              "start": 91.875,
+              "end": 91.75
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3222980720,
+              "queued": false,
+              "faults": 52016,
+              "start": 91.75,
+              "end": 92.0
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 559983853,
+              "queued": false,
+              "faults": 19337,
+              "start": 92.0,
+              "end": 92.0
+            },
+            "next": {
+              "trace": [],
+              "instructions": 526501408,
+              "queued": false,
+              "faults": 18861,
+              "start": 92.0,
+              "end": 92.0
+            }
+          },
+          "included": true
+        },
+        {
+          "round": 3,
+          "order": [
+            "candidate",
+            "installed"
+          ],
+          "installed": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3232704693,
+              "queued": false,
+              "faults": 54186,
+              "start": 91.375,
+              "end": 91.625
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 561738641,
+              "queued": false,
+              "faults": 19761,
+              "start": 91.625,
+              "end": 91.5
+            },
+            "next": {
+              "trace": [],
+              "instructions": 527614134,
+              "queued": false,
+              "faults": 18926,
+              "start": 91.5,
+              "end": 91.5
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "trace": [],
+              "instructions": 3227651549,
+              "queued": false,
+              "faults": 53249,
+              "start": 91.875,
+              "end": 91.75
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 560035619,
+              "queued": false,
+              "faults": 19359,
+              "start": 91.75,
+              "end": 91.625
+            },
+            "next": {
+              "trace": [],
+              "instructions": 526233084,
+              "queued": false,
+              "faults": 18500,
+              "start": 91.625,
+              "end": 91.375
+            }
+          },
+          "included": true
+        }
+      ]
+    },
+    {
+      "title": "Imre compiler and runtime",
+      "task": "imre",
+      "revision": "d711feaa39e6763e341e4c9b29c4a9d0ee1e059f",
+      "command": "cargo check --locked --offline -j2 --message-format short -p imre-compiler -p imre-runtime",
+      "rounds": [
+        {
+          "round": 0,
+          "order": [
+            "installed",
+            "candidate"
+          ],
+          "installed": {
+            "fresh": {
+              "trace": [],
+              "instructions": 156841834837,
+              "queued": false,
+              "faults": 1746567,
+              "start": 86.5,
+              "end": 94.375
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 11518767710,
+              "queued": false,
+              "faults": 190376,
+              "start": 94.375,
+              "end": 93.875
+            },
+            "next": {
+              "trace": [],
+              "instructions": 11431294453,
+              "queued": false,
+              "faults": 181037,
+              "start": 93.875,
+              "end": 94.5
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "trace": [
+                [
+                  "imre-ast",
+                  "bypass build script"
+                ],
+                [
+                  "imre-regex",
+                  "store"
+                ],
+                [
+                  "imre-opt-parser",
+                  "bypass non-metadata dependency"
+                ],
+                [
+                  "imre-opt-names",
+                  "store"
+                ],
+                [
+                  "imre-opt-normalization",
+                  "store"
+                ],
+                [
+                  "imre-libc-compat",
+                  "store"
+                ],
+                [
+                  "imre-opt-cjk",
+                  "bypass ambient input"
+                ]
+              ],
+              "instructions": 157102703755,
+              "queued": false,
+              "faults": 1761374,
+              "start": 94.875,
+              "end": 93.25
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 64938060408,
+              "queued": false,
+              "faults": 781431,
+              "start": 93.25,
+              "end": 94.5
+            },
+            "next": {
+              "trace": [],
+              "instructions": 64906715440,
+              "queued": false,
+              "faults": 769298,
+              "start": 94.5,
+              "end": 93.875
+            }
+          },
+          "included": false
+        },
+        {
+          "round": 1,
+          "order": [
+            "candidate",
+            "installed"
+          ],
+          "installed": {
+            "fresh": {
+              "trace": [],
+              "instructions": 156811087033,
+              "queued": false,
+              "faults": 1738444,
+              "start": 95.125,
+              "end": 94.75
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 11505398466,
+              "queued": false,
+              "faults": 185793,
+              "start": 94.75,
+              "end": 94.0
+            },
+            "next": {
+              "trace": [],
+              "instructions": 11431785689,
+              "queued": false,
+              "faults": 184893,
+              "start": 94.0,
+              "end": 93.875
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "trace": [
+                [
+                  "imre-ast",
+                  "bypass build script"
+                ],
+                [
+                  "imre-regex",
+                  "hit"
+                ],
+                [
+                  "imre-opt-parser",
+                  "bypass non-metadata dependency"
+                ],
+                [
+                  "imre-opt-names",
+                  "hit"
+                ],
+                [
+                  "imre-opt-normalization",
+                  "hit"
+                ],
+                [
+                  "imre-libc-compat",
+                  "hit"
+                ],
+                [
+                  "imre-opt-cjk",
+                  "bypass ambient input"
+                ]
+              ],
+              "instructions": 156401541980,
+              "queued": false,
+              "faults": 1718401,
+              "start": 93.5,
+              "end": 95.25
+            },
+            "warm": {
+              "trace": [],
+              "instructions": 11519660992,
+              "queued": false,
+              "faults": 184399,
+              "start": 95.25,
+              "end": 95.25
+            },
+            "next": {
+              "trace": [],
+              "instructions": 11458427167,
+              "queued": false,
+              "faults": 186677,
+              "start": 95.25,
+              "end": 95.25
+            }
+          },
+          "included": true
+        }
+      ]
+    }
+  ]
+}
