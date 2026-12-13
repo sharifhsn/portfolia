@@ -225,6 +225,15 @@ li::marker{color:var(--accent)}
 .wt-key span:before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px}
 #ohm-forge summary{cursor:pointer;color:var(--accent)}
 #ohm-forge details[open] summary{margin-bottom:12px}
+#native-checks .wt{max-width:690px}
+#native-checks h4{font:500 16px/1.5 var(--sans);margin:22px 0 7px}
+.nat-row{display:grid;grid-template-columns:10ch 1fr 8ch;gap:10px;align-items:center;font-variant-numeric:tabular-nums;line-height:1.9}
+.nat-row span:last-child{text-align:right}
+.nat-row i{background:var(--blue);height:12px}
+.nat-row+.nat-row i{background:var(--accent)}
+#native-checks summary{color:var(--accent);cursor:pointer;margin-bottom:12px}
+#native-checks figcaption{font:14px/1.5 var(--sans);color:var(--soft);margin:16px 0}
+@media(max-width:450px){.nat-row{font-size:12px;gap:6px}}
 </style>
 </head>
 <body>
@@ -237,7 +246,7 @@ li::marker{color:var(--accent)}
 <div class="wrap" id="top">
 <div class="hero">
   <h1>Making Cargo<br>faster</h1>
-  <div class="facts"><a href="#ohm-forge">Ohm and Forge</a><span><b>Essay</b> · 8 Nov 2026</span><span><b>Prototypes</b> · Sep–Oct 2026</span><span><b>Projects</b> · Bevy, Polars, Nushell, Ruff, uv</span></div>
+  <div class="facts"><a href="#native-checks">Native checks</a><a href="#ohm-forge">Ohm and Forge</a><span><b>Essay</b> · 8 Nov 2026</span><span><b>Prototypes</b> · Sep–Oct 2026</span><span><b>Projects</b> · Bevy, Polars, Nushell, Ruff, uv</span></div>
 </div>
 
 <figure class="reel" id="reel" aria-labelledby="reel-title">
@@ -258,7 +267,7 @@ li::marker{color:var(--accent)}
 <nav class="sidebar" aria-label="Space contents"><div class="label">Essay</div><ol>
 <li><a href="#build">What a build does</a></li><li><a href="#cargo">Cargo today</a></li><li><a href="#reuse">How Buck2 and Bazel save work</a></li><li><a href="#workload">Which builds get faster</a></li><li><a href="#engine">A different Cargo engine</a></li><li><a href="#routes">What already exists</a></li><li><a href="#measure">The benchmark</a></li><li><a href="#evidence">Public compiler work</a></li><li><a href="#sources">Sources</a></li>
 </ol><div class="group">Field notes</div><ol class="notes-toc">
-<li><a href="#ohm-forge">Ohm and Forge</a></li><li><a href="#keep">What Cargo keeps</a></li><li><a href="#retention">Cargo: evict old configurations</a></li><li><a href="#compact">rustc + Wild: compact artifacts</a></li><li><a href="#keep-limits">Scope and provenance</a></li>
+<li><a href="#native-checks">Native checks</a></li><li><a href="#ohm-forge">Ohm and Forge</a></li><li><a href="#keep">What Cargo keeps</a></li><li><a href="#retention">Cargo: evict old configurations</a></li><li><a href="#compact">rustc + Wild: compact artifacts</a></li><li><a href="#keep-limits">Scope and provenance</a></li>
 </ol></nav>
 <main>
 <div id="essay" class="part-head">
@@ -453,6 +462,43 @@ println!("cargo::rerun-if-env-changed=PROTOC");</code></pre>
 
 <div class="part-break" role="presentation"></div>
 
+<section id="native-checks">
+<p class="part"><span>13 December 2026</span></p>
+<h2>Native workspace checks</h2>
+<p>I added an optional metadata cache to my Ohm Cargo fork. It runs after Cargo’s freshness check and can reuse a local library across Git worktrees.</p>
+<h3>Second worktree</h3>
+<p>In Imre, two libraries matched the first checkout. Two more had different inputs. Cargo checked the compiler, runtime and three other libraries as usual.</p>
+<figure class="wt native-hits">
+<div class="wt-row"><span>Xilem Core</span><span>1 of 1 reused</span><div class="wt-track"><i style="width:100%"></i></div></div>
+<div class="wt-row"><span>Imre compiler and runtime</span><span>2 of 9 reused</span><div class="wt-track"><i style="width:22.222%"></i><i style="width:22.222%"></i><i style="width:55.556%"></i></div></div>
+<div class="wt-row"><span>Imre runtime · Wasm</span><span>0 of 8 reused</span><div class="wt-track"><i style="width:0"></i><i style="width:0"></i><i style="width:100%"></i></div></div>
+<div class="wt-key"><span>Reused</span><span>New entry</span><span>Bypassed</span></div>
+</figure>
+<p>Build scripts, untracked inputs and cross-target checks limit what the cache can safely restore. I left the experiment off by default.</p>
+<h3>CPU work per check</h3>
+<figure class="wt">
+<div class="wt-steps" role="group" aria-label="Check phase" hidden><button aria-pressed="true">First check</button><button aria-pressed="false">First edit</button><button aria-pressed="false">Both</button></div>
+<div aria-live="polite">
+<div data-samples><h4>Xilem Core</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>3.23 B</span></div><div class="nat-row"><span>Candidate</span><i style="width:16.4494%"></i><span>0.53 B</span></div><h4>Imre compiler and runtime</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>156.73 B</span></div><div class="nat-row"><span>Candidate</span><i style="width:99.7818%"></i><span>156.39 B</span></div><h4>Imre runtime · Wasm</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>204.23 B</span></div><div class="nat-row"><span>Candidate</span><i style="width:99.9866%"></i><span>204.20 B</span></div></div>
+<div data-samples hidden><h4>Xilem Core</h4><div class="nat-row"><span>Installed</span><i style="width:19.1826%"></i><span>0.56 B</span></div><div class="nat-row"><span>Candidate</span><i style="width:100.0000%"></i><span>2.91 B</span></div><h4>Imre compiler and runtime</h4><div class="nat-row"><span>Installed</span><i style="width:99.9623%"></i><span>11.48 B</span></div><div class="nat-row"><span>Candidate</span><i style="width:100.0000%"></i><span>11.49 B</span></div><h4>Imre runtime · Wasm</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>3.06 B</span></div><div class="nat-row"><span>Candidate</span><i style="width:99.8513%"></i><span>3.06 B</span></div></div>
+<div data-samples hidden><h4>Xilem Core</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>3.79 B</span></div><div class="nat-row"><span>Candidate</span><i style="width:90.9652%"></i><span>3.45 B</span></div><h4>Imre compiler and runtime</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>168.22 B</span></div><div class="nat-row"><span>Candidate</span><i style="width:99.7993%"></i><span>167.88 B</span></div><h4>Imre runtime · Wasm</h4><div class="nat-row"><span>Installed</span><i style="width:100.0000%"></i><span>207.29 B</span></div><div class="nat-row"><span>Candidate</span><i style="width:99.9846%"></i><span>207.26 B</span></div></div>
+</div>
+<figcaption>User-mode instructions in billions. Each pair shares a scale.</figcaption>
+</figure>
+<p>Xilem Core reused the library on the first check. The next edit cost more because the cache leaves incremental compiler state behind. A second edit erased the initial saving.</p>
+<p>For Imre, the first check and edit together used nearly the same CPU work on both binaries. The Wasm run bypassed the cache.</p>
+<figure class="wt" id="native-long">
+<h4>Xilem Core</h4><div class="nat-row"><span>Installed</span><i style="width:68.3363%"></i><span>4.35 B</span></div><div class="nat-row"><span>Candidate</span><i style="width:100.0000%"></i><span>6.36 B</span></div>
+<figcaption>First check plus two edits · billions of instructions · two matched runs</figcaption>
+</figure>
+<details><summary>Method and measurements</summary>
+<p>Xilem Core shows the median of four matched runs. Each Imre workload has one complete pair after exclusions. “Both” adds the two checks within each run.</p>
+<p>Installed Cargo <code>8578fa75f</code> and candidate <code>e20ee62e3</code> used the same Ohm 1.100.0-15 compiler, two Cargo jobs and no debug info. Both ran offline through Metro on the same Linux machine.</p>
+<p>Linux perf counted user-mode instructions for each command and its children. CPU load prevented a reliable elapsed-time comparison. I checked an empty target, changed a diagnostic string and checked again. The initial setup round and rounds reporting queue waits are excluded. Some Git and Wasm dependencies still rebuilt. Imre used a prepared checkout for each binary because its shared dependency paths differed between worktrees. Xilem used fresh worktrees. The second-worktree counts above come from a separate run.</p>
+<a href="/native-checks.json" download>Download measurements (JSON)</a>
+</details>
+</section>
+
 <section id="ohm-forge">
 <p class="part"><span>12 December 2026</span></p>
 <h2>Ohm and Forge</h2>
@@ -492,10 +538,10 @@ println!("cargo::rerun-if-env-changed=PROTOC");</code></pre>
 <p>On a cache hit, the warning in <code>regex-lite</code> matched the original. Changing an argument from <code>u64</code> to <code>u32</code> made the CLI fail. A second checkout reused the incompatible library and reported the same error at the same line.</p>
 <a href="/workspace-checks.json" download>Download results (JSON)</a>
 </details>
-<h3>Proposed Cargo integration</h3>
+<h3>Cache design</h3>
 <p>Keep Cargo’s freshness check first. For a library that needs checking, match its source files, compiler settings and dependency metadata. Verify the stored bytes before Cargo tells downstream crates they can start.</p>
-<p>The experimental wrapper handles library metadata only. It skips build scripts, procedural macros and path-sensitive inputs it recognizes. A general implementation needs the compiler to record every input, including missing files and environment variables.</p>
-<p>These checks measure correctness. The chart above compares the original tools without this wrapper.</p>
+<p>The original wrapper handles library metadata only. It skips build scripts, procedural macros and path-sensitive inputs it recognizes. A general implementation needs the compiler to record every input, including missing files and environment variables.</p>
+<p>The December 12 chart compares the original tools. The <a href="#native-checks">December 13 results</a> cover the Cargo fork.</p>
 <script type="application/json" id="check-data">[{"change": "First check", "result": {"ryu": "Compiled", "itoa": "Compiled", "display": "Compiled", "memchr": "Compiled", "regex-lite": "Compiled", "CLI": "Checked"}}, {"change": "CLI edit", "result": {"ryu": "Reused", "itoa": "Reused", "display": "Reused", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Checked"}}, {"change": "New public item in itoa", "result": {"itoa": "Compiled", "ryu": "Reused", "display": "Compiled", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Checked"}}, {"change": "Enable ryu/small", "result": {"ryu": "Compiled", "itoa": "Reused", "display": "Compiled", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Checked"}}, {"change": "Change display to u32", "result": {"ryu": "Reused", "itoa": "Reused", "display": "Compiled", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Type error"}}, {"change": "Repeat the incompatible edit", "result": {"ryu": "Reused", "itoa": "Reused", "display": "Reused", "memchr": "Reused", "regex-lite": "Reused", "CLI": "Type error"}}, {"change": "Read CARGO_MANIFEST_DIR", "result": {"ryu": "Reused", "itoa": "Reused", "display": "Bypassed", "memchr": "Reused", "regex-lite": "Reused", "CLI": "Checked"}}, {"change": "Include a manifest", "result": {"ryu": "Reused", "itoa": "Reused", "display": "Bypassed", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Checked"}}, {"change": "Add a build script", "result": {"ryu": "Reused", "itoa": "Reused", "display": "Bypassed", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Checked"}}, {"change": "Add a symlink", "result": {"itoa": "Reused", "ryu": "Reused", "display": "Bypassed", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Checked"}}, {"change": "Damage cached metadata", "result": {"ryu": "Reused", "itoa": "Reused", "display": "Bypassed", "regex-lite": "Reused", "memchr": "Reused", "CLI": "Checked"}}]</script>
 
 </section>
@@ -580,14 +626,14 @@ const links=[...document.querySelectorAll('.sidebar a')];
 const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)links.forEach(a=>{const on=a.hash==='#'+e.target.id;a.classList.toggle('active',on);on?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current')})},{rootMargin:'-5% 0px -70% 0px'});
 document.querySelectorAll('main section,#keep').forEach(s=>io.observe(s));
 
-const steps=document.querySelector('.wt-steps');
+const steps=document.querySelector('#ohm-forge .wt-steps');
 const buttons=[...steps.querySelectorAll('button')];
 const bars=document.querySelector('.wt-bars');
 const charts=[...bars.querySelectorAll('template')];
 buttons.forEach((button,i)=>button.addEventListener('click',()=>{
   buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
   bars.replaceChildren(charts[i].content.cloneNode(true));
-  document.querySelectorAll('.wt-key span').forEach((s,j)=>s.hidden=j>i);
+  document.querySelectorAll('#ohm-forge .wt-key span').forEach((s,j)=>s.hidden=j>i);
 }));
 steps.hidden=false;
 
@@ -604,6 +650,15 @@ function drawCheck(){
 change.disabled=false;
 change.addEventListener('change',drawCheck);
 drawCheck();
+
+const comparison = document.querySelector('#native-checks');
+const phases = comparison.querySelectorAll('button');
+const samples = comparison.querySelectorAll('[data-samples]');
+phases.forEach((button,i)=>button.addEventListener('click',()=>{
+  phases.forEach((other,j)=>other.setAttribute('aria-pressed',String(i===j)));
+  samples.forEach((group,j)=>group.hidden=i!==j);
+}));
+comparison.querySelector('.wt-steps').hidden=false;
 
 /* The reel: the Cargo chapter of the application film, redrawn for a dark stage. */
 const reel=document.getElementById('reel'),cv=document.getElementById('reel-canvas'),c=cv.getContext('2d');

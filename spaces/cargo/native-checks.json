@@ -1,0 +1,367 @@
+{
+  "date": "2026-12-13",
+  "rustc": "ohm-1.100.0-15 (67dfa0e07)",
+  "installed": "8578fa75f",
+  "candidate": "e20ee62e3",
+  "units": "retired user-mode instructions, minor page faults, temperatures in degrees C",
+  "method": "Linux perf stat across each command and descendants, including the launcher. Excluded first round and rounds reporting a Metro queue wait. CPU throttling or pauses can still occur. No wall-time claim. Repeated Imre checks use separate empty local targets in prepared checkouts. Xilem uses new Git worktrees. The edit changes a diagnostic string.",
+  "workloads": [
+    {
+      "title": "Xilem Core",
+      "revision": "05805a5bfcbf5ea545184f6e1af9b5f4f08f7294",
+      "command": "cargo check --locked --offline -j2 --message-format short -p xilem_core",
+      "rounds": [
+        {
+          "installed": {
+            "fresh": {
+              "instructions": 3230507155,
+              "faults": 55787,
+              "start": 89.125,
+              "end": 90.25
+            },
+            "warm": {
+              "instructions": 560056885,
+              "faults": 19339,
+              "start": 90.25,
+              "end": 91.375
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "instructions": 531209585,
+              "faults": 25889,
+              "start": 89.5,
+              "end": 89.25
+            },
+            "warm": {
+              "instructions": 2915013880,
+              "faults": 31098,
+              "start": 89.25,
+              "end": 89.125
+            }
+          }
+        },
+        {
+          "installed": {
+            "fresh": {
+              "instructions": 3229769112,
+              "faults": 53198,
+              "start": 91.5,
+              "end": 91.75
+            },
+            "warm": {
+              "instructions": 559253469,
+              "faults": 19328,
+              "start": 91.625,
+              "end": 91.5
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "instructions": 531261633,
+              "faults": 26889,
+              "start": 91.5,
+              "end": 91.0
+            },
+            "warm": {
+              "instructions": 2915526984,
+              "faults": 31099,
+              "start": 91.0,
+              "end": 90.875
+            }
+          }
+        },
+        {
+          "installed": {
+            "fresh": {
+              "instructions": 3228898926,
+              "faults": 53481,
+              "start": 90.25,
+              "end": 90.125
+            },
+            "warm": {
+              "instructions": 558885129,
+              "faults": 19340,
+              "start": 90.125,
+              "end": 90.0
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "instructions": 531200766,
+              "faults": 25929,
+              "start": 90.75,
+              "end": 90.625
+            },
+            "warm": {
+              "instructions": 2914833341,
+              "faults": 31108,
+              "start": 90.625,
+              "end": 90.375
+            }
+          }
+        },
+        {
+          "installed": {
+            "fresh": {
+              "instructions": 3228420268,
+              "faults": 53275,
+              "start": 90.0,
+              "end": 89.75
+            },
+            "warm": {
+              "instructions": 559089653,
+              "faults": 19334,
+              "start": 89.75,
+              "end": 89.75
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "instructions": 530930017,
+              "faults": 25930,
+              "start": 89.75,
+              "end": 89.5
+            },
+            "warm": {
+              "instructions": 2914979800,
+              "faults": 31099,
+              "start": 89.5,
+              "end": 89.125
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "Imre compiler and runtime",
+      "revision": "d711feaa39e6763e341e4c9b29c4a9d0ee1e059f",
+      "command": "cargo check --locked --offline -j2 --message-format short -p imre-compiler -p imre-runtime",
+      "rounds": [
+        {
+          "installed": {
+            "fresh": {
+              "instructions": 156732831417,
+              "faults": 1739907,
+              "start": 91.25,
+              "end": 92.125
+            },
+            "warm": {
+              "instructions": 11482743603,
+              "faults": 181033,
+              "start": 92.125,
+              "end": 92.0
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "instructions": 156390839987,
+              "faults": 1734810,
+              "start": 91.5,
+              "end": 91.625
+            },
+            "warm": {
+              "instructions": 11487078918,
+              "faults": 181211,
+              "start": 91.625,
+              "end": 91.25
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "Imre runtime \u00b7 Wasm",
+      "revision": "d711feaa39e6763e341e4c9b29c4a9d0ee1e059f",
+      "command": "cargo check --locked --offline -j2 --message-format short -p imre-runtime --target wasm32-wasip1",
+      "rounds": [
+        {
+          "installed": {
+            "fresh": {
+              "instructions": 204228758863,
+              "faults": 3477369,
+              "start": 92.0,
+              "end": 92.375
+            },
+            "warm": {
+              "instructions": 3063877690,
+              "faults": 89391,
+              "start": 92.25,
+              "end": 89.5
+            }
+          },
+          "candidate": {
+            "fresh": {
+              "instructions": 204201493751,
+              "faults": 3475506,
+              "start": 89.125,
+              "end": 96.125
+            },
+            "warm": {
+              "instructions": 3059322337,
+              "faults": 89180,
+              "start": 96.125,
+              "end": 96.25
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "initial_checks": {
+    "Xilem Core": [
+      {
+        "phase": "fresh",
+        "arm": "installed",
+        "instructions": 4829295887,
+        "faults": 116524,
+        "queued": true,
+        "start": 90.375,
+        "end": 90.125
+      },
+      {
+        "phase": "warm",
+        "arm": "installed",
+        "instructions": 558648228,
+        "faults": 19318,
+        "queued": false,
+        "start": 90.125,
+        "end": 89.875
+      },
+      {
+        "phase": "fresh",
+        "arm": "candidate",
+        "instructions": 2114387474,
+        "faults": 90363,
+        "queued": false,
+        "start": 89.75,
+        "end": 89.25
+      },
+      {
+        "phase": "warm",
+        "arm": "candidate",
+        "instructions": 2915094440,
+        "faults": 31096,
+        "queued": false,
+        "start": 89.25,
+        "end": 89.5
+      }
+    ],
+    "Imre compiler and runtime": [
+      {
+        "phase": "fresh",
+        "arm": "installed",
+        "instructions": 409092908656,
+        "faults": 6289211,
+        "queued": false,
+        "start": 84.625,
+        "end": 91.75
+      },
+      {
+        "phase": "warm",
+        "arm": "installed",
+        "instructions": 11515409514,
+        "faults": 189549,
+        "queued": false,
+        "start": 91.75,
+        "end": 91.0
+      },
+      {
+        "phase": "fresh",
+        "arm": "candidate",
+        "instructions": 409183962434,
+        "faults": 6295683,
+        "queued": false,
+        "start": 91.0,
+        "end": 89.5
+      },
+      {
+        "phase": "warm",
+        "arm": "candidate",
+        "instructions": 11521315515,
+        "faults": 184343,
+        "queued": true,
+        "start": 89.5,
+        "end": 90.125
+      }
+    ],
+    "Imre runtime \u00b7 Wasm": [
+      {
+        "phase": "fresh",
+        "arm": "candidate",
+        "instructions": 204192270096,
+        "faults": 3461810,
+        "queued": false,
+        "start": 89.875,
+        "end": 93.625
+      },
+      {
+        "phase": "warm",
+        "arm": "candidate",
+        "instructions": 3065257048,
+        "faults": 89419,
+        "queued": false,
+        "start": 93.625,
+        "end": 93.375
+      },
+      {
+        "phase": "fresh",
+        "arm": "installed",
+        "instructions": 204270932579,
+        "faults": 3483484,
+        "queued": false,
+        "start": 93.375,
+        "end": 92.125
+      },
+      {
+        "phase": "warm",
+        "arm": "installed",
+        "instructions": 3063589380,
+        "faults": 87336,
+        "queued": false,
+        "start": 92.125,
+        "end": 91.625
+      }
+    ]
+  },
+  "second_worktree": {
+    "Xilem Core": {
+      "xilem_core": "hit"
+    },
+    "Imre compiler and runtime": {
+      "imre-ast": "bypass build script",
+      "imre-regex": "store",
+      "imre-opt-parser": "bypass non-metadata dependency",
+      "imre-opt-names": "store",
+      "imre-opt-normalization": "hit",
+      "imre-libc-compat": "hit",
+      "imre-opt-cjk": "bypass ambient input",
+      "imre-runtime": "bypass build script",
+      "imre-compiler": "bypass ambient input"
+    },
+    "Imre runtime \u00b7 Wasm": {
+      "imre-ast": "bypass build script",
+      "imre-regex": "bypass unsupported invocation",
+      "imre-opt-parser": "bypass unsupported invocation",
+      "imre-opt-names": "bypass unsupported invocation",
+      "imre-libc-compat": "bypass unsupported invocation",
+      "imre-opt-normalization": "bypass unsupported invocation",
+      "imre-opt-cjk": "bypass unsupported invocation",
+      "imre-runtime": "bypass build script"
+    }
+  },
+  "xilem_second_edit": {
+    "rounds": [
+      3,
+      4
+    ],
+    "installed": [
+      559318617,
+      559141951
+    ],
+    "candidate": [
+      2915242456,
+      2914822107
+    ]
+  }
+}

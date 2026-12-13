@@ -65,6 +65,37 @@ records = json.dumps(cases).replace('<', r'\u003c')
 
 shell = (here / 'shell.html').read_text()
 shell = shell.replace('{{choices}}', choices).replace('{{nodes}}', nodes).replace('{{records}}', records)
+# Compare the two release binaries within each project. Each pair has its own scale.
+import statistics
+native_file = here / "native-checks.json"
+shutil.copyfile(native_file, out / native_file.name)
+native = json.loads(native_file.read_text())
+def native_chart(phase):
+    rows = []
+    for case in native["workloads"]:
+        measurements = case["rounds"]
+        if phase == "second" and case["title"] != "Xilem Core":
+            continue
+
+        def count(arm):
+            values = [sum(v["instructions"] for step, v in r[arm].items()
+                          if phase in (step, "total", "second")) for r in measurements]
+            if phase == "second":
+                extra = native["xilem_second_edit"]
+                values = [values[i-1] + n for i, n in zip(extra["rounds"], extra[arm], strict=True)]
+            return statistics.median(values) / 1e9
+
+        times = [count("installed"), count("candidate")]
+        rows.append(f'<h4>{escape(case["title"])}</h4>')
+        for label,billions in zip(("Installed", "Candidate"),times):
+            width = 100*billions/max(times)
+            rows.append(f'<div class="nat-row"><span>{label}</span>'
+                        f'<i style="width:{width:.4f}%"></i>'
+                        f'<span>{billions:.2f} B</span></div>')
+    return ''.join(rows)
+shell = shell.replace('{{native_second}}', native_chart('second'))
+shell = shell.replace('{{native_first}}', native_chart('fresh')).replace('{{native_warm}}', native_chart('warm')).replace('{{native_total}}', native_chart('total'))
+
 html = shell.replace('{{worktrees}}', charts).replace('{{toc}}', toc).replace('{{article}}', main)
 assert '{{' not in html
 (out / 'index.html').write_text(html)
