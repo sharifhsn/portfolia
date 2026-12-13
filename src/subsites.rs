@@ -37,7 +37,7 @@ pub(super) const ALL: &[Subsite] = &[
     },
     Subsite {
         key: "imre",
-        preview_alt: "Python passes through Ruff and ty to Imre, then branches to LLVM, .NET and WebAssembly.",
+        preview_alt: "The Astral timeline shows Ruff linting a Python file, ty checking its types and uv running it.",
         name: "Imre",
         url: "https://imre.sharifhsn.dev/",
         host: "imre.sharifhsn.dev",

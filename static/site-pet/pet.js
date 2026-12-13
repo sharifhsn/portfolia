@@ -36,6 +36,17 @@
   css.href = new URL("site-pet.css" + new URL(me.src).search, base).href;
   document.head.append(css);
 
+  // Other sites share the appearance control without a second header.
+  if (!cfg.main && ["riir","cargo","lev","vm","wedeo","triage","areweguiyet","imre","bomain","softmap","passkey"].includes(cfg.site)) {
+    const theme = document.createElement("script");
+    theme.src = new URL("appearance.js" + new URL(me.src).search, base).href;
+    theme.dataset.site = cfg.site;
+    const sheet = document.createElement("link");
+    sheet.rel = "stylesheet";
+    sheet.href = new URL("appearance.css" + new URL(me.src).search, base).href;
+    document.head.append(sheet, theme);
+  }
+
   // Load the inspector separately so the ordinary feedback form remains usable on failure.
   const inspectorScript = document.createElement("script");
   inspectorScript.src = new URL("inspector.js" + new URL(me.src).search, base).href;
