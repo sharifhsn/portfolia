@@ -1,6 +1,6 @@
 .personal-index {
-  width: min(100% - 2.5rem, 37rem);
-  margin: clamp(2rem, 5vh, 3rem) auto 3rem;
+  width: min(100% - 2.5rem, 48rem);
+  margin: clamp(1.5rem, 4vh, 2.5rem) auto 3rem;
   line-height: 1.5;
 }
 .index-person { display: flex; align-items: center; gap: 1rem; }
@@ -10,17 +10,32 @@
 .index-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; }
 .index-links a { display: inline-flex; align-items: center; gap: .28rem; min-height: 44px; }
 .index-links svg { width: 1.1em; height: 1.1em; fill: currentColor; }
-.personal-index nav { margin: .85rem 0 1.6rem; }
+.personal-index nav { margin: .5rem 0 1rem; }
 .personal-index h2 { margin: 0 0 .7rem; font: 600 1rem/1.4 var(--font-ui); color: var(--muted); }
-.project-post { position: relative; padding: 1.35rem 0 1.65rem; border-top: 1px solid var(--rule-strong); }
-.project-post header { display: flex; gap: .25rem 1rem; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.project-post { display: grid; grid-template-columns: 1fr 39%; grid-template-rows: 1fr 1fr; gap: .3rem 1.5rem; padding: 1rem 0; border-top: 1px solid var(--rule-strong); }
+.project-post header { align-self: end; display: flex; gap: .25rem 1rem; align-items: baseline; flex-wrap: wrap; }
 .project-post h3 { margin: 0; font: 650 1.3rem/1.35 var(--font-ui); letter-spacing: -.02em; }
 .project-post time { font-size: .87rem; color: var(--muted); }
-.project-post p { margin: .3rem 0 .95rem; }
-.project-post img { display: block; width: 100%; aspect-ratio: 40/21; object-fit: cover; border-radius: .6rem; }
+.project-post p { margin: 0; }
+.project-preview { grid-area: 1 / 2 / 3; align-self: center; padding: 0; border: 0; border-radius: .35rem; background: transparent; cursor: zoom-in; }
+.project-preview img { display: block; width: 100%; aspect-ratio: 2; object-fit: contain; border-radius: inherit; }
+.project-preview:hover { outline: 1px solid var(--muted); }
+.project-zoom { padding: 0; border: 0; background: transparent; color: var(--ink); max-width: 96vw; }
+.project-zoom::backdrop { background: rgb(0 0 0 / 88%); }
+.project-zoom img { display: block; max-height: calc(95dvh - 48px); }
+.project-zoom button { display: block; margin-left: auto; width: 44px; height: 44px; color: inherit; background: transparent; border: 0; font-size: 2rem; line-height: 1; }
+@media (max-width: 39rem) {
+  .project-post { grid-template-columns: minmax(0, 1fr) 38%; grid-template-rows: auto auto; gap: .45rem .8rem; padding: .95rem 0; }
+  .project-post header { grid-column: 1 / -1; justify-content: space-between; }
+  .project-post p { font-size: .94rem; line-height: 1.4; overflow-wrap: anywhere; }
+  .project-preview { grid-area: 2 / 2; min-height: 44px; }
+  .index-person { gap: .75rem; }
+  .index-person img { width: 56px; }
+  .index-person h1 { font-size: clamp(1.35rem, 7vw, 1.65rem); }
+  .personal-index { width: calc(100% - 2rem); margin-top: 2.75rem; }
+}
 .project-post a { text-decoration: none; }
 .project-post a:hover { text-decoration: underline; }
-body:not(:has(.copy-editor)) .project-post a::after { content: ""; position: absolute; inset: 0; }
 .index-links a { text-decoration: underline; text-underline-offset: .18em; }
 .personal-index footer { border-top: 1px solid var(--rule-strong); padding-top: .55rem; font-size: .9rem; }
 .index-links a { min-width: 44px; justify-content: center; }

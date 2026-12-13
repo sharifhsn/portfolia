@@ -25,7 +25,13 @@
         <time datetime="{{ entry.timestamp }}">{{ entry.date }}</time>
       </header>
       <p>{{ entry.site.index_description }}</p>
-      <img src="{{ entry.image }}" alt="" width="960" height="504"{% if !loop.first %} loading="lazy"{% endif %}>
+      <button type="button" class="project-preview" popovertarget="preview-{{ entry.site.key }}" aria-label="Enlarge {{ entry.site.name }} preview">
+        <img src="{{ entry.image }}" alt="" width="960" height="480"{% if !loop.first %} loading="lazy"{% endif %}>
+      </button>
+      <div popover id="preview-{{ entry.site.key }}" class="project-zoom">
+        <button type="button" popovertarget="preview-{{ entry.site.key }}" popovertargetaction="hide" aria-label="Close preview">×</button>
+        <img src="{{ entry.image }}" loading="lazy" alt="{{ entry.site.preview_alt }}">
+      </div>
     </article>
     {% endfor %}
   </section>

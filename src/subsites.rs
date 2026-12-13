@@ -18,6 +18,7 @@ pub(super) struct Subsite {
     pub(super) summary: &'static str,
     /// One short line, shown beside the structure in the Space.
     pub(super) line: &'static str,
+    pub(super) preview_alt: &'static str,
     pub(super) index_description: &'static str,
     pub(super) glyph: &'static str,
 }
@@ -25,6 +26,7 @@ pub(super) struct Subsite {
 pub(super) const ALL: &[Subsite] = &[
     Subsite {
         key: "bomain",
+        preview_alt: "Heap allocations, a pipeline flush and DRAM banks during execution.",
         name: "Bomain",
         url: "https://bomain.sharifhsn.dev/",
         host: "bomain.sharifhsn.dev",
@@ -35,6 +37,7 @@ pub(super) const ALL: &[Subsite] = &[
     },
     Subsite {
         key: "imre",
+        preview_alt: "Python passes through Ruff and ty to Imre, then branches to LLVM, .NET and WebAssembly.",
         name: "Imre",
         url: "https://imre.sharifhsn.dev/",
         host: "imre.sharifhsn.dev",
@@ -45,6 +48,7 @@ pub(super) const ALL: &[Subsite] = &[
     },
     Subsite {
         key: "cargo",
+        preview_alt: "Bevy build artifacts across six configurations occupy 100.48 GiB. Retaining only active artifacts uses 34.62 GiB.",
         name: "Cargo",
         url: "https://cargo.sharifhsn.dev/",
         host: "cargo.sharifhsn.dev",
@@ -55,6 +59,7 @@ pub(super) const ALL: &[Subsite] = &[
     },
     Subsite {
         key: "wedeo",
+        preview_alt: "An MP4 splits into H.264 video and AAC audio, shown as a decoded frame and waveform.",
         name: "Wedeo",
         url: "https://wedeo.sharifhsn.dev/",
         host: "wedeo.sharifhsn.dev",
@@ -65,6 +70,7 @@ pub(super) const ALL: &[Subsite] = &[
     },
     Subsite {
         key: "triage",
+        preview_alt: "The uv repository map, pull request 18669 and a replay of the case-sensitive metadata bug in issue 18667.",
         name: "Triage",
         url: "https://triage.sharifhsn.dev/",
         host: "triage.sharifhsn.dev",
@@ -75,6 +81,7 @@ pub(super) const ALL: &[Subsite] = &[
     },
     Subsite {
         key: "riir",
+        preview_alt: "The leaderboard pairs projects with Rust rewrites, including n8n-rs for n8n.",
         name: "Rust Rewrite Index",
         url: "https://riir.sharifhsn.dev/",
         host: "riir.sharifhsn.dev",
@@ -85,6 +92,7 @@ pub(super) const ALL: &[Subsite] = &[
     },
     Subsite {
         key: "areweguiyet",
+        preview_alt: "The Rust GUI toolkit list compares Tauri, Dioxus, Yew, egui and iced.",
         name: "Rust GUI",
         url: "https://areweguiyet.sharifhsn.dev/",
         host: "areweguiyet.sharifhsn.dev",
