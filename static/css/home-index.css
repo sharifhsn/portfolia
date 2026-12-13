@@ -1,6 +1,6 @@
 .personal-index {
-  width: min(100% - 2.5rem, 42rem);
-  margin: clamp(2rem, 7vh, 4.5rem) auto 3rem;
+  width: min(100% - 2.5rem, 37rem);
+  margin: clamp(2rem, 5vh, 3rem) auto 3rem;
   line-height: 1.5;
 }
 .index-person { display: flex; align-items: center; gap: 1rem; }
@@ -11,13 +11,18 @@
 .index-links a { display: inline-flex; align-items: center; gap: .28rem; min-height: 44px; }
 .index-links svg { width: 1.1em; height: 1.1em; fill: currentColor; }
 .personal-index nav { margin: .85rem 0 1.6rem; }
-.personal-index section + section { margin-top: 2rem; }
-.personal-index h2 { margin: 0 0 .8rem; font: 650 1.16rem/1.3 var(--font-ui); }
-.personal-index dl { margin: 0; }
-.personal-index dt { font-weight: 600; }
-.personal-index dd { margin: .1rem 0 1rem; color: var(--muted); }
-.personal-index a { text-decoration: underline; text-underline-offset: .18em; }
-.personal-index footer { margin-top: 1.8rem; border-top: 1px solid var(--rule-strong); padding-top: .55rem; font-size: .9rem; }
+.personal-index h2 { margin: 0 0 .7rem; font: 600 1rem/1.4 var(--font-ui); color: var(--muted); }
+.project-post { position: relative; padding: 1.35rem 0 1.65rem; border-top: 1px solid var(--rule-strong); }
+.project-post header { display: flex; gap: .25rem 1rem; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+.project-post h3 { margin: 0; font: 650 1.3rem/1.35 var(--font-ui); letter-spacing: -.02em; }
+.project-post time { font-size: .87rem; color: var(--muted); }
+.project-post p { margin: .3rem 0 .95rem; }
+.project-post img { display: block; width: 100%; aspect-ratio: 40/21; object-fit: cover; border-radius: .6rem; }
+.project-post a { text-decoration: none; }
+.project-post a:hover { text-decoration: underline; }
+body:not(:has(.copy-editor)) .project-post a::after { content: ""; position: absolute; inset: 0; }
+.index-links a { text-decoration: underline; text-underline-offset: .18em; }
+.personal-index footer { border-top: 1px solid var(--rule-strong); padding-top: .55rem; font-size: .9rem; }
 .index-links a { min-width: 44px; justify-content: center; }
 
 .index-socials { display: flex; flex-wrap: wrap; gap: .125rem; }

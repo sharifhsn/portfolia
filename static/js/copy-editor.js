@@ -13,7 +13,7 @@ export function editCopy(doc) {
   panel.querySelector('a').href = exit.href;
   doc.body.append(panel);
   function bind(container) {
-    const targets = 'h1,h2,h3,p,dt a,dd,.index-links a,.hero-pre,.project-label,.view-pill,.space-name,.space-line,.dock-profile strong,.dock-profile span,.folder-name,.menu a';
+    const targets = 'h1,h2,h3,p,dt a,dd,.project-post h3 a,.index-links a,.hero-pre,.project-label,.view-pill,.space-name,.space-line,.dock-profile strong,.dock-profile span,.folder-name,.menu a';
     const found = [...container.querySelectorAll(targets)];
     if (container.matches?.(targets)) found.unshift(container);
     for (const target of found) {

@@ -18,12 +18,16 @@
 
   <section aria-labelledby="project-index">
     <h2 id="project-index">Recent Projects</h2>
-    <dl>
-      {% for site in subsites %}
-      <dt id="{{ site.key }}"><a href="{{ site.url }}">{{ site.name }}</a></dt>
-      <dd>{{ site.index_description }}</dd>
-      {% endfor %}
-    </dl>
+    {% for entry in crate::subsites::feed() %}
+    <article class="project-post" id="{{ entry.site.key }}">
+      <header>
+        <h3><a href="{{ entry.site.url }}">{{ entry.site.name }}</a></h3>
+        <time datetime="{{ entry.timestamp }}">{{ entry.date }}</time>
+      </header>
+      <p>{{ entry.site.index_description }}</p>
+      <img src="{{ entry.image }}" alt="" width="960" height="504"{% if !loop.first %} loading="lazy"{% endif %}>
+    </article>
+    {% endfor %}
   </section>
 
   <footer class="index-links" aria-label="More">

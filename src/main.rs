@@ -2701,6 +2701,13 @@ mod tests {
         let Html(home) = render_site("home", &[]).unwrap();
         assert!(!home.contains("<canvas") && !home.contains("js/space.js"));
         assert!(home.contains("href=\"/desk/\""));
+        let entries = subsites::feed();
+        assert_eq!(home.matches("class=\"project-post\"").count(), entries.len());
+        assert!(entries.windows(2).all(|pair| pair[0].timestamp >= pair[1].timestamp));
+        for entry in entries {
+            assert!(entry.image.contains("?v="));
+            assert!(home.contains(&entry.image));
+        }
         for site in subsites::ALL {
             assert!(home.contains(&format!("href=\"{}\"", site.url)));
         }

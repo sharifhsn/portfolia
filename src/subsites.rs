@@ -124,3 +124,27 @@ pub(super) const DOCUMENTS: &[Document] = &[
         glyph: "flask",
     },
 ];
+
+pub(super) struct Update {
+    pub site: &'static Subsite,
+    pub timestamp: &'static str,
+    pub date: String,
+    pub image: String,
+}
+
+// Keep the Space's fixed plot order independent of publication order.
+pub(super) fn feed() -> Vec<Update> {
+    let published: std::collections::HashMap<&str, &str> =
+        serde_json::from_str(include_str!("../content/project-updates.json")).unwrap();
+    let mut entries: Vec<_> = ALL.iter().map(|site| {
+        let timestamp = published[site.key];
+        Update {
+            site,
+            timestamp,
+            date: super::display_date(timestamp),
+            image: super::assets::url(&format!("img/feed/{}.webp", site.key)),
+        }
+    }).collect();
+    entries.sort_by_key(|entry| std::cmp::Reverse(entry.timestamp));
+    entries
+}
