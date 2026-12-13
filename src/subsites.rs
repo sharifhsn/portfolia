@@ -138,6 +138,7 @@ pub(super) struct Update {
     pub timestamp: &'static str,
     pub date: String,
     pub image: String,
+    pub thumbnail: String,
 }
 
 // Keep the Space's fixed plot order independent of publication order.
@@ -151,6 +152,7 @@ pub(super) fn feed() -> Vec<Update> {
             timestamp,
             date: super::display_date(timestamp),
             image: super::assets::url(&format!("img/feed/{}.webp", site.key)),
+            thumbnail: super::assets::url(&format!("img/feed/{}-small.webp", site.key)),
         }
     }).collect();
     entries.sort_by_key(|entry| std::cmp::Reverse(entry.timestamp));

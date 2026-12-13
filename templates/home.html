@@ -26,7 +26,7 @@
       </header>
       <p>{{ entry.site.index_description }}</p>
       <button type="button" class="project-preview" popovertarget="preview-{{ entry.site.key }}" aria-label="Enlarge {{ entry.site.name }} preview">
-        <img src="{{ entry.image }}" alt="" width="960" height="480"{% if !loop.first %} loading="lazy"{% endif %}>
+        <img src="{{ entry.thumbnail }}" alt="" width="768" height="384"{% if !loop.first %} loading="lazy"{% endif %}>
       </button>
       <div popover id="preview-{{ entry.site.key }}" class="project-zoom">
         <button type="button" popovertarget="preview-{{ entry.site.key }}" popovertargetaction="hide" aria-label="Close preview">×</button>

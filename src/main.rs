@@ -2706,6 +2706,8 @@ mod tests {
         assert!(entries.windows(2).all(|pair| pair[0].timestamp >= pair[1].timestamp));
         for entry in entries {
             assert!(entry.image.contains("?v="));
+            assert!(entry.thumbnail.contains("?v="));
+            assert!(home.contains(&entry.thumbnail));
             assert!(home.contains(&entry.image));
         }
         for site in subsites::ALL {
