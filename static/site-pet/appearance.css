@@ -123,3 +123,5 @@
   :root[data-appearance=riir] .head nav {gap:11px}
   :root[data-appearance=riir] .head nav a {font-size:12px}
 }
+/* The VM diagram has dark, embedded SVG labels in both themes. */
+:root[data-appearance=vm][data-theme=dark] .hero img[src$="stack.svg"] {background:#f7f5ed;border-radius:6px}

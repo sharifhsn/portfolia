@@ -216,6 +216,7 @@ html { scroll-padding-top: 5.5rem; }
 .post-body table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; font-family: var(--font-ui); font-size: .94rem; }
 .post-body th, .post-body td { padding: .55rem .75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); }
 .post-body math[display="block"] { max-width: 100%; overflow-x: auto; padding-block: .3rem; }
+.post-body p:has(> math) { max-width: 100%; overflow-x: auto; }
 .post-body .article-deck { margin-bottom: 1.75rem; color: var(--muted); font-size: 1.24rem; line-height: 1.55; }
 .post-body figure { margin: 2rem 0; }
 .post-body figcaption { margin-top: .7rem; color: var(--subtle); font-family: var(--font-ui); font-size: .86rem; line-height: 1.5; }
