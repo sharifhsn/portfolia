@@ -9,6 +9,8 @@
 import { SITES, negotiate } from "./sites.js";
 import { standalone } from "./standalone.js";
 import { protocolPage } from "./protocol-page.js";
+import { examplePage } from "./examples.js";
+import { homePage } from "./home.js";
 import { clip, redact, renderV1 } from "./report.js";
 import { checkRust, effortIssue, search, validateEffort } from "./riir.js";
 export { Hub } from "./hub.js";
@@ -33,7 +35,9 @@ export default {
     const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers, ...cors } });
 
     const { pathname } = new URL(request.url);
-    const pageHTML = pathname === "/" ? protocolPage : standalone(pathname);
+    const pageHTML = pathname === "/" ? homePage
+      : pathname === "/protocol" || pathname === "/protocol/" ? protocolPage
+      : examplePage(pathname) || standalone(pathname);
     if (pageHTML && (request.method === "GET" || request.method === "HEAD")) {
       return new Response(request.method === "GET" ? pageHTML : null, {
         headers: {

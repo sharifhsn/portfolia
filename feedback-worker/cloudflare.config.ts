@@ -11,6 +11,7 @@ export default defineConfig({
 		name: "site-feedback",
 		compatibilityDate: "2026-11-01",
 		entrypoint: "entry.js",
+		assets: { notFoundHandling: "none" },
 		workersDev: true,
 		domains: ["feedback.sharifhsn.dev"],
 		exports: { Hub: exports.durableObject({ storage: "sqlite" }), RiirGithub: exports.worker() },

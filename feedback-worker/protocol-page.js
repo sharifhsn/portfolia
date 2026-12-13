@@ -791,7 +791,7 @@ export const protocolPage = `<!DOCTYPE html>
   <a href="#main-content" class="skip-link">Skip to specification</a>
 
   <header class="site-header">
-    <span class="site-domain brand" id="top"><a href="#top">feedback</a><button type="button" title="Feedback" aria-label="Give feedback" data-site-pet-dot></button><a href="https://sharifhsn.dev/">sharifhsn.dev</a></span>
+    <span class="site-domain brand" id="top"><a href="/">feedback</a><button type="button" title="Feedback" aria-label="Give feedback" data-site-pet-dot></button><a href="https://sharifhsn.dev/">sharifhsn.dev</a></span>
     <a href="https://github.com/sharifhsn/site-feedback/issues/new?title=Feedback+Protocol+discussion" class="repo-link" rel="noopener noreferrer">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <polygon points="7.5,2 16.5,2 22,7.5 22,16.5 16.5,22 7.5,22 2,16.5 2,7.5"></polygon>

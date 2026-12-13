@@ -408,3 +408,29 @@ test("reviewed layout edits retain units and redact sensitive values", async () 
   assert.match(report,/200px/);
   assert.doesNotMatch(report,/user@example.org/);
 });
+
+test("the homepage links all example sites and keeps the protocol addressable", async () => {
+  const get = (path, method = "GET") => worker.fetch(new Request("https://feedback.sharifhsn.dev" + path, {method}), env);
+  const home = await (await get("/")).text();
+  assert.match(home, /<h1>Feedback<\/h1>/);
+  assert.match(home, /href="\/protocol"/);
+  assert.match(home, /data-site="feedback"/);
+  assert.match(home, /mcp --reporter/);
+  assert.match(await (await get("/protocol")).text(), /Feedback Protocol — Working Draft/);
+  for (const scene of ["trail", "contacts", "docs"]) {
+    const path = "/demo/" + scene;
+    assert.ok(home.includes('href="' + path + '"'));
+    assert.ok(home.includes('src="/examples/' + scene + '.jpg"'));
+    const res = await get(path + "?text=DO_NOT_REFLECT");
+    assert.equal(res.status, 200);
+    const html = await res.text();
+    assert.match(html, /createFeedbackInspector/);
+    assert.match(html, /connect-src 'none'/);
+    assert.doesNotMatch(html, /DO_NOT_REFLECT|\/issues|site-pet\.js/);
+    const head = await get(path, "HEAD");
+    assert.equal(head.status, 200);
+    assert.equal(await head.text(), "");
+  }
+  assert.equal((await get("/demo/unknown")).status, 404);
+  assert.equal((await get("/demo/trail", "POST")).status, 404);
+});
