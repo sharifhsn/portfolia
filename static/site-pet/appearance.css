@@ -125,3 +125,13 @@
 }
 /* The VM diagram has dark, embedded SVG labels in both themes. */
 :root[data-appearance=vm][data-theme=dark] .hero img[src$="stack.svg"] {background:#f7f5ed;border-radius:6px}
+:root[data-appearance=juice][data-theme=dark] {background:#101d1e;color:#e2efeb;--ink:#e2efeb;--line:#394c4c;--orange:#ff9c72}
+:root[data-appearance=juice][data-theme=dark] :is(header,.studio,.tools>div,.stations button,.films button) {background:#192a2c}
+:root[data-appearance=juice][data-theme=dark] :is(.small,.detail,.keyval,.note,footer,.readout) {color:#b6c8c4}
+:root[data-appearance=juice][data-theme=dark] :is(button[aria-pressed=true],.undo) {background:#bde6d6;color:#153431}
+:root[data-appearance=juice][data-theme=dark] .undo:disabled {background:#314141;color:#b5c4c2}
+@media(max-width:550px) {
+  :root[data-appearance=juice] header {display:grid;grid-template-columns:1fr auto;gap:4px;padding-block:6px}
+  :root[data-appearance=juice] header nav {grid-area:2/1/3/3;margin-left:0}
+  :root[data-appearance=juice] header .appearance-switch {grid-area:1/2}
+}

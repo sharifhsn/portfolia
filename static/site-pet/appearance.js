@@ -6,7 +6,7 @@
   const targets = {
     main: '.site-header nav', riir: 'header .head nav', wedeo: 'header .meta-links',
     cargo: 'header .bar-right', vm: 'header nav', lev: 'header nav',
-    triage: 'header.bar', passkey: 'header nav'
+    triage: 'header.bar', juice: 'header', passkey: 'header nav'
   };
   const native = ['imre','bomain','softmap','areweguiyet'].includes(site);
   if ((!native && !Object.hasOwn(targets,site)) || root.hasAttribute('data-appearance')) return;

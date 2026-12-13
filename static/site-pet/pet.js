@@ -37,10 +37,11 @@
   document.head.append(css);
 
   // Other sites share the appearance control without a second header.
-  if (!cfg.main && ["riir","cargo","lev","vm","wedeo","triage","areweguiyet","imre","bomain","softmap","passkey"].includes(cfg.site)) {
+  const appearanceSite = cfg.site === "main" && cfg.name === "Juice" ? "juice" : cfg.site;
+  if (!cfg.main && ["juice","riir","cargo","lev","vm","wedeo","triage","areweguiyet","imre","bomain","softmap","passkey"].includes(appearanceSite)) {
     const theme = document.createElement("script");
     theme.src = new URL("appearance.js" + new URL(me.src).search, base).href;
-    theme.dataset.site = cfg.site;
+    theme.dataset.site = appearanceSite;
     const sheet = document.createElement("link");
     sheet.rel = "stylesheet";
     sheet.href = new URL("appearance.css" + new URL(me.src).search, base).href;
