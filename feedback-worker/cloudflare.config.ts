@@ -10,10 +10,10 @@ export default defineConfig({
 	worker: {
 		name: "site-feedback",
 		compatibilityDate: "2026-11-01",
-		entrypoint: "worker.js",
+		entrypoint: "entry.js",
 		workersDev: true,
 		domains: ["feedback.sharifhsn.dev"],
-		exports: { Hub: exports.durableObject({ storage: "sqlite" }) },
+		exports: { Hub: exports.durableObject({ storage: "sqlite" }), RiirGithub: exports.worker() },
 		triggers: [triggers.scheduled({ schedule: "*/15 * * * *" })],
 		env: {
 			REPO: bindings.text("sharifhsn/site-feedback"),
