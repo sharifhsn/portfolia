@@ -396,3 +396,15 @@ test("standalone feedback uses fixed public locations and never reflects query s
     if (res.ok) assert.ok(html.includes("https://" + site + ".sharifhsn.dev/"));
   }
 });
+
+test("reviewed layout edits retain units and redact sensitive values", async () => {
+  const edits = [{property:"width", before:"183.64px", after:"200px"},
+    {property:"text", before:"user@example.org", after:"Updated"}];
+  const r = await post("/issues", {...OLD, v:1, changes:edits, request:"Update layout"});
+  assert.equal(r.status,201);
+  const report=filed.at(-1).body;
+  assert.match(report,/Reviewed changes/);
+  assert.match(report,/183.64px/);
+  assert.match(report,/200px/);
+  assert.doesNotMatch(report,/user@example.org/);
+});

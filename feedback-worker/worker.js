@@ -16,7 +16,7 @@ export { Hub } from "./hub.js";
 function allowedOrigin(origin) {
   try {
     const host = new URL(origin).hostname;
-    return host === "sharifhsn.dev" || host.endsWith(".sharifhsn.dev") || host === "localhost";
+    return origin === "https://feedback-bench.sharif-haason.workers.dev" || host === "sharifhsn.dev" || host.endsWith(".sharifhsn.dev") || host === "localhost";
   } catch {
     return false;
   }
@@ -57,6 +57,8 @@ export default {
     const route = `${request.method} ${pathname}`;
     if (!["POST /issues", "POST /reports/draft", "GET /riir/search", "POST /riir/effort"].includes(route)) return reply(404, { error: "not found" });
     if (!cors["access-control-allow-origin"]) return reply(403, { error: "origin" });
+    const benchOrigin = origin === "https://feedback-bench.sharif-haason.workers.dev";
+    if (benchOrigin && !["POST /reports/draft", "POST /issues"].includes(route)) return reply(403, {error:"origin"});
     if (route === "GET /riir/search") return search(request, env, reply);
     if (route === "POST /riir/effort") return effort(request, env, reply);
 
@@ -68,6 +70,7 @@ export default {
       } catch {
         return reply(400, { error: "json" });
       }
+      if (benchOrigin && draft?.site !== "bench") return reply(403, {error:"origin"});
       if (!SITES.has(draft?.site)) return reply(400, { error: "unknown site" });
       // Its own, looser limit, so opening the composer never uses up the /issues limit.
       if (env.DRAFT_LIMIT) {
@@ -91,6 +94,7 @@ export default {
     }
     if (data.website) return reply(200, { ok: true }); // honeypot
     const site = SITES.has(data.site) ? data.site : null;
+    if (benchOrigin && site !== "bench") return reply(403, {error:"origin"});
     const v1 = data.v === 1;
     const comment = clip(v1 ? (data.request ?? data.comment) : data.comment, 2000).trim(); // their own words: never redacted
     if (!site || !comment) return reply(400, { error: "missing site or comment" });

@@ -186,10 +186,15 @@ export function renderV1({ site, data, page, areaLines, browserLines }) {
   const pick = data.pick && typeof data.pick === "object" ? text(JSON.stringify(data.pick, null, 2), 2000) : "";
   if (pick.length > 2) context.push({ type: "pick", label: "What was picked", json: pick });
 
+  const edits = list(data.changes, 48).filter(e =>
+    typeof e?.property === "string" && /^[a-z-]{1,40}$/.test(e.property) &&
+    typeof e.before === "string" && typeof e.after === "string")
+    .map(e => ({property:e.property, before:text(e.before,600), after:text(e.after,600)}));
   const head = [
     request,
     "",
     ...(answer ? [`**${q.text}**`, answer, ""] : []),
+    ...(edits.length ? ["**Reviewed changes**", "", "```json", fenced(JSON.stringify(edits, null, 2)), "```", ""] : []),
     `**Page:** ${page}`,
     ...areaLines,
   ];

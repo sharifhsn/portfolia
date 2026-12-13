@@ -36,6 +36,15 @@
   css.href = new URL("site-pet.css" + new URL(me.src).search, base).href;
   document.head.append(css);
 
+  // Load the inspector separately so the ordinary feedback form remains usable on failure.
+  const inspectorScript = document.createElement("script");
+  inspectorScript.src = new URL("inspector.js" + new URL(me.src).search, base).href;
+  const inspectorReady = new Promise(resolve => {
+    inspectorScript.onload = () => resolve(window.createFeedbackInspector);
+    inspectorScript.onerror = () => resolve(null);
+  });
+  document.head.append(inspectorScript);
+
   const h = (tag, props = {}, ...kids) => {
     const el = document.createElement(tag);
     for (const [k, v] of Object.entries(props)) {
@@ -92,6 +101,7 @@
   }
 
   function toggle(open = panel.hidden) {
+    if (inspector?.active() || !composer.hidden) closeComposer();
     if (!open) stopPicking();
     panel.hidden = !open;
     trigger.setAttribute("aria-expanded", String(open));
@@ -176,10 +186,10 @@
     if (ours(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
-    if (picking && !dragged && lastType !== "touch") compose(hovered || e.target, pickAt(e.clientX, e.clientY));
+    if (picking && !dragged && lastType !== "touch") compose(e.target, pickAt(e.clientX, e.clientY));
     dragged = false;
   }
-  function onKey(e) { if (e.key === "Escape") { stopPicking(); closeComposer(); greet(); } }
+  function onKey(e) { if (e.key === "Escape" && !inspector?.active()) { stopPicking(); closeComposer(); greet(); } }
 
   function startPicking() {
     picking = true;
@@ -440,8 +450,28 @@
     if (mic && !keyboardDictation) { mic.setAttribute("aria-pressed", "false"); mic.setAttribute("aria-label", "Dictate"); }
   }
 
+  let inspector;
+  let edits = [];
+  let selectionVersion = 0;
+  const editList = h("div", { class:"sp-edits", hidden:true });
+  const editAgain = btn("Edit selection", () => {
+    stopDictation();
+    composer.hidden = true;
+    inspector.show();
+  });
+  editAgain.hidden = true;
+  function reviewEdits(changes) {
+    edits = changes.map(({property,before,after}) => ({property,before:redact(before),after:redact(after)}));
+    editList.replaceChildren(...edits.map(({property,before,after}) =>
+      h("div", {}, h("strong", {}, property), " ", h("del", {}, before), " → ", h("ins", {}, after || "(empty)"))));
+    editList.hidden = !edits.length;
+    editAgain.hidden = false;
+    draft(note.value);
+    openComposer(selectedRect, true);
+  }
+  let selectedRect;
   const composer = h("form", { class: "sp-composer", hidden: true, onsubmit: (e) => { e.preventDefault(); submit(); } },
-    quote, note, ask, ctxBox, trap, status, h("div", { class: "sp-actions" }, mic, btn("Cancel", () => { closeComposer(); greet(); toggle(true); }), send));
+    quote, note, editList, editAgain, ask, ctxBox, trap, status, h("div", { class: "sp-actions" }, mic, btn("Cancel", () => { closeComposer(); greet(); toggle(true); }), send));
   document.body.append(composer);
   let target = null;
 
@@ -491,14 +521,31 @@
     } catch { return null; }
   }
 
-  function compose(el, pick) {
+  async function compose(el, pick) {
     stopPicking();
     region = null;
     box.hidden = true;
+    const version = ++selectionVersion;
+    const sensitive = el?.closest("input, textarea, select, [contenteditable], [data-private], [data-feedback-private]");
+    if (sensitive) { el = null; pick = null; }
     target = describe(el);
     if (pick) { target.text = pick.text; target.pick = pick.data; }
     quote.textContent = target.text || (el ? `<${el.localName}>` : "The whole page");
-    openComposer(el ? el.getBoundingClientRect() : null);
+    selectedRect = el?.getBoundingClientRect();
+    if (el instanceof HTMLElement && !el.matches("html,body,script,style,iframe,link,meta")) {
+      const create = window.createFeedbackInspector || await Promise.race([
+        inspectorReady, new Promise(resolve => setTimeout(resolve, 1800))]);
+      if (version !== selectionVersion) return;
+      if (create && el.isConnected) {
+        try {
+          inspector ||= create({note, review:reviewEdits, close:() => { closeComposer(); toggle(true); }});
+          note.value = draft();
+          inspector.inspect(el, el.childNodes.length === 1 ? redact(el.innerText || "").trim() : "");
+          return;
+        } catch { inspector?.clear(); }
+      }
+    }
+    openComposer(selectedRect);
   }
   function composeRegion() {
     stopPicking();
@@ -507,12 +554,12 @@
     quote.textContent = under.text || `The marked area, ${Math.round(region.w)} × ${Math.round(region.h)}`;
     openComposer(box.getBoundingClientRect());
   }
-  function openComposer(r) {
+  function openComposer(r, fromInspector = false) {
     status.textContent = "";
-    note.value = draft();
+    if (!fromInspector) note.value = draft();
     send.disabled = false;
     composer.hidden = false;
-    prepareContext();
+    if (!fromInspector || !composer.hasAttribute("data-prepared")) { composer.setAttribute("data-prepared", ""); prepareContext(); }
     const top = r ? Math.min(r.bottom + 8, innerHeight - composer.offsetHeight - 12) : innerHeight / 2 - composer.offsetHeight / 2;
     const left = r ? Math.min(Math.max(12, r.left), innerWidth - composer.offsetWidth - 12) : innerWidth / 2 - composer.offsetWidth / 2;
     Object.assign(composer.style, { top: `${Math.max(12, top)}px`, left: `${Math.max(12, left)}px` });
@@ -532,7 +579,14 @@
   new ResizeObserver(keepInView).observe(composer);
   composer.addEventListener("toggle", keepInView, true); // <details> opening or closing
   addEventListener("resize", keepInView);
-  function closeComposer() { stopDictation(); ctxGen++; composer.hidden = true; box.hidden = true; region = null; }
+  function closeComposer() {
+    selectionVersion++;
+    inspector?.clear();
+    composer.removeAttribute("data-prepared");
+    edits = [];
+    editList.replaceChildren();
+    editList.hidden = editAgain.hidden = true;
+    stopDictation(); ctxGen++; composer.hidden = true; box.hidden = true; region = null; }
 
   // Page details ------------------------------------------------------------
   // site-pet.js records console errors, uncaught errors, blocked content and
@@ -675,7 +729,7 @@
     for (const w of plan.wants) {
       try { const item = await gather(w); if (item) items.push({ want: w, item, on: true }); } catch {}
     }
-    if (gen !== ctxGen || composer.hidden) return;
+    if (gen !== ctxGen) return;
     fit(items);
     ctxItems = items;
     if (plan.request?.label) note.placeholder = String(plan.request.label);
@@ -689,7 +743,7 @@
   }
 
   async function submit() {
-    const comment = note.value.trim();
+    const comment = note.value.trim() || (edits.length ? "Update " + edits.map(e => e.property).join(", ") : "");
     if (!comment) { status.textContent = "Write a note first."; note.focus(); return; }
     stopDictation();
     send.disabled = true;
@@ -703,6 +757,7 @@
           viewport: `${innerWidth}×${innerHeight}`, website: trap.value,
           ...(target.pick && { pick: target.pick }),
           v: 1, request: comment,
+          ...(edits.length && { changes: edits }),
           ...(question && answer.value.trim() && { answer: { id: question.id, text: answer.value.trim() } }),
           context: ctxItems.filter((c) => c.on).map((c) => c.item),
           ...(region && {
