@@ -190,7 +190,7 @@ export function renderV1({ site, data, page, areaLines, browserLines }) {
     typeof e?.property === "string" && /^[a-z-]{1,40}$/.test(e.property) &&
     typeof e.before === "string" && typeof e.after === "string")
     .map(e => {
-      const limit = e.property === "text" ? 4000 : 600;
+      const limit = ["text", "formatting"].includes(e.property) ? 4000 : 600;
       return {property:e.property, before:text(e.before,limit), after:text(e.after,limit)};
     });
   const head = [

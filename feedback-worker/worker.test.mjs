@@ -472,3 +472,13 @@ test("reviewed paragraphs reach GitHub past the old 600-character cutoff", async
   const body = filed.at(-1).body;
   assert.ok(body.includes(before) && body.includes(after));
 });
+
+test("reviewed inline formatting retains long excerpts and redacts private text", async () => {
+  const after = 'Italic “' + 'Word '.repeat(190) + 'final phrase”';
+  const changes = [{property:"formatting", before:"Bold “user@example.org”", after}];
+  const res = await post("/issues", {...OLD, v:1, changes});
+  assert.equal(res.status, 201);
+  const body = filed.at(-1).body;
+  assert.ok(body.includes(after) && body.includes('"formatting"'));
+  assert.doesNotMatch(body,/user@example.org/);
+});

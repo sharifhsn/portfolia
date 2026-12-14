@@ -145,9 +145,18 @@ if (sample==='contacts') {
   root.getElementById('adjust').click()
   root.getElementById('description').blur()
 } else {
-  const text = root.getElementById('edit-text')
-  text.value = sample==='docs' ? 'npx vite' : 'North Pass Trail'
-  text.dispatchEvent(new Event('input'))
+  const value = sample==='docs' ? 'npx vite' : 'North Pass Trail'
+  if (target.isContentEditable) {
+    target.textContent = value
+    target.dispatchEvent(new Event('input'))
+  } else {
+    // Older cached inspectors still expect their own field.
+    const field = root.getElementById('edit-text')
+    if (field) {
+      field.value = value
+      field.dispatchEvent(new Event('input'))
+    }
+  }
   if (sample==='docs') root.getElementById('reviewEdits').click()
 }
 </script></body></html>`

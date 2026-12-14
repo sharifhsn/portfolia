@@ -37,6 +37,7 @@ function buildInspector({ root, icons, css, note, review, close }) {
     <div id="drag"><span id="tag"></span>
     <button id="undoEdit" class="round" title="Undo" aria-label="Undo" disabled>${icons['arrow-back-up']}</button>
     <button id="redoEdit" class="round" title="Redo" aria-label="Redo" disabled>${icons['arrow-forward-up']}</button>${icons['grip-horizontal']}</div>
+    <div role="toolbar" id="formats" aria-label="Text formatting" hidden></div>
     <div id="fields"></div>
     <output id="message"></output>
     <footer>
@@ -56,7 +57,8 @@ function buildInspector({ root, icons, css, note, review, close }) {
     description = $('#description'),
     message = $('#message')
   const outline = $('#outline')
-  let element,
+  let editor,
+    element,
     inlineStyle,
     lastStyle,
     originalShown = false,
@@ -75,7 +77,7 @@ function buildInspector({ root, icons, css, note, review, close }) {
     ratio
   function snapshot() {
     history.splice(cursor + 1)
-    history.push(new Map(edits))
+    history.push({ values: new Map(edits), tree: editor?.state })
     if (history.length > 100) history.shift()
     cursor = history.length - 1
     historyButtons()
@@ -88,8 +90,17 @@ function buildInspector({ root, icons, css, note, review, close }) {
     if (!history[index]) return
     cursor = index
     if (originalShown) compare(false)
-    for (const [prop, field] of controls)
-      field.set(history[index].get(prop) ?? originals.get(prop).value)
+    const { values, tree } = history[index]
+    for (const [prop, field] of controls) field.set(values.get(prop) ?? originals.get(prop).value)
+    if (editor) {
+      editor.load(tree)
+      for (const key of ['text', 'formatting']) {
+        if (values.has(key)) edits.set(key, values.get(key))
+        else edits.delete(key)
+      }
+      $('#compare').disabled = !edits.size
+      highlight()
+    }
     historyButtons()
   }
   $('#undoEdit').onclick = () => replay(cursor - 1)
@@ -105,7 +116,7 @@ function buildInspector({ root, icons, css, note, review, close }) {
   }
   // Match the visible paragraph to its text nodes before offering it to a client.
   // Only the client's approved string is eligible for the editor.
-  function paragraph(el) {
+  function paragraphText(el) {
     if (el.localName !== 'p' || el.textContent.length > 16000) return
     const blocked =
       '[hidden],[aria-hidden="true"],[contenteditable],[data-private],[data-feedback-private]'
@@ -113,38 +124,19 @@ function buildInspector({ root, icons, css, note, review, close }) {
     const baseStyle = getComputedStyle(el)
     if (baseStyle.display === 'none' || baseStyle.visibility !== 'visible' || baseStyle.opacity === '0')
       return
-    const runs = []
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT)
-    const collapse = !['pre', 'pre-wrap', 'break-spaces'].includes(baseStyle.whiteSpace)
-    let value = '',
-      breaks = 0
-    while (walker.nextNode()) {
-      const node = walker.currentNode
-      if (node.nodeType === Node.ELEMENT_NODE) {
-        // Decorative link icons have no editable text. Leave the image and its attributes in place.
-        if (node.matches('img[alt=""]')) continue
-        if (
-          !node.matches(
-            'a,abbr,b,bdi,bdo,br,cite,code,del,em,i,ins,kbd,mark,q,s,samp,small,span,strong,sub,sup,time,u,var,wbr',
-          )
+
+    for (const node of el.querySelectorAll('*')) {
+      if (node.matches('img[alt=""]')) continue
+      if (
+        !node.matches(
+          'a,abbr,b,bdi,bdo,br,cite,code,del,em,i,ins,kbd,mark,q,s,samp,small,span,strong,sub,sup,time,u,var,wbr',
         )
-          return
-        const style = getComputedStyle(node)
-        if (style.display === 'none' || style.visibility !== 'visible' || style.opacity === '0') return
-        if (node.localName === 'br') {
-          value = value.replace(/ +$/, '') + '\n'
-          breaks++
-        }
-        continue
-      }
-      let part = node.data
-      if (collapse) part = part.replace(/[ \t\r\n\f]+/g, ' ')
-      if (!value || /[ \n]$/.test(value)) part = part.replace(/^ +/, '')
-      if (!part) continue
-      runs.push({ node, original: node.data, start: value.length, breaks })
-      value += part
+      )
+        return
+      const style = getComputedStyle(node)
+      if (style.display === 'none' || style.visibility !== 'visible' || style.opacity === '0') return
     }
-    value = value.trimEnd()
+    const value = visibleText(el)
     const compact = (str) => str.replace(/\s+/g, ' ').trim()
     if (
       !value ||
@@ -152,89 +144,406 @@ function buildInspector({ root, icons, css, note, review, close }) {
       compact(value).toLowerCase() !== compact(el.innerText).toLowerCase()
     )
       return
-    return { value, runs }
-  }
-  function paragraphText(el) {
-    return paragraph(el)?.value
+    return value
   }
 
-  // Keep the original elements, event listeners and node identities. Map unchanged
-  // prefixes and suffixes back to their runs. Insert replacement text into the
-  // affected run; stable inline phrases in the middle remain anchored too.
-  function previewText(saved, next) {
-    const { runs, value } = saved
-    const previous = rendered.get('text')
-    if (
-      runs.some(
-        ({ node, original }, i) => !element.contains(node) || node.data !== (previous?.[i] ?? original),
-      )
-    )
+  function visibleText(el) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT)
+    const collapse = !['pre', 'pre-wrap', 'break-spaces'].includes(getComputedStyle(el).whiteSpace)
+    let value = ''
+    while (walker.nextNode()) {
+      const node = walker.currentNode
+      if (node.nodeName === 'BR') value = value.replace(/ +$/, '') + '\n'
+      if (node.nodeType !== Node.TEXT_NODE) continue
+      let part = collapse ? node.data.replace(/[ \t\r\n\f]+/g, ' ') : node.data
+      if (!value || /[ \n]$/.test(value)) part = part.replace(/^ +/, '')
+      value += part
+    }
+    return value.trimEnd()
+  }
+  // Save node references rather than markup. Undo and cancel put the original
+  // links, icons and event listeners back without parsing visitor-supplied HTML.
+  function capture(node) {
+    return node.nodeType === Node.ELEMENT_NODE
+      ? { node, children: Array.from(node.childNodes, capture) }
+      : { node, data: node.data }
+  }
+  function matches({ node, children, data }) {
+    return children
+      ? children.length === node.childNodes.length &&
+          children.every((part, i) => node.childNodes[i] === part.node && matches(part))
+      : data === node.data
+  }
+  function restoreTree(state) {
+    const { node, children, data } = state
+    if (!children) {
+      if (node.data !== data) node.data = data
       return
-    let start = 0,
-      end = value.length
-    const delta = next.length - value.length
-    while (start < value.length && value[start] === next[start]) start++
-    while (end > start && end + delta > start && value[end - 1] === next[end + delta - 1]) end--
-    const lineStarts = Array.from(next.matchAll(/\n/g), (match) => match.index + 1)
-    const spans = runs.map(({ start }, i) => [start, runs[i + 1]?.start ?? value.length])
-    const boundaries = [0]
-    for (let i = 1; i < runs.length; i++) {
-      const at = runs[i].start
-      let offset = at <= start ? at : at >= end ? at + delta : end + delta
-      if (at > start && at < end) {
-        const part = value.slice(at, spans[i][1])
-        const found = part.trim() ? next.indexOf(part, start) : -1
-        if (found !== -1 && found < end + delta) offset = found
-        else if (i > 1 && boundaries[i - 1] < end + delta) {
-          const last = value.slice(...spans[i - 1])
-          if (next.startsWith(last, boundaries[i - 1])) offset = boundaries[i - 1] + last.length
+    }
+    if (
+      children.length !== node.childNodes.length ||
+      children.some((child, i) => child.node !== node.childNodes[i])
+    )
+      node.replaceChildren(...children.map((child) => child.node))
+    for (const child of children) restoreTree(child)
+  }
+
+  const marks = {
+    strong: ['Bold', 'strong,b', 'B'],
+    em: ['Italic', 'em,i', 'I'],
+    u: ['Underline', 'u', 'U'],
+    s: ['Strikethrough', 's,strike', 'S'],
+    code: ['Inline code', 'code', '</>'],
+    clear: ['Clear formatting', 'strong,b,em,i,u,s,strike,code', 'Tx'],
+  }
+  const toolbar = $('#formats')
+  for (const [tag, [label, , symbol]] of Object.entries(marks)) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.dataset.mark = tag
+    button.textContent = symbol
+    button.title = button.ariaLabel = label
+    button.onmousedown = (e) => e.preventDefault()
+    button.onclick = () => editor?.format(tag)
+    toolbar.append(button)
+  }
+
+  function inlineEditor(el, approved) {
+    const initial = capture(el)
+    const limit = el.localName === 'p' ? 4000 : 600
+    const selection = () => el.ownerDocument.getSelection()
+    const spellcheck = el.getAttribute('spellcheck')
+    const focusSheet = new CSSStyleSheet()
+    focusSheet.replaceSync(
+      '[data-feedback-writing]:focus {outline:none!important} [data-feedback-writing], [data-feedback-writing] * {cursor:text!important;user-select:text!important}',
+    )
+    const originalEditable = el.getAttribute('contenteditable')
+    let current = initial,
+      active,
+      savedRange,
+      composing = false
+    const plain = el.matches('pre,code,kbd,samp')
+    const buttons = Array.from(toolbar.querySelectorAll('button'))
+    function annotations() {
+      // Only visible words and named marks leave the editor, never attributes or URLs.
+      const parts = []
+      for (const node of el.querySelectorAll('strong,b,em,i,u,s,strike,code,a')) {
+        const label =
+          node.localName === 'a'
+            ? 'Link'
+            : Object.values(marks).find(([, selector]) => node.matches(selector))[0]
+        const words = node.textContent.replace(/\s+/g, ' ').trim()
+        if (words) parts.push(label + ' “' + words + '”')
+      }
+      return parts.join('\n') || 'Plain text'
+    }
+    const originalFormat = annotations()
+    originals.set('text', { value: approved })
+    originals.set('formatting', { value: originalFormat })
+    function rangeInEditor() {
+      const sel = selection()
+      if (!sel?.rangeCount) return
+      const r = sel.getRangeAt(0)
+      if (el.contains(r.commonAncestorContainer)) return r
+    }
+    function select(r) {
+      el.focus({ preventScroll: true })
+      const sel = selection()
+      sel.removeAllRanges()
+      sel.addRange(r)
+      track()
+    }
+    function selectedText(range) {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      const nodes = []
+      while (walker.nextNode()) {
+        const node = walker.currentNode
+        if (!range.intersectsNode(node)) continue
+        const start = node === range.startContainer ? range.startOffset : 0
+        const end = node === range.endContainer ? range.endOffset : node.length
+        if (end > start) nodes.push({ node, start, end })
+      }
+      return nodes
+    }
+    function parentMark(node, selector) {
+      const match = node.parentElement?.closest(selector)
+      if (match && match !== el && el.contains(match)) return match
+    }
+    function track() {
+      const range = rangeInEditor()
+      if (range) savedRange = range.cloneRange()
+      if (panel.classList.contains('compact') && range) position()
+      const nodes = savedRange && !savedRange.collapsed ? selectedText(savedRange) : []
+      for (const button of buttons) {
+        const tag = button.dataset.mark
+        const selector = marks[tag][1]
+        const marked = nodes.filter(({ node }) => parentMark(node, selector)).length
+        button.disabled = originalShown || !nodes.length || (tag === 'clear' && !marked)
+        if (tag !== 'clear')
+          button.setAttribute('aria-pressed', String(!!marked && marked === nodes.length))
+      }
+    }
+    function update(prop, value) {
+      if (value === originals.get(prop).value) edits.delete(prop)
+      else edits.set(prop, value)
+    }
+    function record() {
+      if (!active || composing) return
+      const text =
+        el.localName === 'p' ? visibleText(el) : el.querySelector('br') ? el.innerText : el.textContent
+      const format = annotations()
+      if (
+        text.length > limit ||
+        (format !== originalFormat && Math.max(format.length, originalFormat.length) > 4000)
+      ) {
+        restoreTree(current)
+        message.textContent = 'Selection too long'
+        return
+      }
+      message.textContent = ''
+      update('text', text)
+      update('formatting', format)
+      current = capture(el)
+      snapshot()
+      $('#compare').disabled = !edits.size
+      highlight()
+      track()
+    }
+    // Remove a mark from just the selected portion. The two remaining
+    // fragments retain their original styling, even inside nested emphasis.
+    function unmark(node, mark) {
+      let part = node
+      while (part !== mark) {
+        const parent = part.parentNode
+        const right = parent.cloneNode(false)
+        right.removeAttribute('id')
+        while (part.nextSibling) right.append(part.nextSibling)
+        if (right.hasChildNodes()) parent.after(right)
+        if (parent === mark) parent.after(part)
+        else {
+          const middle = parent.cloneNode(false)
+          middle.removeAttribute('id')
+          parent.after(middle)
+          middle.append(part)
+          part = middle
+        }
+        if (!parent.hasChildNodes()) parent.remove()
+        if (parent === mark) break
+      }
+    }
+    function format(tag) {
+      if (!active || plain || composing || !savedRange || savedRange.collapsed || !matches(current))
+        return
+      const selector = marks[tag][1]
+      const nodes = selectedText(savedRange)
+      const remove = tag === 'clear' || nodes.every(({ node }) => parentMark(node, selector))
+      for (const item of nodes) {
+        let { node, start, end } = item
+        if (end < node.length) node.splitText(end)
+        if (start) node = node.splitText(start)
+        item.node = node
+        let mark = parentMark(node, selector)
+        if (remove) {
+          while (mark) {
+            unmark(node, mark)
+            mark = parentMark(node, selector)
+          }
+        } else if (!mark) {
+          const wrapper = document.createElement(tag)
+          node.before(wrapper)
+          wrapper.append(node)
         }
       }
-      if (runs[i].breaks > runs[i - 1].breaks) offset = lineStarts[runs[i].breaks - 1] ?? offset
-      boundaries.push(Math.max(boundaries[i - 1], offset))
+      if (!nodes.length) return
+      const range = document.createRange()
+      range.setStart(nodes[0].node, 0)
+      range.setEnd(nodes.at(-1).node, nodes.at(-1).node.length)
+      select(range)
+      record()
     }
-    boundaries.push(next.length)
-    const parts = runs.map(({ node }, i) => {
-      let part = next.slice(boundaries[i], boundaries[i + 1])
-      if (runs[i + 1]?.breaks > runs[i].breaks) part = part.replace(/\n+$/, '')
-      node.data = part
-      return part
-    })
-    rendered.set('text', parts)
-  }
-  function restore(property) {
-    const saved = originals.get(property)
-    if (!rendered.has(property)) return
-    if (element.getAttribute('style') !== lastStyle) inlineStyle = undefined
-    if (property === 'text') {
-      saved.runs.forEach(({ node, original }, i) => {
-        if (element.contains(node) && node.data === rendered.get(property)[i]) node.data = original
+    function insert(text, range = rangeInEditor()) {
+      if (!range) return
+      const inserting = range.collapsed
+      range.deleteContents()
+      let node = range.startContainer
+      // A caret right after the last letter of an inline mark often belongs
+      // to its text node. New prose at that boundary belongs to the parent.
+      if (inserting && node.nodeType === Node.TEXT_NODE && range.startOffset === node.length) {
+        while (node.parentNode !== el && !node.nextSibling) node = node.parentNode
+        range.setStartAfter(node)
+      }
+      const frag = document.createDocumentFragment()
+      const lines = text.replace(/\r\n?/g, '\n').split('\n')
+      for (const [i, line] of lines.entries()) {
+        if (i) frag.append(document.createElement('br'))
+        if (line) frag.append(document.createTextNode(line))
+      }
+      const last = frag.lastChild
+      if (last) {
+        range.insertNode(frag)
+        if (last.nodeType === Node.TEXT_NODE) range.setStart(last, last.length)
+        else range.setStartAfter(last)
+      }
+      range.collapse(true)
+      select(range)
+      record()
+    }
+    function before(e) {
+      e.stopImmediatePropagation()
+      if (!e.cancelable || composing || e.isComposing) return
+      const type = e.inputType
+      if (type === 'insertText' && e.data != null) {
+        const range = rangeInEditor()
+        const at = range?.startContainer
+        if (
+          !range ||
+          !range.collapsed ||
+          at.nodeType !== Node.TEXT_NODE ||
+          range.startOffset !== at.length ||
+          at.parentNode === el ||
+          at.nextSibling
+        )
+          return
+        e.preventDefault()
+        insert(e.data, range)
+      } else if (type === 'insertParagraph' || type === 'insertLineBreak') {
+        e.preventDefault()
+        insert('\n')
+      } else if (type === 'historyUndo' || type === 'historyRedo') {
+        e.preventDefault()
+        replay(cursor + (type === 'historyUndo' ? -1 : 1))
+      } else if (type.startsWith('format')) {
+        e.preventDefault()
+        const tag = {
+          formatBold: 'strong',
+          formatItalic: 'em',
+          formatUnderline: 'u',
+          formatStrikeThrough: 's',
+        }[type]
+        if (tag) format(tag)
+      } else if (
+        !type.startsWith('delete') &&
+        !['insertText', 'insertCompositionText', 'insertReplacementText'].includes(type)
+      )
+        e.preventDefault()
+    }
+    function key(e) {
+      e.stopImmediatePropagation()
+      if (e.isComposing) return
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        $('#discard').click()
+        return
+      }
+      if (!e.ctrlKey && !e.metaKey) return
+      const key = e.key.toLowerCase()
+      const tag = { b: 'strong', i: 'em', u: 'u' }[key]
+      if (tag) {
+        e.preventDefault()
+        track()
+        format(tag)
+      }
+      if (key === 'z' || key === 'y') {
+        e.preventDefault()
+        replay(cursor + (e.shiftKey || key === 'y' ? 1 : -1))
+      }
+    }
+    const stop = (e) => {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+    }
+    function mount() {
+      if (active || !el.isConnected || !matches(initial)) return
+      restoreTree(current)
+      active = new AbortController()
+      const listen = (target, type, fn) =>
+        target.addEventListener(type, fn, { capture: true, signal: active.signal })
+      el.setAttribute('spellcheck', 'false')
+      el.setAttribute('data-feedback-writing', '')
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, focusSheet]
+      el.setAttribute('contenteditable', 'true')
+      listen(el, 'focus', position)
+      listen(el, 'blur', () => requestAnimationFrame(position))
+      listen(el, 'keydown', key)
+      listen(el, 'beforeinput', before)
+      listen(el, 'input', (e) => {
+        e.stopImmediatePropagation()
+        record()
       })
-    } else if (
+      listen(el, 'compositionstart', () => {
+        composing = true
+      })
+      listen(el, 'compositionend', () => {
+        composing = false
+        record()
+      })
+      listen(el, 'paste', (e) => {
+        stop(e)
+        const text = e.clipboardData?.getData('text/plain')
+        if (text) insert(text)
+      })
+      for (const type of ['click', 'auxclick', 'dragstart', 'drop', 'dragover']) listen(el, type, stop)
+      listen(document, 'selectionchange', track)
+      toolbar.hidden = plain
+      track()
+    }
+    function unmount() {
+      if (!active) return
+      active.abort()
+      panel.classList.remove('compact')
+      active = null
+      savedRange = null
+      composing = false
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== focusSheet)
+      el.removeAttribute('data-feedback-writing')
+      if (spellcheck == null) el.removeAttribute('spellcheck')
+      else el.setAttribute('spellcheck', spellcheck)
+      if (originalEditable == null) el.removeAttribute('contenteditable')
+      else el.setAttribute('contenteditable', originalEditable)
+      if (matches(current)) restoreTree(initial)
+      track()
+    }
+    function load(state) {
+      if (!active || !matches(current)) return
+      current = state
+      savedRange = null
+      restoreTree(current)
+      track()
+    }
+    return {
+      mount,
+      unmount,
+      format,
+      load,
+      get state() {
+        return current
+      },
+    }
+  }
+
+  function restore(property) {
+    if (!rendered.has(property)) return
+    const saved = originals.get(property)
+    if (element.getAttribute('style') !== lastStyle) inlineStyle = undefined
+    if (
       element.style.getPropertyValue(property) === rendered.get(property) &&
       element.style.getPropertyPriority(property) === 'important'
-    ) {
+    )
       element.style.setProperty(property, saved.inline, saved.priority)
-    }
     rendered.delete(property)
-    if (property !== 'text') {
-      lastStyle = element.getAttribute('style')
-      if (![...rendered.keys()].some((p) => p !== 'text') && inlineStyle !== undefined) {
-        if (inlineStyle === null) element.removeAttribute('style')
-        else element.setAttribute('style', inlineStyle)
-        lastStyle = inlineStyle
-      }
+    lastStyle = element.getAttribute('style')
+    if (!rendered.size && inlineStyle !== undefined) {
+      if (inlineStyle === null) element.removeAttribute('style')
+      else element.setAttribute('style', inlineStyle)
+      lastStyle = inlineStyle
     }
   }
   function apply(property, value) {
-    if (property === 'text') {
-      previewText(originals.get(property), value)
-    } else {
-      if (element.getAttribute('style') !== lastStyle) inlineStyle = undefined
-      element.style.setProperty(property, value, 'important')
-      lastStyle = element.getAttribute('style')
-      rendered.set(property, element.style.getPropertyValue(property))
-    }
+    if (!controls.has(property)) return
+    if (element.getAttribute('style') !== lastStyle) inlineStyle = undefined
+    element.style.setProperty(property, value, 'important')
+    lastStyle = element.getAttribute('style')
+    rendered.set(property, element.style.getPropertyValue(property))
   }
   function highlight() {
     if (panel.hidden || !element) return
@@ -250,6 +559,8 @@ function buildInspector({ root, icons, css, note, review, close }) {
   }
   function compare(original) {
     originalShown = original
+    if (original) editor?.unmount()
+    else editor?.mount()
     for (const [prop, value] of edits) original ? restore(prop) : apply(prop, value)
     $('#compare').setAttribute('aria-pressed', String(original))
     $('#compare').innerHTML = original ? icons['eye-off'] : icons.eye
@@ -272,22 +583,11 @@ function buildInspector({ root, icons, css, note, review, close }) {
     name.append(key, reset)
     const box = document.createElement('div')
     box.className = 'value'
-    const control = document.createElement(
-      kind === 'select' ? 'select' : kind === 'text' ? 'textarea' : 'input',
-    )
+    const control = document.createElement(kind === 'select' ? 'select' : 'input')
     control.id = 'edit-' + prop
     key.htmlFor = control.id
     if (kind === 'select') {
       for (const option of new Set([value, ...extra.options])) control.add(new Option(option, option))
-    } else if (kind === 'text') {
-      const prose = element.localName === 'p'
-      control.maxLength = prose ? 4000 : 600
-      line.classList.toggle('paragraph', prose)
-      control.rows = prose
-        ? Math.max(3, Math.min(9, Math.ceil(value.length / 34)))
-        : value.includes('\n')
-          ? 4
-          : 1
     } else if (kind === 'length') {
       control.type = 'text'
       control.inputMode = 'decimal'
@@ -333,14 +633,11 @@ function buildInspector({ root, icons, css, note, review, close }) {
         picker.style.background = v
       } else picker.value = v
     }
-    const saved =
-      prop === 'text'
-        ? { runs: extra.runs, value }
-        : {
-            value,
-            inline: element.style.getPropertyValue(prop),
-            priority: element.style.getPropertyPriority(prop),
-          }
+    const saved = {
+      value,
+      inline: element.style.getPropertyValue(prop),
+      priority: element.style.getPropertyPriority(prop),
+    }
     originals.set(prop, saved)
     function update() {
       showUnit()
@@ -350,7 +647,6 @@ function buildInspector({ root, icons, css, note, review, close }) {
       control.setCustomValidity('')
       if (
         control.value !== inputValue(value) &&
-        prop !== 'text' &&
         (!control.value ||
           !control.validity.valid ||
           !CSS.supports(prop, v) ||
@@ -496,7 +792,7 @@ function buildInspector({ root, icons, css, note, review, close }) {
     event.preventDefault()
   }
   function position() {
-    if (panel.hidden) return
+    if (panel.hidden || !element) return
     highlight()
     const viewport = window.visualViewport
     const left = (viewport?.offsetLeft || 0) + 12,
@@ -504,13 +800,30 @@ function buildInspector({ root, icons, css, note, review, close }) {
     const right =
       left + Math.min(document.documentElement.clientWidth, viewport?.width || innerWidth) - 24
     const bottom = top + (viewport?.height || innerHeight) - 24
+    // Keep typing space above the phone keyboard even for tall paragraphs.
+    const compact =
+      editor &&
+      !originalShown &&
+      document.activeElement === element &&
+      bottom - top < 490 &&
+      right - left < 700
+    panel.classList.toggle('compact', !!compact)
     panel.style.width = Math.min(size?.width ?? 364, right - left) + 'px'
     panel.style.height = size && !fields.hidden ? size.height + 'px' : 'auto'
     const b = element.getBoundingClientRect()
     let x = panel.offsetLeft,
       y = panel.offsetTop,
       limit = bottom - top
-    if (!detached && !size) {
+    if (compact) {
+      const caret = document.getSelection()
+      const box =
+        caret?.rangeCount && element.contains(caret.anchorNode)
+          ? caret.getRangeAt(0).getBoundingClientRect()
+          : b
+      panel.style.height = 'auto'
+      x = left
+      y = (box.top + box.bottom) / 2 > (top + bottom) / 2 ? top : bottom
+    } else if (!detached && !size) {
       if (b.right + panel.offsetWidth + 14 <= right) {
         x = b.right + 14
         y = b.top
@@ -521,7 +834,7 @@ function buildInspector({ root, icons, css, note, review, close }) {
         x = b.left
         const above = b.top - top - 12,
           below = bottom - b.bottom - 12
-        if (Math.max(above, below) >= 225) {
+        if (Math.max(above, below) >= (editor ? 195 : 225)) {
           limit = Math.max(above, below)
           y =
             below >= above
@@ -614,6 +927,7 @@ function buildInspector({ root, icons, css, note, review, close }) {
   }
   function hide() {
     stopMic()
+    editor?.unmount()
     for (const property of edits.keys()) restore(property)
     panel.hidden = outline.hidden = true
     outline.classList.remove('active')
@@ -633,6 +947,8 @@ function buildInspector({ root, icons, css, note, review, close }) {
     originals.clear()
     rendered.clear()
     fields.replaceChildren()
+    editor = null
+    toolbar.hidden = true
     element = null
   }
   $('#discard').onclick = () => {
@@ -665,11 +981,18 @@ function buildInspector({ root, icons, css, note, review, close }) {
     section('Appearance', true)
     const node =
       el.childNodes.length === 1 && el.firstChild.nodeType === Node.TEXT_NODE ? el.firstChild : null
-    if (el.localName === 'p') {
-      const copy = text && paragraph(el)
-      if (copy && copy.value === text) row('text', 'Text', copy.value, 'text', copy)
-    } else if (node && text && text === node.data.trim() && node.length <= 600)
-      row('text', 'Text', node.data, 'text', { runs: [{ node, original: node.data, start: 0 }] })
+    const safe =
+      !el.closest(
+        'input,textarea,select,[data-feedback-writing],[hidden],[aria-hidden="true"],[contenteditable],[data-private],[data-feedback-private]',
+      ) &&
+      el.matches(
+        'p,h1,h2,h3,h4,h5,h6,li,dt,dd,figcaption,blockquote,div,span,code,pre,kbd,samp,a,b,em,strong,i,small,label,button,td,th,summary,time',
+      )
+    if (safe && text) {
+      if (el.localName === 'p' && paragraphText(el) === text) editor = inlineEditor(el, text)
+      else if (el.localName !== 'p' && node && text === node.data.trim() && node.length <= 600)
+        editor = inlineEditor(el, node.data)
+    }
     row('color', 'Text color', style.color, 'color')
     row('background-color', 'Background', style.backgroundColor, 'color')
     row('opacity', 'Opacity', style.opacity, 'number', { max: 1, step: 0.01 })
@@ -779,6 +1102,15 @@ function buildInspector({ root, icons, css, note, review, close }) {
     position()
     panel.tabIndex = -1
     panel.focus({ preventScroll: true })
+    if (editor && !matchMedia('(pointer: coarse)').matches) {
+      element.focus({ preventScroll: true })
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      range.collapse(false)
+      const sel = document.getSelection()
+      sel.removeAllRanges()
+      sel.addRange(range)
+    }
   }
   return { inspect, paragraphText, show, clear, active: () => !panel.hidden }
 }
@@ -790,7 +1122,7 @@ window.createFeedbackInspector = function(options) {
   root.innerHTML='<div hidden id="outline"></div>'
   root.addEventListener('keydown',event=>event.stopPropagation())
   document.body.append(host)
-  const panel=buildInspector({...options,root,...{"icons":{"adjustments-horizontal":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-adjustments-horizontal\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />\n  <path d=\"M4 6l8 0\" />\n  <path d=\"M16 6l4 0\" />\n  <path d=\"M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />\n  <path d=\"M4 12l2 0\" />\n  <path d=\"M10 12l10 0\" />\n  <path d=\"M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />\n  <path d=\"M4 18l11 0\" />\n  <path d=\"M19 18l1 0\" />\n</svg>","grip-horizontal":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-grip-horizontal\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M4 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M4 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M11 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M11 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M18 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M18 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n</svg>","arrow-up":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-arrow-up\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M12 5l0 14\" />\n  <path d=\"M18 11l-6 -6\" />\n  <path d=\"M6 11l6 -6\" />\n</svg>","microphone":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-microphone\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5\" />\n  <path d=\"M5 10a7 7 0 0 0 14 0\" />\n  <path d=\"M8 21l8 0\" />\n  <path d=\"M12 17l0 4\" />\n</svg>","restore":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-restore\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M3.06 13a9 9 0 1 0 .49 -4.087\" />\n  <path d=\"M3 4.001v5h5\" />\n  <path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n</svg>","eye":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-eye\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\" />\n  <path d=\"M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6\" />\n</svg>","eye-off":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-eye-off\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M10.585 10.587a2 2 0 0 0 2.829 2.828\" />\n  <path d=\"M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87\" />\n  <path d=\"M3 3l18 18\" />\n</svg>","focus-2":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-focus-2\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M11.5 12a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0\" fill=\"currentColor\" />\n  <path d=\"M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\" />\n  <path d=\"M12 3l0 2\" />\n  <path d=\"M3 12l2 0\" />\n  <path d=\"M12 19l0 2\" />\n  <path d=\"M19 12l2 0\" />\n</svg>","link":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-link\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 15l6 -6\" />\n  <path d=\"M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464\" />\n  <path d=\"M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463\" />\n</svg>","unlink":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-unlink\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M17 22v-2\" />\n  <path d=\"M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464\" />\n  <path d=\"M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463\" />\n  <path d=\"M20 17h2\" />\n  <path d=\"M2 7h2\" />\n  <path d=\"M7 2v2\" />\n</svg>","chevron-right":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-chevron-right\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 6l6 6l-6 6\" />\n</svg>","arrow-back-up":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-arrow-back-up\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 14l-4 -4l4 -4\" />\n  <path d=\"M5 10h11a4 4 0 1 1 0 8h-1\" />\n</svg>","arrow-forward-up":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-arrow-forward-up\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M15 14l4 -4l-4 -4\" />\n  <path d=\"M19 10h-11a4 4 0 1 0 0 8h1\" />\n</svg>"},"css":"\n  :host{all:initial;position:fixed;inset:0;z-index:2147483645;pointer-events:none;text-align:left;font:14px system-ui}\n  *{box-sizing:border-box}\n  [hidden]{display:none!important}\n  #inspector{pointer-events:auto}\n  #outline{position:fixed;pointer-events:none}\n  button{font:inherit;border:0;cursor:pointer}\n  button:disabled{opacity:.45;cursor:default}\n  button:focus-visible{outline:2px solid #7dbbff}\n  #inspector {\n  position: fixed;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  width: min(364px, calc(100vw - 24px));\n  max-height: min(590px, calc(100dvh - 24px));\n  border: 1px solid #ffffff1c;\n  border-radius: 21px;\n  overflow: hidden;\n  background: #2b2b2c;\n  color: #f7f7f7;\n  color-scheme: dark;\n  box-shadow:\n    0 14px 46px #0004,\n    0 2px 8px #0002;\n  font:\n    14px/1.4 Inter,\n    system-ui,\n    sans-serif;\n}\n#inspector button {\n  display: inline-flex;\n  justify-content: center;\n  align-items: center;\n  gap: 6px;\n  min-height: 34px;\n  padding: 0 10px;\n  border-radius: 24px;\n  background: none;\n  color: inherit;\n  font-weight: 450;\n}\n#inspector button:hover {\n  background: #ffffff14;\n}\n#inspector svg {\n  width: 18px;\n  height: 18px;\n  pointer-events: none;\n}\n#inspector header,\n#inspector footer,\n#drag {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  padding: 9px 11px;\n  flex-wrap: nowrap;\n}\n#inspector .round {\n  padding: 0;\n  width: 34px;\n  flex: none;\n}\n#inspector #adjust {\n  background: #414143;\n}\n#inspector #description {\n  min-width: 0;\n  flex: 1;\n  resize: none;\n  margin: 0;\n  background: transparent;\n  border: none;\n  padding: 6px;\n  font:\n    15px/1.4 Inter,\n    system-ui,\n    sans-serif;\n  color: white;\n  max-height: 90px;\n}\n#description::placeholder {\n  color: #b1b1b5;\n}\n#drag {\n  background: #373738;\n  padding: 5px 16px;\n  min-height: 34px;\n  justify-content: space-between;\n  color: #c9c9cc;\n  cursor: grab;\n  user-select: none;\n  touch-action: none;\n}\n#drag:active {\n  cursor: grabbing;\n}\n#tag {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font:\n    13px ui-monospace,\n    monospace;\n}\n#fields {\n  overflow: auto;\n  overscroll-behavior: contain;\n  scrollbar-width: thin;\n  scrollbar-color: #545456 transparent;\n  padding: 0 16px;\n}\n.property {\n  display: grid;\n  align-items: center;\n  grid-template-columns: 40% minmax(0, 1fr);\n  min-height: 51px;\n  border-bottom: 1px solid #ffffff12;\n  padding: 7px 0;\n}\n.property:last-child {\n  border: 0;\n}\n.property label {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  margin: 0;\n  color: #c8c8cb;\n  gap: 3px;\n}\n.property.changed label {\n  color: #86bfff;\n}\n#inspector .reset {\n  width: 26px;\n  padding: 0;\n  min-height: 28px;\n  color: #86bfff;\n}\n#inspector .reset svg {\n  width: 15px;\n  height: 15px;\n}\n#inspector .value {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  gap: 6px;\n}\n#inspector input,\n#inspector select,\n#inspector .property textarea {\n  width: 100%;\n  min-width: 0;\n  flex: 1;\n  border-radius: 10px;\n  border: 1px solid #525255;\n  background: #29292a;\n  color: #eee;\n  font:\n    13px/1.4 ui-monospace,\n    monospace;\n  padding: 7px 9px;\n  margin: 0;\n}\n#inspector .property textarea {\n  resize: vertical;\n  min-height: 35px;\n  max-height: 116px;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n#inspector input[type='color'] {\n  padding: 0;\n  border: 0;\n  flex: 0 0 28px;\n  height: 28px;\n  overflow: hidden;\n  border-radius: 9px;\n  cursor: pointer;\n}\n#inspector input[type='color']::-webkit-color-swatch-wrapper {\n  padding: 0;\n}\n#inspector input[type='color']::-webkit-color-swatch {\n  border: 0;\n  border-radius: 8px;\n}\n#inspector input[type='range'] {\n  accent-color: #5aa7ff;\n  border: none;\n  padding: 0;\n}\n#inspector input[type='range'] + input {\n  flex: 0 0 66px;\n}\n#inspector select {\n  font-family: inherit;\n  cursor: pointer;\n}\n#inspector input:invalid {\n  border-color: #ff9786;\n}\n#inspector :focus-visible {\n  outline: 2px solid #7dbbff;\n  outline-offset: 1px;\n}\n#inspector footer {\n  border-top: 1px solid #ffffff17;\n  justify-content: flex-end;\n}\n#inspector #discard {\n  border: 1px solid #ffffff30;\n  margin-right: auto;\n}\n#inspector #reviewEdits {\n  background: #ecf2fc;\n  color: #121c2d;\n  font-weight: 600;\n}\n#inspector #compare[aria-pressed='true'],\n#inspector #speak[aria-pressed='true'] {\n  background: #18558d;\n}\n#inspector #message {\n  color: #ddd;\n  padding: 5px 16px;\n  margin: 0;\n  font-size: 13px;\n}\n#message:empty {\n  display: none;\n}\n#outline.active {\n  outline: 2px solid #3297ff;\n  background: none;\n  outline-offset: 2px;\n  border-radius: 3px;\n}\n#changeList {\n  padding: 9px 0;\n  border-bottom: 1px solid #d6e2dc;\n}\n#changeList div {\n  font-size: 13px;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  margin-top: 5px;\n}\n#changeList del {\n  color: #6e5051;\n}\n#changeList ins {\n  color: #105944;\n  text-decoration: none;\n}\n@media (pointer: coarse) {\n  #inspector .property {\n    grid-template-columns: 38% minmax(0, 1fr);\n  }\n  #inspector input:not([type='color']),\n  #inspector select,\n  #inspector .property textarea,\n  #inspector #description {\n    font-size: 16px;\n  }\n  #inspector button {\n    min-height: 40px;\n  }\n  #inspector .property {\n    min-height: 54px;\n  }\n}\n\n#inspector:focus {\n  outline: none;\n}\n#drag #tag {\n  margin-right: auto;\n}\n#inspector #drag button {\n  min-height: 26px;\n  width: 26px;\n}\n#drag > svg {\n  margin-left: 4px;\n}\n#fields details {\n  border-bottom: 1px solid #ffffff26;\n}\n#fields summary,\n#inspector .edges > button {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  cursor: pointer;\n  padding: 9px 0;\n  color: #f0f0f0;\n  font-size: 13px;\n  font-weight: 560;\n  list-style: none;\n}\n#fields summary::-webkit-details-marker {\n  display: none;\n}\n#fields details[open] > summary svg,\n#fields .expanded > button svg {\n  transform: rotate(90deg);\n}\n#fields summary svg,\n#fields .edges > button svg {\n  width: 14px;\n  height: 14px;\n}\n#fields .property {\n  position: relative;\n  grid-template-columns: 41% minmax(0, 1fr);\n}\n#inspector #ratio {\n  position: absolute;\n  right: 60%;\n  bottom: -15px;\n  min-height: 30px;\n  width: 30px;\n  color: #c5c5cd;\n  border: 1px solid #555;\n  background: #242425;\n  z-index: 2;\n}\n#inspector #ratio[aria-pressed='true'] {\n  color: white;\n  background: #186cb2;\n}\n#fields .edges {\n  display: grid;\n  grid-template-columns: 31% repeat(4, minmax(0, 1fr));\n  align-items: center;\n  border-top: 1px solid #ffffff15;\n  padding: 6px 0;\n}\n#fields .edges:not(.expanded) .property {\n  display: block;\n  min-height: 0;\n  padding: 0;\n  border: 0;\n}\n#fields .edges:not(.expanded) .property > div:first-child {\n  display: none !important;\n}\n#fields .edges:not(.expanded) input {\n  border-radius: 0;\n  padding-inline: 1px;\n  font-size: 13px;\n  text-align: center;\n}\n#fields .edges:not(.expanded) .changed input {\n  color: #83baff;\n}\n#fields .edges:not(.expanded) .property:first-of-type input {\n  border-radius: 9px 0 0 9px;\n}\n#fields .edges:not(.expanded) .property:last-of-type input {\n  border-radius: 0 9px 9px 0;\n}\n#inspector .edges > button {\n  font: inherit;\n  color: #c9c9cc;\n  padding-right: 6px;\n  gap: 2px;\n}\n#fields .edges.expanded {\n  display: block;\n}\n#fields .expanded .property {\n  padding-left: 12px;\n  text-transform: capitalize;\n}\n#fields .value:has(input[inputmode='decimal'])::after {\n  content: 'px';\n  font-size: 12px;\n  color: #aaa;\n  position: absolute;\n  right: 10px;\n  pointer-events: none;\n}\n#fields .value:has(input[inputmode='decimal']) input {\n  padding-right: 30px;\n}\n#fields .edges:not(.expanded) .value::after,\n#fields .value.custom-unit::after {\n  display: none;\n}\n#fields .edges:not(.expanded) .value input {\n  padding: 9px 0;\n}\n#fields .value.custom-unit input {\n  padding-right: 6px;\n}\n@media (max-width: 360px) {\n  #inspector .edges > button {\n    font-size: 12px;\n  }\n  #fields .property label {\n    font-size: 13px;\n  }\n  #inspector #drag {\n    padding-inline: 10px;\n  }\n}\n\n#inspector .paragraph {\n  grid-template-columns: minmax(0, 1fr);\n  gap: 6px;\n}\n#inspector .paragraph textarea {\n  font:\n    15px/1.45 system-ui,\n    sans-serif;\n  max-height: min(40dvh, 380px);\n}\n#inspector footer {\n  padding-right: 37px;\n}\n#inspector #resize {\n  position: absolute;\n  bottom: 0;\n  right: 0;\n  width: 32px;\n  height: 36px;\n  min-height: 0;\n  padding: 0 5px 5px 0;\n  color: #bdbdc4;\n  cursor: nwse-resize;\n  touch-action: none;\n  user-select: none;\n}\n#inspector #resize:focus-visible {\n  outline-offset: -4px;\n}\n#inspector #fields {\n  flex: 1 1 auto;\n  min-height: 0;\n}\n#inspector #description {\n  max-height: min(90px, 14dvh);\n}\n#inspector {\n  overflow-y: auto;\n}\n#inspector footer {\n  margin-top: auto;\n}\n@media (max-width: 360px) {\n  #inspector footer {\n    gap: 3px;\n    padding-left: 6px;\n  }\n  #inspector footer button {\n    padding-inline: 6px;\n  }\n  #inspector footer .round {\n    width: 30px;\n  }\n}\n"}})
+  const panel=buildInspector({...options,root,...{"icons":{"adjustments-horizontal":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-adjustments-horizontal\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />\n  <path d=\"M4 6l8 0\" />\n  <path d=\"M16 6l4 0\" />\n  <path d=\"M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />\n  <path d=\"M4 12l2 0\" />\n  <path d=\"M10 12l10 0\" />\n  <path d=\"M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />\n  <path d=\"M4 18l11 0\" />\n  <path d=\"M19 18l1 0\" />\n</svg>","grip-horizontal":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-grip-horizontal\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M4 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M4 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M11 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M11 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M18 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M18 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n</svg>","arrow-up":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-arrow-up\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M12 5l0 14\" />\n  <path d=\"M18 11l-6 -6\" />\n  <path d=\"M6 11l6 -6\" />\n</svg>","microphone":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-microphone\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5\" />\n  <path d=\"M5 10a7 7 0 0 0 14 0\" />\n  <path d=\"M8 21l8 0\" />\n  <path d=\"M12 17l0 4\" />\n</svg>","restore":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-restore\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M3.06 13a9 9 0 1 0 .49 -4.087\" />\n  <path d=\"M3 4.001v5h5\" />\n  <path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n</svg>","eye":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-eye\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\" />\n  <path d=\"M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6\" />\n</svg>","eye-off":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-eye-off\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M10.585 10.587a2 2 0 0 0 2.829 2.828\" />\n  <path d=\"M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87\" />\n  <path d=\"M3 3l18 18\" />\n</svg>","focus-2":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-focus-2\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M11.5 12a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0\" fill=\"currentColor\" />\n  <path d=\"M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\" />\n  <path d=\"M12 3l0 2\" />\n  <path d=\"M3 12l2 0\" />\n  <path d=\"M12 19l0 2\" />\n  <path d=\"M19 12l2 0\" />\n</svg>","link":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-link\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 15l6 -6\" />\n  <path d=\"M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464\" />\n  <path d=\"M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463\" />\n</svg>","unlink":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-unlink\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M17 22v-2\" />\n  <path d=\"M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464\" />\n  <path d=\"M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463\" />\n  <path d=\"M20 17h2\" />\n  <path d=\"M2 7h2\" />\n  <path d=\"M7 2v2\" />\n</svg>","chevron-right":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-chevron-right\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 6l6 6l-6 6\" />\n</svg>","arrow-back-up":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-arrow-back-up\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 14l-4 -4l4 -4\" />\n  <path d=\"M5 10h11a4 4 0 1 1 0 8h-1\" />\n</svg>","arrow-forward-up":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-arrow-forward-up\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M15 14l4 -4l-4 -4\" />\n  <path d=\"M19 10h-11a4 4 0 1 0 0 8h1\" />\n</svg>"},"css":"\n  :host{all:initial;position:fixed;inset:0;z-index:2147483645;pointer-events:none;text-align:left;font:14px system-ui}\n  *{box-sizing:border-box}\n  [hidden]{display:none!important}\n  #inspector{pointer-events:auto}\n  #outline{position:fixed;pointer-events:none}\n  button{font:inherit;border:0;cursor:pointer}\n  button:disabled{opacity:.45;cursor:default}\n  button:focus-visible{outline:2px solid #7dbbff}\n  #inspector {\n  position: fixed;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  width: min(364px, calc(100vw - 24px));\n  max-height: min(590px, calc(100dvh - 24px));\n  border: 1px solid #ffffff1c;\n  border-radius: 21px;\n  overflow: hidden;\n  background: #2b2b2c;\n  color: #f7f7f7;\n  color-scheme: dark;\n  box-shadow:\n    0 14px 46px #0004,\n    0 2px 8px #0002;\n  font:\n    14px/1.4 Inter,\n    system-ui,\n    sans-serif;\n}\n#inspector button {\n  display: inline-flex;\n  justify-content: center;\n  align-items: center;\n  gap: 6px;\n  min-height: 34px;\n  padding: 0 10px;\n  border-radius: 24px;\n  background: none;\n  color: inherit;\n  font-weight: 450;\n}\n#inspector button:hover {\n  background: #ffffff14;\n}\n#inspector svg {\n  width: 18px;\n  height: 18px;\n  pointer-events: none;\n}\n#inspector header,\n#inspector footer,\n#drag {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  padding: 9px 11px;\n  flex-wrap: nowrap;\n}\n#inspector .round {\n  padding: 0;\n  width: 34px;\n  flex: none;\n}\n#inspector #adjust {\n  background: #414143;\n}\n#inspector #description {\n  min-width: 0;\n  flex: 1;\n  resize: none;\n  margin: 0;\n  background: transparent;\n  border: none;\n  padding: 6px;\n  font:\n    15px/1.4 Inter,\n    system-ui,\n    sans-serif;\n  color: white;\n  max-height: 90px;\n}\n#description::placeholder {\n  color: #b1b1b5;\n}\n#drag {\n  background: #373738;\n  padding: 5px 16px;\n  min-height: 34px;\n  justify-content: space-between;\n  color: #c9c9cc;\n  cursor: grab;\n  user-select: none;\n  touch-action: none;\n}\n#drag:active {\n  cursor: grabbing;\n}\n#tag {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font:\n    13px ui-monospace,\n    monospace;\n}\n#fields {\n  overflow: auto;\n  overscroll-behavior: contain;\n  scrollbar-width: thin;\n  scrollbar-color: #545456 transparent;\n  padding: 0 16px;\n}\n.property {\n  display: grid;\n  align-items: center;\n  grid-template-columns: 40% minmax(0, 1fr);\n  min-height: 51px;\n  border-bottom: 1px solid #ffffff12;\n  padding: 7px 0;\n}\n.property:last-child {\n  border: 0;\n}\n.property label {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  margin: 0;\n  color: #c8c8cb;\n  gap: 3px;\n}\n.property.changed label {\n  color: #86bfff;\n}\n#inspector .reset {\n  width: 26px;\n  padding: 0;\n  min-height: 28px;\n  color: #86bfff;\n}\n#inspector .reset svg {\n  width: 15px;\n  height: 15px;\n}\n#inspector .value {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  gap: 6px;\n}\n#inspector input,\n#inspector select {\n  width: 100%;\n  min-width: 0;\n  flex: 1;\n  border-radius: 10px;\n  border: 1px solid #525255;\n  background: #29292a;\n  color: #eee;\n  font:\n    13px/1.4 ui-monospace,\n    monospace;\n  padding: 7px 9px;\n  margin: 0;\n}\n#inspector input[type='color'] {\n  padding: 0;\n  border: 0;\n  flex: 0 0 28px;\n  height: 28px;\n  overflow: hidden;\n  border-radius: 9px;\n  cursor: pointer;\n}\n#inspector input[type='color']::-webkit-color-swatch-wrapper {\n  padding: 0;\n}\n#inspector input[type='color']::-webkit-color-swatch {\n  border: 0;\n  border-radius: 8px;\n}\n#inspector input[type='range'] {\n  accent-color: #5aa7ff;\n  border: none;\n  padding: 0;\n}\n#inspector input[type='range'] + input {\n  flex: 0 0 66px;\n}\n#inspector select {\n  font-family: inherit;\n  cursor: pointer;\n}\n#inspector input:invalid {\n  border-color: #ff9786;\n}\n#inspector :focus-visible {\n  outline: 2px solid #7dbbff;\n  outline-offset: 1px;\n}\n#inspector footer {\n  border-top: 1px solid #ffffff17;\n  justify-content: flex-end;\n}\n#inspector #discard {\n  border: 1px solid #ffffff30;\n  margin-right: auto;\n}\n#inspector #reviewEdits {\n  background: #ecf2fc;\n  color: #121c2d;\n  font-weight: 600;\n}\n#inspector #compare[aria-pressed='true'],\n#inspector #speak[aria-pressed='true'] {\n  background: #18558d;\n}\n#inspector #message {\n  color: #ddd;\n  padding: 5px 16px;\n  margin: 0;\n  font-size: 13px;\n}\n#message:empty {\n  display: none;\n}\n#outline.active {\n  outline: 2px solid #3297ff;\n  background: none;\n  outline-offset: 2px;\n  border-radius: 3px;\n}\n#changeList {\n  padding: 9px 0;\n  border-bottom: 1px solid #d6e2dc;\n}\n#changeList div {\n  font-size: 13px;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  margin-top: 5px;\n}\n#changeList del {\n  color: #6e5051;\n}\n#changeList ins {\n  color: #105944;\n  text-decoration: none;\n}\n@media (pointer: coarse) {\n  #inspector .property {\n    grid-template-columns: 38% minmax(0, 1fr);\n  }\n  #inspector input:not([type='color']),\n  #inspector select,\n  #inspector .property textarea,\n  #inspector #description {\n    font-size: 16px;\n  }\n  #inspector button {\n    min-height: 40px;\n  }\n  #inspector .property {\n    min-height: 54px;\n  }\n}\n\n#inspector:focus {\n  outline: none;\n}\n#drag #tag {\n  margin-right: auto;\n}\n#inspector #drag button {\n  min-height: 26px;\n  width: 26px;\n}\n#drag > svg {\n  margin-left: 4px;\n}\n#fields details {\n  border-bottom: 1px solid #ffffff26;\n}\n#fields summary,\n#inspector .edges > button {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  cursor: pointer;\n  padding: 9px 0;\n  color: #f0f0f0;\n  font-size: 13px;\n  font-weight: 560;\n  list-style: none;\n}\n#fields summary::-webkit-details-marker {\n  display: none;\n}\n#fields details[open] > summary svg,\n#fields .expanded > button svg {\n  transform: rotate(90deg);\n}\n#fields summary svg,\n#fields .edges > button svg {\n  width: 14px;\n  height: 14px;\n}\n#fields .property {\n  position: relative;\n  grid-template-columns: 41% minmax(0, 1fr);\n}\n#inspector #ratio {\n  position: absolute;\n  right: 60%;\n  bottom: -15px;\n  min-height: 30px;\n  width: 30px;\n  color: #c5c5cd;\n  border: 1px solid #555;\n  background: #242425;\n  z-index: 2;\n}\n#inspector #ratio[aria-pressed='true'] {\n  color: white;\n  background: #186cb2;\n}\n#fields .edges {\n  display: grid;\n  grid-template-columns: 31% repeat(4, minmax(0, 1fr));\n  align-items: center;\n  border-top: 1px solid #ffffff15;\n  padding: 6px 0;\n}\n#fields .edges:not(.expanded) .property {\n  display: block;\n  min-height: 0;\n  padding: 0;\n  border: 0;\n}\n#fields .edges:not(.expanded) .property > div:first-child {\n  display: none !important;\n}\n#fields .edges:not(.expanded) input {\n  border-radius: 0;\n  padding-inline: 1px;\n  font-size: 13px;\n  text-align: center;\n}\n#fields .edges:not(.expanded) .changed input {\n  color: #83baff;\n}\n#fields .edges:not(.expanded) .property:first-of-type input {\n  border-radius: 9px 0 0 9px;\n}\n#fields .edges:not(.expanded) .property:last-of-type input {\n  border-radius: 0 9px 9px 0;\n}\n#inspector .edges > button {\n  font: inherit;\n  color: #c9c9cc;\n  padding-right: 6px;\n  gap: 2px;\n}\n#fields .edges.expanded {\n  display: block;\n}\n#fields .expanded .property {\n  padding-left: 12px;\n  text-transform: capitalize;\n}\n#fields .value:has(input[inputmode='decimal'])::after {\n  content: 'px';\n  font-size: 12px;\n  color: #aaa;\n  position: absolute;\n  right: 10px;\n  pointer-events: none;\n}\n#fields .value:has(input[inputmode='decimal']) input {\n  padding-right: 30px;\n}\n#fields .edges:not(.expanded) .value::after,\n#fields .value.custom-unit::after {\n  display: none;\n}\n#fields .edges:not(.expanded) .value input {\n  padding: 9px 0;\n}\n#fields .value.custom-unit input {\n  padding-right: 6px;\n}\n@media (max-width: 360px) {\n  #inspector .edges > button {\n    font-size: 12px;\n  }\n  #fields .property label {\n    font-size: 13px;\n  }\n  #inspector #drag {\n    padding-inline: 10px;\n  }\n}\n\n#formats {\n  display: flex;\n  flex: none;\n  align-items: center;\n  padding: 5px 10px;\n  gap: 3px;\n  border-bottom: 1px solid #ffffff1c;\n}\n#inspector #formats button {\n  border-radius: 7px;\n  color: #eee;\n  min-width: 0;\n  flex: 1;\n  font:\n    16px/1.2 system-ui,\n    sans-serif;\n}\n#inspector #formats [data-mark='strong'] {\n  font-weight: 750;\n}\n#inspector #formats [data-mark='em'] {\n  font:\n    italic bold 18px Georgia,\n    serif;\n}\n#inspector #formats [data-mark='u'] {\n  text-decoration: underline;\n}\n#inspector #formats [data-mark='s'] {\n  text-decoration: line-through;\n}\n#inspector #formats [data-mark='code'] {\n  font: 15px monospace;\n}\n#inspector #formats [data-mark='clear'] {\n  font-size: 14px;\n}\n#inspector #formats [aria-pressed='true'] {\n  background: #18558d;\n  color: #fff;\n}\n#inspector #formats button:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n#inspector footer {\n  padding-right: 37px;\n}\n#inspector #resize {\n  position: absolute;\n  bottom: 0;\n  right: 0;\n  width: 32px;\n  height: 36px;\n  min-height: 0;\n  padding: 0 5px 5px 0;\n  color: #bdbdc4;\n  cursor: nwse-resize;\n  touch-action: none;\n  user-select: none;\n}\n#inspector #resize:focus-visible {\n  outline-offset: -4px;\n}\n#inspector #fields {\n  flex: 1 1 auto;\n  min-height: 0;\n}\n#inspector #description {\n  max-height: min(90px, 14dvh);\n}\n#inspector {\n  overflow-y: auto;\n}\n#inspector footer {\n  margin-top: auto;\n}\n@media (max-width: 360px) {\n  #inspector footer {\n    gap: 3px;\n    padding-left: 6px;\n  }\n  #inspector footer button {\n    padding-inline: 6px;\n  }\n  #inspector footer .round {\n    width: 30px;\n  }\n}\n\n#inspector.compact header,\n#inspector.compact #drag,\n#inspector.compact #fields,\n#inspector.compact #resize {\n  display: none;\n}\n#inspector.compact footer {\n  padding-right: 10px;\n}\n"}})
   root.addEventListener('keydown',event=>{
     if(event.key==='Escape' && panel.active())root.querySelector('#discard').click()
   })
