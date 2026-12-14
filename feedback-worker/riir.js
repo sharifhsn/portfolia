@@ -4,9 +4,9 @@
 //   -> an issue labelled "effort" (never "feedback": those become site notes) whose body
 //   ends in one ```json effort block that the bot on Aster parses.
 
-export const FULL_NAME = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-export const PROJECT_ID = /^[a-z0-9][a-z0-9-]{0,60}$/;
-const STATUSES = new Set(["implementation", "underway"]);
+export const FULL_NAME = /^(?!.*\/\.{1,2}$)[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/;
+export const PROJECT_ID = /^[a-z0-9][a-z0-9.+-]{0,63}$/;
+const STATUSES = new Set(["implementation", "underway", "alternative", "native", "auto"]);
 const CACHE_TTL = 600;
 
 const gh = (env, auth = true) => ({
@@ -43,8 +43,10 @@ export const searchItem = (r) => ({
 
 export async function search(request, env, reply) {
   const params = new URL(request.url).searchParams;
-  const text = normalizeQuery(params.get("q"));
-  if (text.length < 2 || text.length > 100) return reply(400, { error: "q must be 2 to 100 characters" });
+  const input = normalizeQuery(params.get("q"));
+  const text = input.replace(/^https?:\/\/(?:www\.)?github\.com\//, "").replace(/\/$/, "").replace(/\.git$/, "");
+  const exact = FULL_NAME.test(text) && !/\/\.{1,2}$/.test(text);
+  if (text.length < 2 || text.length > (exact ? 140 : 100)) return reply(400, { error: "q must be 2 to 100 characters" });
   const rust = params.get("rust") === "1";
 
   if (env.SEARCH_LIMIT) {
@@ -54,22 +56,25 @@ export async function search(request, env, reply) {
 
   const browser = { "cache-control": "public, max-age=300" };
   const cache = globalThis.caches?.default;
-  const key = new Request(cacheKey(text, rust));
+  const key = new Request(cacheKey(text, rust) + (exact ? "&exact=1" : ""));
   if (cache) {
     const hit = await cache.match(key).catch(() => null);
     if (hit) return reply(200, await hit.json(), { ...browser, "x-search-cache": "hit" });
   }
 
-  let res = await fetch(searchUrl(text, rust), { headers: gh(env) }).catch(() => null);
+  const url = exact ? 'https://api.github.com/repos/' + text : searchUrl(text, rust);
+  let res = await fetch(url, { headers: gh(env), redirect: 'manual' }).catch(() => null);
   // A bad token shouldn't take search down: GitHub search works without one, more slowly limited.
-  if (res?.status === 401) res = await fetch(searchUrl(text, rust), { headers: gh(env, false) }).catch(() => null);
+  if (res?.status === 401) res = await fetch(url, { headers: gh(env, false), redirect: 'manual' }).catch(() => null);
   if (!res) return reply(502, { error: "github" });
   if (res.status === 403 || res.status === 429) return reply(503, { error: "busy" });
+  if (exact && res.status === 404) return reply(200, { items: [] });
   if (!res.ok) {
-    console.log("search", res.status, (await res.text()).slice(0, 300));
     return reply(502, { error: "github" });
   }
-  const body = { items: ((await res.json()).items || []).slice(0, 8).map(searchItem) };
+  const result = await res.json();
+  const rows = exact ? [result] : result.items || [];
+  const body = { items: rows.filter(r => r.private === false && (!r.visibility || r.visibility === "public")).slice(0, 8).map(searchItem) };
   if (cache) {
     const stored = new Response(JSON.stringify(body), { headers: { "content-type": "application/json", "cache-control": `public, max-age=${CACHE_TTL}` } });
     await cache.put(key, stored).catch((e) => console.log("cache", String(e)));
@@ -92,7 +97,7 @@ export function validateEffort(data) {
   if (data.v !== 1) return { error: "v must be 1" };
   if (!isObj(data.rust) || typeof data.rust.full_name !== "string" || !FULL_NAME.test(data.rust.full_name) || data.rust.full_name.length > 140)
     return { error: "rust.full_name must be owner/repo" };
-  if (!STATUSES.has(data.status)) return { error: "status must be implementation or underway" };
+  if (!STATUSES.has(data.status)) return { error: "unknown relationship" };
 
   let project = null;
   if (data.project !== undefined && data.project !== null) {
@@ -129,7 +134,9 @@ export function validateEffort(data) {
         name: name.value ?? (full_name ? full_name.split("/")[1] : null),
       };
   }
-  if (!project && !original) return { error: "project or original is required" };
+  if (project && original) return { error: "choose one original" };
+  if (data.status === "native" && (original || project)) return { error: "a native project has no separate original" };
+  if (!project && !original && !["auto", "native"].includes(data.status)) return { error: "project or original is required" };
 
   const note = optString(data.note, 400, "note");
   if (note.error) return note;
@@ -157,6 +164,7 @@ export async function checkRust(env, full_name) {
   if (!res.ok) return { status: 503, error: "busy" };
   const repo = await res.json();
   if (repo.private) return { status: 422, error: "not found" };
+  if (repo.archived) return { status: 422, error: "archived" };
   if (repo.fork) return { status: 422, error: "not rust" };
   if (repo.language === "Rust") return { repo };
   const langs = await fetch(`https://api.github.com/repos/${repo.full_name}/languages`, { headers: gh(env) }).catch(() => null);
@@ -184,11 +192,19 @@ export function effortIssue(effort, repo, now = Date.now()) {
     contributor: effort.contributor,
     submitted: today(now),
   };
-  const target = effort.project ?? effort.original.name ?? effort.original.full_name ?? effort.original.url;
-  const title = oneLine(`Rust effort: ${repo.full_name} → ${target}`, 200);
-  const kind = effort.status === "implementation" ? "a full rewrite" : "a partial rewrite";
+  const target = effort.project ?? effort.original?.name ?? effort.original?.full_name ?? effort.original?.url;
+  const project = effort.project ? "`" + effort.project + "`" : oneLine(target || "", 140);
+  const relation = {
+    native: "a Rust-native project",
+    auto: target ? "a possible Rust effort for " + project : "a Rust project for review",
+    alternative: "an alternative to " + project,
+    implementation: "a full rewrite of " + (effort.project ? project : "a project not yet in the index"),
+    underway: "a partial rewrite of " + (effort.project ? project : "a project not yet in the index"),
+  }[effort.status];
+  const title = oneLine(`Rust effort: ${repo.full_name}` + (target ? " → " + target : ""), 200);
+
   const body = [
-    `Reported on riir.sharifhsn.dev: ${repo.html_url} is ${kind} of ${effort.project ? `\`${effort.project}\`` : "a project not yet in the index"}.`,
+    `Reported on riir.sharifhsn.dev: ${repo.html_url} is ${relation}.`,
     "",
     "```json effort",
     fenced(record),

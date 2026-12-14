@@ -434,3 +434,32 @@ test("the homepage links all example sites and keeps the protocol addressable", 
   assert.equal((await get("/demo/unknown")).status, 404);
   assert.equal((await get("/demo/trail", "POST")).status, 404);
 });
+
+test("exact pasted URL uses the public repository endpoint and keeps private results out", async () => {
+  globalThis.caches = undefined;
+  gets = async url => {
+    assert.equal(url, "https://api.github.com/repos/burntsushi/ripgrep");
+    return json(GH_REPO);
+  };
+  const r = await get("/riir/search?q=https://github.com/BurntSushi/ripgrep.git&rust=1");
+  assert.equal((await r.json()).items[0].full_name, GH_REPO.full_name);
+  gets = async () => json({ ...GH_REPO, private: true });
+  assert.deepEqual((await (await get("/riir/search?q=hidden/repo")).json()).items, []);
+});
+
+test("a checked Rust repo can request classification, native indexing or an alternative", async () => {
+  gets = async () => json(GH_REPO);
+  for (const status of ["auto", "native", "alternative"]) {
+    const project = status === "alternative" ? "grep" : null;
+    const r = await post("/riir/effort", { ...EFFORT, project, status }, RIIR);
+    assert.equal(r.status, 201);
+    const body = filed.at(-1).body;
+    assert.equal(JSON.parse(body.split("```json effort\n")[1].split("\n```")[0]).status, status);
+    assert.doesNotMatch(body, /partial rewrite|full rewrite|undefined/);
+  }
+  assert.ok(validateEffort({ ...EFFORT, status: "native" }).error);
+  assert.ok(validateEffort({ ...EFFORT, rust: { full_name: "abc/.." } }).error);
+  assert.ok(validateEffort({ ...EFFORT, project: null, status: "alternative" }).error);
+  gets = async () => json({ ...GH_REPO, archived: true });
+  assert.equal((await post("/riir/effort", EFFORT, RIIR)).status, 422);
+});
