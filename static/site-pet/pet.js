@@ -91,6 +91,7 @@
   else document.body.prepend(h("div", { class: "sp-mark-fixed" }, mark));
   const anchor = ownDot ? ownDot.closest(".brand") || ownDot : mark;
   const trigger = ownDot || dot;
+  let queue;
 
   // Pet panel --------------------------------------------------------------
   const say = h("p", { class: "sp-say", "aria-live": "polite" });
@@ -113,6 +114,11 @@
   }
 
   function toggle(open = panel.hidden) {
+    if (queue?.busy) return;
+    if (queue?.count) {
+      queue.show(!queue.expanded);
+      return;
+    }
     if (inspector?.active() || !composer.hidden) closeComposer();
     if (!open) stopPicking();
     panel.hidden = !open;
@@ -142,7 +148,7 @@
   let lastType = "";    // pointerType of the latest press
   let pins = [];        // touch cursors: { x, y } tip in page coordinates, el
 
-  const ours = (el) => el && (panel.contains(el) || banner.contains(el) || composer.contains(el) || anchor.contains(el) || pins.some((p) => p.el.contains(el)));
+  const ours = (el) => el && (el === queue?.host || panel.contains(el) || banner.contains(el) || composer.contains(el) || anchor.contains(el) || pins.some((p) => p.el.contains(el)));
 
   function rectFrom(a, b) {
     const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
@@ -204,6 +210,7 @@
   function onKey(e) { if (e.key === "Escape" && !inspector?.active()) { stopPicking(); closeComposer(); greet(); } }
 
   function startPicking() {
+    if (picking || queue?.busy) return;
     picking = true;
     region = null;
     box.hidden = true;
@@ -235,7 +242,7 @@
     document.removeEventListener("pointerup", onUp, true);
     document.removeEventListener("pointercancel", touchCancel, true);
     // The click that follows this pointerup still has to be swallowed.
-    setTimeout(() => document.removeEventListener("click", onClick, true), 0);
+    setTimeout(() => { if (!picking) document.removeEventListener("click", onClick, true); }, 0);
   }
 
   // Touch: a tap places a cursor whose tip marks a point; its grip sits 40px
@@ -388,11 +395,19 @@
   const status = h("p", { class: "sp-status", "aria-live": "polite" });
   // Cmd+Enter on Apple devices, Ctrl+Enter elsewhere, sends at once.
   const apple = /mac|iphone|ipad|ipod/i.test(navigator.userAgentData?.platform || navigator.platform || navigator.userAgent);
-  const send = h("button", { type: "button", class: "sp-btn sp-primary", onclick: submit },
+  const send = h("button", { type: "button", class: "sp-btn sp-primary", onclick: () => submit(true) },
     "Send", h("kbd", { class: "sp-kbd", "aria-hidden": "true" }, apple ? "⌘↵" : "Ctrl↵"));
   send.setAttribute("aria-keyshortcuts", apple ? "Meta+Enter" : "Control+Enter");
+  const enqueue = btn("Queue", () => submit(false));
+  enqueue.hidden = true;
+  enqueue.title = "Queue note (Enter)";
   const sendKey = (e) => {
-    if (e.key === "Enter" && (apple ? e.metaKey : e.ctrlKey) && !e.isComposing) { e.preventDefault(); if (!send.disabled) submit(); }
+    if (e.key !== "Enter" || e.isComposing || e.keyCode === 229 || e.altKey || e.shiftKey) return;
+    const all = e.metaKey || e.ctrlKey;
+    if (!all && (!queue || e.target !== note)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat && !send.disabled) submit(all);
   };
   note.addEventListener("keydown", sendKey);
 
@@ -468,6 +483,7 @@
   const editList = h("div", { class:"sp-edits", hidden:true });
   const editAgain = btn("Edit selection", () => {
     stopDictation();
+    ctxGen++; // Freeze the checkboxes already shown before leaving review.
     composer.hidden = true;
     inspector.show();
   });
@@ -483,14 +499,14 @@
   }
   let selectedRect;
   const composer = h("form", { class: "sp-composer", hidden: true, onsubmit: (e) => { e.preventDefault(); submit(); } },
-    quote, note, editList, editAgain, ask, ctxBox, trap, status, h("div", { class: "sp-actions" }, mic, btn("Cancel", () => { closeComposer(); greet(); toggle(true); }), send));
+    quote, note, editList, editAgain, ask, ctxBox, trap, status, h("div", { class: "sp-actions" }, mic, btn("Cancel", () => { closeComposer(); greet(); toggle(true); }), enqueue, send));
   document.body.append(composer);
   let target = null;
 
   // The note is kept in this browser until it is sent, so a failed send or a
   // reload doesn't lose it.
-  const draftKey = `sp-draft:${location.pathname}`;
   function draft(value) {
+    const draftKey = `sp-draft:${location.pathname}`;
     try {
       if (value === undefined) return localStorage.getItem(draftKey) || "";
       if (value) localStorage.setItem(draftKey, value);
@@ -552,7 +568,7 @@
       if (version !== selectionVersion) return;
       if (create && el.isConnected) {
         try {
-          inspector ||= create({note, review:reviewEdits, close:() => { closeComposer(); toggle(true); }});
+          inspector ||= create({note, review:reviewEdits, queue:queue ? quickNote : null, close:() => { closeComposer(); toggle(true); }});
           note.value = draft();
           const text = el.localName === "p" && inspector.paragraphText
             ? inspector.paragraphText(el)
@@ -759,44 +775,115 @@
     keepInView();
   }
 
-  async function submit() {
-    const comment = note.value.trim() || (edits.length ? "Update " + edits.map(e => e.property).join(", ") : "");
-    if (!comment) { status.textContent = "Write a note first."; note.focus(); return; }
+  // Snapshot each selection before the next pick. Direct keyboard notes
+  // don't authorize diagnostics. Review owns those checkboxes.
+  function entry(changes, reviewed) {
+    const text = note.value.trim() || (changes.length ? "Update " + changes.map(e => e.property).join(", ") : "");
+    if (!text) return null;
+    return {
+      note: text, url: cleanUrl(location.href), selector: target.selector, quote: redact(target.text),
+      viewport: innerWidth + "×" + innerHeight,
+      ...(target.pick && { pick: target.pick }),
+      ...(changes.length && { changes }),
+      ...(reviewed && question && answer.value.trim() && { answer: { id: question.id, text: answer.value.trim() } }),
+      context: reviewed ? ctxItems.filter(c => c.on).map(c => c.item) : [],
+      ...(region && {
+        region: { x: Math.round(region.x), y: Math.round(region.y), w: Math.round(region.w), h: Math.round(region.h) },
+        scroll: { x: Math.round(scrollX), y: Math.round(scrollY) }, dpr: devicePixelRatio, elements: target.elements,
+      }),
+    };
+  }
+  function quickNote(changes, all) {
+    const safe = changes.map(({property,before,after}) => ({property,before:redact(before),after:redact(after)}));
+    return collect(entry(safe, composer.hasAttribute("data-prepared")), all);
+  }
+  function collect(item, all) {
+    if (!item && !(all && queue.count)) return "Write a note first.";
+    if (queue.busy) return "Sending…";
+    if (trap.value) return "Could not send.";
+    if (!queue.append(item, all)) return "Queue full. Shorten or remove a note.";
+    return "";
+  }
+  function resetComposer() {
+    stopPicking();
+    draft("");
+    closeComposer();
+    note.value = answer.value = "";
+    selectedRect = target = null;
+    panel.hidden = true;
+  }
+  async function postNotes(rows, id) {
+    const notes = rows.map(({note, ...rest}) => ({...rest, request: note}));
+    const first = notes[0];
+    const payload = rows.length === 1 ? { ...first, comment: first.request } :
+      { notes, batchId:id, comment: first.request, url:first.url };
+    const res = await fetch(cfg.endpoint, {
+      method:"POST", headers:{"content-type":"application/json"},
+      body: JSON.stringify({site:cfg.site,v:1,website:trap.value,...payload})
+    });
+    if (!res.ok) throw Object.assign(new Error("Send failed"), { status: res.status });
+    const result = await res.json();
+    if (!result.ok) throw new Error("Send failed");
+    return result;
+  }
+  function receipt(result) {
+    const text = result.queued ? "Queued for GitHub." : result.number ? "Issue #" + result.number : "Feedback sent.";
+    setPanel(text, btn("Send more", startPicking, true));
+    panel.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+    const r = anchor.getBoundingClientRect();
+    panel.style.left = Math.max(8, Math.min(r.left, innerWidth - panel.offsetWidth - 8)) + "px";
+    panel.style.top = Math.max(8, Math.min(r.bottom + 8, innerHeight - panel.offsetHeight - 8)) + "px";
+  }
+  async function submit(all = true) {
+    if (send.disabled) return;
     stopDictation();
+    const item = entry(edits,true);
+    if (queue) {
+      const error = collect(item,all);
+      if (error) { status.textContent=error; note.focus(); }
+      return;
+    }
+    // If the optional inspector script failed, the basic form still works.
+    if (!item) { note.focus(); return; }
     send.disabled = true;
-    status.textContent = "Sending…";
     try {
-      const res = await fetch(cfg.endpoint, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          site: cfg.site, url: location.href, selector: target.selector, quote: target.text, comment,
-          viewport: `${innerWidth}×${innerHeight}`, website: trap.value,
-          ...(target.pick && { pick: target.pick }),
-          v: 1, request: comment,
-          ...(edits.length && { changes: edits }),
-          ...(question && answer.value.trim() && { answer: { id: question.id, text: answer.value.trim() } }),
-          context: ctxItems.filter((c) => c.on).map((c) => c.item),
-          ...(region && {
-            region: { x: Math.round(region.x), y: Math.round(region.y), w: Math.round(region.w), h: Math.round(region.h) },
-            scroll: { x: Math.round(scrollX), y: Math.round(scrollY) },
-            dpr: devicePixelRatio, elements: target.elements,
-          }),
-        }),
-      });
-      if (res.status === 429) {
-        send.disabled = false;
-        status.textContent = "Wait a moment, then send it again.";
-        return;
-      }
-      if (!res.ok) throw new Error(String(res.status));
-      draft("");
-      closeComposer();
-      setPanel("Thanks. Sharif will see it.", btn("Send more", startPicking, true));
-      panel.hidden = false;
+      const result=await postNotes([item]);
+      resetComposer();
+      receipt(result);
     } catch {
       send.disabled = false;
-      status.textContent = "That didn't send. The note is kept in this browser.";
+      status.textContent = "Send failed. Try again.";
     }
   }
+  inspectorReady.then(() => {
+    if (!window.createFeedbackQueue) return;
+    queue=window.createFeedbackQueue({
+      anchor:trigger,
+      storageKey: me.dataset.endpoint ? null : "feedback:notes:" + cfg.site,
+      maxBytes: me.dataset.endpoint ? 58000 : 220000,
+      pause: stopPicking,
+      next(added) {
+        if (!added && (inspector?.active() || !composer.hidden)) return;
+        resetComposer();
+        startPicking();
+      },
+      finish() {
+        if (inspector?.active()) { inspector.finish("send"); return true; }
+        if (!composer.hidden) { submit(true); return true; }
+        return false;
+      },
+      deliver(rows,id) {
+        resetComposer();
+        return postNotes(rows,id);
+      },
+      changed(n,busy) {
+        send.firstChild.textContent = n ? "Send all" : "Send";
+        send.disabled=busy;
+        trigger.setAttribute("aria-expanded",String(!!n || !panel.hidden));
+      },
+      received:receipt,
+    });
+    enqueue.hidden=false;
+  });
 })();

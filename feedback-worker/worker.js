@@ -96,67 +96,43 @@ export default {
     } catch {
       return reply(400, { error: "json" });
     }
+    if (!data || typeof data !== "object") return reply(400, { error: "json" });
     if (data.website) return reply(200, { ok: true }); // honeypot
     const site = SITES.has(data.site) ? data.site : null;
     if (benchOrigin && site !== "bench") return reply(403, {error:"origin"});
     const v1 = data.v === 1;
-    const comment = clip(v1 ? (data.request ?? data.comment) : data.comment, 2000).trim(); // their own words: never redacted
-    if (!site || !comment) return reply(400, { error: "missing site or comment" });
-
-    let page = clip(data.url, 500);
-    try {
-      const u = new URL(page);
-      if (!allowedOrigin(u.origin)) page = "(unknown page)";
-    } catch {
-      page = "(unknown page)";
+    const batch = Object.hasOwn(data, "notes");
+    const rows = batch ? data.notes : [data];
+    if (!site || !Array.isArray(rows) || !rows.length ||
+        (batch && (!v1 || rows.length > 40 || !/^[a-f0-9-]{36}$/i.test(data.batchId || "")))) {
+      return reply(400, { error: "invalid report" });
     }
-    const selector = clip(data.selector, 400);
-    const quote = clip(data.quote, 400).trim();
-    const title = `[${site}] ${comment.split("\n")[0].slice(0, 70)}${comment.length > 70 ? "…" : ""}`;
-    // A dragged area: page coordinates in CSS pixels, plus the elements under it.
-    const num = (v) => Math.round(Number(v) || 0);
-    const r = data.region && typeof data.region === "object" ? data.region : null;
-    const area = r
-      ? `**Area:** x ${num(r.x)}, y ${num(r.y)}, ${num(r.w)}×${num(r.h)} CSS px on the page ` +
-        `(scrolled to ${num(data.scroll?.x)}, ${num(data.scroll?.y)}; device pixel ratio ${Number(data.dpr) || 1}). ` +
-        `To see it, open the page at the viewport below, scroll there and capture that rectangle.`
-      : null;
-    const under = Array.isArray(data.elements)
-      ? data.elements.slice(0, 8).map((e) => `- \`${clip(e, 300).replace(/`/g, "'")}\``).join("\n")
-      : "";
-    const browserLines = [`**Viewport:** ${clip(data.viewport, 20)}`, `**Browser:** ${clip(request.headers.get("user-agent"), 200)}`];
-    const areaLines = [
-      r ? area : selector ? `**Element:** \`${selector.replace(/`/g, "'")}\`` : null,
-      r && under ? `**Elements in the area:**\n${under}\n` : null,
-      quote ? `**${r ? "Text in the area" : "Element text"}:**\n${quoteBlock(quote)}\n` : null,
-    ].filter((l) => l !== null);
-    const body = v1 ? renderV1({ site, data, page: redact(page), areaLines, browserLines }).body : [
-      quoteBlock(comment),
-      "",
-      `**Page:** ${page}`,
-      r ? area : `**Element:** \`${selector.replace(/`/g, "'")}\``,
-      r && under ? `**Elements in the area:**\n${under}\n` : null,
-      quote ? `**${r ? "Text in the area" : "Element text"}:**\n${quoteBlock(quote)}\n` : null,
-      `**Viewport:** ${clip(data.viewport, 20)}`,
-      `**Browser:** ${clip(request.headers.get("user-agent"), 200)}`,
-      "",
-      "_Filed by the site pet on sharifhsn.dev._",
-    ].filter((l) => l !== null).join("\n");
+    const parts = [];
+    let first;
+    for (const row of rows) {
+      if (!row || typeof row !== "object" || (batch && (row.site || row.notes || row.website || typeof row.request !== "string" || row.request.length > 2000)))
+        return reply(400, { error: "invalid note" });
+      const comment = clip(v1 ? (row.request ?? row.comment) : row.comment, 2000).trim();
+      if (!comment) return reply(400, { error: "missing site or comment" });
+      first ||= comment;
+      const section = renderNote(site, row, comment, request, v1, batch);
+      parts.push(batch ? "## Note " + (parts.length + 1) + "\n\n" + section : section);
+    }
+    const title = "[" + site + "] " + (batch ? rows.length + " notes · " : "") +
+      first.split("\n")[0].slice(0,70) + (first.length>70 ? "…" : "");
+    const body = parts.join("\n\n---\n\n");
+    if (batch && body.length > 60000) return reply(413, { error: "batch too large" });
 
     const ownRepo = env.REPOS?.[site];
     const repo = ownRepo || env.REPO;
     const labels = ownRepo ? ["feedback"] : ["feedback", site];
     const issue = { repo, title, body, labels };
-    const filed = await fileIssue(env, issue);
-    if (filed.number) {
-      if (env.HUB) {
-        const note = { repo, number: filed.number, site, created: Date.now() };
-        const push = env.HUB.get(env.HUB.idFromName("hub")).fetch("https://hub/notify", { method: "POST", body: JSON.stringify(note) }).catch((e) => console.log("hub", String(e)));
-        if (ctx?.waitUntil) ctx.waitUntil(push); else await push;
-      }
-      return reply(201, { ok: true, number: filed.number });
-    }
-    return queue(env, issue, reply);
+    if (!batch) return deliver(env, ctx, site, issue, reply);
+    // A lost HTTP response must not cause the browser to file the same batch again.
+    const bytes = new TextEncoder().encode(JSON.stringify([repo,site,data.batchId,rows]));
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+    const key = "batch:" + Array.from(digest,n=>n.toString(16).padStart(2,"0")).join("");
+    return submitOnce(env, key, reply, respond => deliver(env,ctx,site,issue,respond,key));
   },
 
   // Every 15 minutes, file the notes that are waiting.
@@ -173,10 +149,93 @@ export default {
   },
 };
 
-// GitHub refused or is unreachable: keep the issue (labels and all) and let the cron file it.
-async function queue(env, issue, reply) {
+function renderNote(site, data, comment, request, v1, batch) {
+  let page = clip(data.url, 500);
   try {
-    await env.QUEUE.put(`pending:${Date.now()}:${crypto.randomUUID()}`, JSON.stringify(issue));
+    const u = new URL(page);
+    if (!allowedOrigin(u.origin)) page = "(unknown page)";
+  } catch {
+    page = "(unknown page)";
+  }
+  const selector = clip(data.selector, 400);
+  const quote = clip(batch ? redact(data.quote) : data.quote, 400).trim();
+  // A dragged area: page coordinates in CSS pixels, plus the elements under it.
+  const num = (v) => Math.round(Number(v) || 0);
+  const r = data.region && typeof data.region === "object" ? data.region : null;
+  const area = r
+    ? `**Area:** x ${num(r.x)}, y ${num(r.y)}, ${num(r.w)}×${num(r.h)} CSS px on the page ` +
+      `(scrolled to ${num(data.scroll?.x)}, ${num(data.scroll?.y)}; device pixel ratio ${Number(data.dpr) || 1}). ` +
+      `To see it, open the page at the viewport below, scroll there and capture that rectangle.`
+    : null;
+  const under = Array.isArray(data.elements)
+    ? data.elements.slice(0, 8).map((e) => `- \`${clip(e, 300).replace(/`/g, "'")}\``).join("\n")
+    : "";
+  const browserLines = [`**Viewport:** ${clip(data.viewport, 20)}`, `**Browser:** ${clip(request.headers.get("user-agent"), 200)}`];
+  const areaLines = [
+    r ? area : selector ? `**Element:** \`${selector.replace(/`/g, "'")}\`` : null,
+    r && under ? `**Elements in the area:**\n${under}\n` : null,
+    quote ? `**${r ? "Text in the area" : "Element text"}:**\n${quoteBlock(quote)}\n` : null,
+  ].filter((l) => l !== null);
+  return v1 ? renderV1({ site, batch, data, page: redact(page), areaLines, browserLines }).body : [
+    quoteBlock(comment),
+    "",
+    `**Page:** ${page}`,
+    r ? area : `**Element:** \`${selector.replace(/`/g, "'")}\``,
+    r && under ? `**Elements in the area:**\n${under}\n` : null,
+    quote ? `**${r ? "Text in the area" : "Element text"}:**\n${quoteBlock(quote)}\n` : null,
+    `**Viewport:** ${clip(data.viewport, 20)}`,
+    `**Browser:** ${clip(request.headers.get("user-agent"), 200)}`,
+    "",
+    "_Filed by the site pet on sharifhsn.dev._",
+  ].filter((l) => l !== null).join("\n");
+
+}
+
+async function deliver(env, ctx, site, issue, reply, receiptKey) {
+  const {repo} = issue;
+  const filed = await fileIssue(env, issue);
+  if (filed.number) {
+    if (env.HUB) {
+      const note = { repo, number: filed.number, site, created: Date.now() };
+      const push = env.HUB.get(env.HUB.idFromName("hub")).fetch("https://hub/notify", { method: "POST", body: JSON.stringify(note) }).catch((e) => console.log("hub", String(e)));
+      if (ctx?.waitUntil) ctx.waitUntil(push); else await push;
+    }
+    return reply(201, { ok: true, number: filed.number });
+  }
+  return queue(env, issue, reply, receiptKey);
+}
+
+const sending = new Map();
+async function submitOnce(env, key, reply, send) {
+  if (!sending.has(key)) {
+    const job = (async () => {
+      const saved = await env.QUEUE.get(key, "json");
+      if (saved) return saved;
+      const receipt = await send((status, result) => ({status,result}));
+      if (receipt.result.ok) {
+        try {
+          await env.QUEUE.put(key, JSON.stringify(receipt), {expirationTtl:86400});
+        } catch {
+          console.log("Could not cache batch receipt");
+        }
+      }
+      return receipt;
+    })();
+    sending.set(key,job);
+    job.finally(()=>sending.delete(key)).catch(()=>{});
+  }
+  try {
+    const {status,result}=await sending.get(key);
+    return reply(status,result);
+  } catch {
+    return reply(503,{error:"unavailable"});
+  }
+}
+
+// GitHub refused or is unreachable: keep the issue (labels and all) and let the cron file it.
+async function queue(env, issue, reply, receiptKey) {
+  try {
+    await env.QUEUE.put(receiptKey ? "pending:" + receiptKey : `pending:${Date.now()}:${crypto.randomUUID()}`, JSON.stringify(issue));
   } catch (e) {
     console.log("queue", String(e));
     return reply(503, { error: "unavailable" });

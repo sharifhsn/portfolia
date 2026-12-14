@@ -482,3 +482,69 @@ test("reviewed inline formatting retains long excerpts and redacts private text"
   assert.ok(body.includes(after) && body.includes('"formatting"'));
   assert.doesNotMatch(body,/user@example.org/);
 });
+
+function batchFixture() {
+  const kv = new Map();
+  const notified = [];
+  const testEnv = {
+    ...env,
+    QUEUE: {
+      put: async (k,v) => kv.set(k,v),
+      get: async k => kv.has(k) ? JSON.parse(kv.get(k)) : null,
+      list: async ({prefix}) => ({keys:[...kv.keys()].filter(k=>k.startsWith(prefix)).map(name=>({name}))}),
+      delete: async k=>kv.delete(k),
+    },
+    HUB: {idFromName: n=>n,get: ()=>({fetch:async (url,init)=>notified.push(JSON.parse(init.body))})},
+  };
+  const notes = [
+    {request:"Rename the title", url:"https://imre.sharifhsn.dev/?token=private", selector:"h1", changes:[{property:"text",before:"Title",after:"Imre"}]},
+    {request:"Move the diagram", url:"https://imre.sharifhsn.dev/intro/", region:{x:20,y:10,w:200,h:88}, quote:"user@example.org", context:[{type:"errors",entries:[{message:"Missing image"}]}]},
+  ];
+  const send = (args={}) => worker.fetch(new Request("https://feedback.sharifhsn.dev/issues",{
+    method:"POST",headers:{origin:"https://imre.sharifhsn.dev","content-type":"application/json"},
+    body:JSON.stringify({site:"imre",v:1,batchId:"070d1306-bd9a-415d-b094-a481335cfeca",notes,...args})
+  }),testEnv);
+  return {send,notes,notified,testEnv,kv};
+}
+
+test("multiple annotations create one routed issue and a retry shares its receipt", async()=>{
+  const {send,notified} = batchFixture();
+  filed.length=0;
+  const [first,second] = await Promise.all([send(),send()]);
+  assert.equal(first.status,201);
+  assert.deepEqual(await first.json(),await second.json());
+  assert.equal((await send()).status,201);
+  assert.equal(filed.length,1);
+  assert.equal(notified.length,1);
+  assert.equal(notified[0].site,"imre");
+  const issue=filed[0];
+  assert.deepEqual(issue.labels,["feedback","imre"]);
+  assert.match(issue.title,/^\[imre\] 2 notes/);
+  assert.match(issue.body,/Note 1[\s\S]*Rename the title[\s\S]*"after": "Imre"[\s\S]*Note 2[\s\S]*Move the diagram[\s\S]*200×88[\s\S]*Missing image/);
+  assert.doesNotMatch(issue.body,/token=private|user@example.org/);
+});
+
+test("malformed, mixed-site or oversized batches never file a partial issue", async()=>{
+  const {send,notes}=batchFixture();
+  const n=filed.length;
+  for (const bad of [[],null,[...notes,null],[...notes,{site:'lev',request:'x'}],[...notes,{request:'  '}]])
+    assert.equal((await send({notes:bad})).status,400);
+  assert.equal((await send({notes:Array(35).fill({request:"x".repeat(2000)})})).status,413);
+  assert.equal(filed.length,n);
+});
+
+test("batch fallback and RIIR routing operate on the entire issue", async()=>{
+  const {send,kv,testEnv}=batchFixture();
+  issueStatus=502;
+  try {
+    assert.equal((await send({site:'riir'})).status,202);
+    assert.equal((await send({site:'riir'})).status,202);
+  } finally {issueStatus=201}
+  assert.equal([...kv.keys()].filter(k=>k.startsWith('pending:')).length,1);
+  const n=filed.length;
+  await worker.scheduled({},testEnv);
+  assert.equal(filed.length,n+1);
+  assert.deepEqual(filed.at(-1).labels,['feedback']);
+  assert.match(filed.at(-1).url,/rust-rewrite-index/);
+  assert.match(filed.at(-1).body,/Note 2/);
+});

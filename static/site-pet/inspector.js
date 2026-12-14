@@ -22,7 +22,320 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
  */
 (() => {
-function buildInspector({ root, icons, css, note, review, close }) {
+// Shared by the site picker and self-hosted widget. Only the host can deliver notes.
+function buildQueue({
+  anchor,
+  storageKey,
+  next,
+  pause,
+  finish,
+  deliver,
+  received,
+  changed,
+  label = 'Send all',
+  maxBytes = 220000,
+}) {
+  const host = document.createElement('feedback-queue')
+  const root = host.attachShadow({ mode: 'open' })
+  const sheet = new CSSStyleSheet()
+  sheet.replaceSync(`
+    :host{all:initial;position:fixed;z-index:2147483646;display:block;max-width:calc(100vw - 16px);color-scheme:dark;font:14px/1.4 system-ui,sans-serif;color:#eee}
+    :host([hidden]),[hidden]{display:none!important}
+    *{box-sizing:border-box}
+    aside{padding:5px;background:#222325;color:#eee;border:1px solid #ffffff24;border-radius:14px;box-shadow:0 5px 18px #0003;max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain}
+    nav{display:flex;gap:4px;align-items:center}
+    button{font:inherit;border:0;background:transparent;color:inherit;cursor:pointer;border-radius:9px;padding:7px 10px;min-height:34px;white-space:nowrap}
+    button:hover{background:#ffffff19}
+    button:disabled{opacity:.55;cursor:default}
+    #send{margin-left:auto;background:#b1e789;color:#101812;font-weight:600}
+    #add{font-size:20px;line-height:1}
+    #list{width:min(344px,calc(100vw - 32px));overflow:auto;max-height:min(52dvh,450px);padding:0 6px}
+    article{border-top:1px solid #ffffff28;padding:10px 0}
+    article div{display:flex;align-items:center;gap:6px}
+    strong{flex:1;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;font-weight:500;color:#c0c4ca}
+    textarea{display:block;width:100%;margin:4px 0;resize:vertical;background:#161719;border:1px solid #ffffff30;color:white;font:inherit;padding:7px;border-radius:7px}
+    pre{font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+    summary{cursor:pointer;color:#c0c4ca;font-size:13px}
+    output{display:block;padding:6px 10px;max-width:260px}output:empty{display:none}
+    :focus-visible{outline:2px solid #8dcaff;outline-offset:-2px}
+    kbd{font:12px system-ui;margin-left:6px} @media(pointer:coarse){kbd{display:none}textarea{font-size:16px}}
+  `)
+  root.adoptedStyleSheets = [sheet]
+  root.innerHTML = `<aside aria-label="Feedback notes"><nav>
+    <button id="count" type="button" aria-controls="list" aria-expanded="false"></button>
+    <button id="add" type="button" title="Add note" aria-label="Add note">+</button>
+    <button id="send" type="button" aria-keyshortcuts="Meta+Enter Control+Enter"></button>
+  </nav><output role="status"></output><section id="list" hidden></section></aside>`
+  const $ = (s) => root.querySelector(s)
+  const list = $('#list'),
+    status = $('output'),
+    count = $('#count'),
+    send = $('#send'),
+    add = $('#add')
+  const key = document.createElement('kbd')
+  key.textContent = /mac|iphone|ipad/i.test(navigator.platform) ? '⌘↵' : 'Ctrl↵'
+  send.append(label, key)
+  host.hidden = true
+  document.body.append(host)
+  let items = [],
+    busy = false,
+    requestId
+  if (storageKey)
+    try {
+      const data = JSON.parse(sessionStorage.getItem(storageKey))
+      if (
+        Array.isArray(data?.items) &&
+        data.items.length <= 40 &&
+        data.items.every((item) => typeof item?.note === 'string')
+      ) {
+        items = data.items
+        requestId = data.requestId
+      }
+    } catch {}
+  function place() {
+    if (host.hidden) return
+    const r = anchor.getBoundingClientRect()
+    const vv = window.visualViewport
+    const w = vv?.width || innerWidth,
+      h = vv?.height || innerHeight
+    const x = vv?.offsetLeft || 0,
+      y = vv?.offsetTop || 0
+    const height = host.offsetHeight
+    const header = anchor.closest('header')?.getBoundingClientRect()
+    const below = header && header.height < 145 ? Math.max(header.bottom, r.bottom) : r.bottom
+    const top = below + 8 + height <= y + h - 8 ? below + 8 : r.top - height - 8
+    const left = r.width ? r.left - 10 : x + w - host.offsetWidth - 10
+    host.style.left = Math.max(x + 8, Math.min(left, x + w - host.offsetWidth - 10)) + 'px'
+    host.style.top = Math.max(y + 8, Math.min(top, y + h - height - 8)) + 'px'
+  }
+  function save() {
+    if (!storageKey) return
+    try {
+      if (items.length) sessionStorage.setItem(storageKey, JSON.stringify({ items, requestId }))
+      else sessionStorage.removeItem(storageKey)
+    } catch {
+      try {
+        sessionStorage.removeItem(storageKey)
+      } catch {}
+      status.textContent = 'Keep this page open to retain notes.'
+    }
+  }
+  function refresh() {
+    host.hidden = !items.length
+    count.textContent =
+      items.length + (items.length === 1 ? ' note' : ' notes') + (list.hidden ? ' ▾' : ' ▴')
+    count.setAttribute('aria-expanded', String(!list.hidden))
+    for (const button of [count, send, add]) button.disabled = busy
+    changed?.(items.length, busy)
+    place()
+  }
+  function update() {
+    requestId = undefined
+    status.textContent = ''
+    save()
+  }
+  function show(open) {
+    list.hidden = !open
+    list.replaceChildren()
+    if (open) {
+      pause?.()
+      items.forEach((item, index) => {
+        const entry = document.createElement('article')
+        const top = document.createElement('div')
+        const name = document.createElement('strong')
+        name.textContent =
+          index +
+          1 +
+          '. ' +
+          (item.quote ||
+            item.target?.text ||
+            item.target?.selector ||
+            item.selector ||
+            item.route ||
+            'Page')
+        name.title = name.textContent
+        const remove = document.createElement('button')
+        remove.textContent = 'Remove'
+        remove.ariaLabel = 'Remove note ' + (index + 1)
+        remove.onclick = () => {
+          if (busy) return
+          items.splice(index, 1)
+          update()
+          show(!!items.length)
+          if (!items.length) anchor.focus({ preventScroll: true })
+        }
+        const input = document.createElement('textarea')
+        input.ariaLabel = 'Note ' + (index + 1)
+        input.maxLength = 2000
+        input.rows = 2
+        input.value = item.note
+        input.oninput = () => {
+          item.note = input.value
+          update()
+        }
+        input.onkeydown = (e) => {
+          if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.isComposing && e.keyCode !== 229) {
+            e.preventDefault()
+            if (e.repeat) return
+            if (e.ctrlKey || e.metaKey) sendAll()
+            else {
+              show(false)
+              count.focus()
+            }
+          }
+        }
+        const { note, image, ...details } = item
+        top.append(name, remove)
+        entry.append(top, input)
+        if (Object.keys(details).length || image) {
+          const info = document.createElement('details')
+          const summary = document.createElement('summary')
+          summary.textContent = 'Details'
+          const pre = document.createElement('pre')
+          pre.textContent = JSON.stringify(details, null, 2)
+          info.append(summary, pre)
+          if (image && /^data:image\/jpeg;base64,/.test(image)) {
+            const preview = document.createElement('img')
+            preview.width = 200
+            preview.alt = 'Attached screenshot'
+            preview.src = image
+            info.append(preview)
+          }
+          entry.append(info)
+        }
+        list.append(entry)
+      })
+    }
+    refresh()
+  }
+  function size(rows) {
+    return new TextEncoder().encode(JSON.stringify(rows)).length
+  }
+  function append(item, submit = false) {
+    if (busy) return false
+    if (items.some((row) => !row.note.trim())) {
+      show(true)
+      return false
+    }
+    if (item) {
+      if (items.length >= 40 || size([...items, item]) > maxBytes) return false
+      items.push(structuredClone(item))
+      update()
+    }
+    show(false)
+    if (submit) flush()
+    else next(true)
+    return true
+  }
+  async function flush() {
+    if (busy || !items.length) return
+    if (items.some((row) => !row.note.trim()) || size(items) > maxBytes) {
+      show(true)
+      status.textContent = 'Fill or remove empty notes, or shorten the batch.'
+      return
+    }
+    busy = true
+    pause?.()
+    requestId ||=
+      crypto.randomUUID?.() ||
+      Array.from(crypto.getRandomValues(new Uint8Array(18)), (n) =>
+        n.toString(16).padStart(2, '0'),
+      ).join('')
+    save()
+    show(false)
+    status.textContent = 'Sending…'
+    let result
+    try {
+      result = await deliver(structuredClone(items), requestId)
+    } catch (error) {
+      busy = false
+      show(true)
+      status.textContent =
+        error?.status === 413
+          ? 'Too large. Shorten or remove a note.'
+          : error?.status === 429
+            ? 'Try again in a minute.'
+            : 'Send failed. Notes kept.'
+      place()
+      return
+    }
+    items = []
+    busy = false
+    update()
+    refresh()
+    received?.(result)
+  }
+  function sendAll() {
+    if (busy || !items.length) return
+    if (!finish?.()) flush()
+  }
+  count.onclick = () => show(list.hidden)
+  send.onclick = sendAll
+  add.onclick = () => {
+    show(false)
+    next()
+  }
+  root.onkeydown = (e) => {
+    e.stopPropagation()
+    if (e.key === 'Escape') {
+      show(false)
+      count.focus()
+    }
+    if (
+      e.target.localName !== 'textarea' &&
+      e.key === 'Enter' &&
+      (e.metaKey || e.ctrlKey) &&
+      !e.isComposing &&
+      !e.repeat
+    ) {
+      e.preventDefault()
+      sendAll()
+    }
+  }
+  document.addEventListener('keydown', (e) => {
+    if (
+      !items.length ||
+      busy ||
+      e.defaultPrevented ||
+      e.key !== 'Enter' ||
+      !(e.metaKey || e.ctrlKey) ||
+      e.repeat ||
+      e.isComposing ||
+      e.keyCode === 229
+    )
+      return
+    const from = e.composedPath()[0]
+    if (from?.isContentEditable || from?.closest?.('textarea,input,select,form,[role=textbox]')) return
+    e.preventDefault()
+    sendAll()
+  })
+  const observer = new ResizeObserver(place)
+  observer.observe(host)
+  observer.observe(anchor)
+  addEventListener('scroll', place, { passive: true })
+  addEventListener('resize', place)
+  window.visualViewport?.addEventListener('resize', place)
+  refresh()
+  return {
+    host,
+    append,
+    flush,
+    show,
+    sendAll,
+    get busy() {
+      return busy
+    },
+    get count() {
+      return items.length
+    },
+    get expanded() {
+      return !list.hidden
+    },
+  }
+}
+
+window.createFeedbackQueue = buildQueue
+function buildInspector({ root, icons, css, note, review, close, queue }) {
   const $ = (selector) => root.querySelector(selector)
   const panel = document.createElement('aside')
   panel.id = 'inspector'
@@ -33,8 +346,12 @@ function buildInspector({ root, icons, css, note, review, close }) {
     <header>
       <button class="round" id="adjust" aria-label="Toggle properties" aria-expanded="true">${icons['adjustments-horizontal']}</button>
       <textarea id="description" rows="1" maxlength="2000" aria-label="Change description" placeholder="Add a note"></textarea>
+      <button class="round" id="queueNote" type="button" aria-label="Queue note" title="Queue note (Enter)" hidden>
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4v8H4m4-4-4 4 4 4"/></svg>
+      </button>
     </header>
     <div id="drag"><span id="tag"></span>
+    <button type="button" id="fold" aria-controls="fields">Collapse all</button>
     <button id="undoEdit" class="round" title="Undo" aria-label="Undo" disabled>${icons['arrow-back-up']}</button>
     <button id="redoEdit" class="round" title="Redo" aria-label="Redo" disabled>${icons['arrow-forward-up']}</button>${icons['grip-horizontal']}</div>
     <div role="toolbar" id="formats" aria-label="Text formatting" hidden></div>
@@ -105,9 +422,26 @@ function buildInspector({ root, icons, css, note, review, close }) {
   }
   $('#undoEdit').onclick = () => replay(cursor - 1)
   $('#redoEdit').onclick = () => replay(cursor + 1)
+  const fold = $('#fold')
+  let foldAll
+  function syncFold() {
+    const any = !!fields.querySelector('details[open]')
+    fold.textContent = any ? 'Collapse all' : 'Expand all'
+    fold.setAttribute('aria-expanded', String(any))
+  }
+  fields.addEventListener('toggle', syncFold, true)
+  fold.onclick = () => {
+    foldAll = !fields.querySelector('details[open]')
+    for (const group of fields.querySelectorAll('details')) group.open = foldAll
+    fields.hidden = false
+    $('#adjust').setAttribute('aria-expanded', 'true')
+    fields.scrollTop = 0
+    syncFold()
+    position()
+  }
   function section(label, open = false) {
     group = document.createElement('details')
-    group.open = open
+    group.open = foldAll ?? open
     const heading = document.createElement('summary')
     heading.textContent = label
     heading.insertAdjacentHTML('beforeend', icons['chevron-right'])
@@ -868,6 +1202,7 @@ function buildInspector({ root, icons, css, note, review, close }) {
   }
   $('#adjust').onclick = () => {
     fields.hidden = !fields.hidden
+    fold.hidden = fields.hidden
     $('#adjust').setAttribute('aria-expanded', String(!fields.hidden))
     if (fields.hidden) description.focus()
     position()
@@ -955,11 +1290,27 @@ function buildInspector({ root, icons, css, note, review, close }) {
     clear()
     close()
   }
-  $('#reviewEdits').onclick = () => {
+  $('#reviewEdits').onclick = () => finish('review')
+  $('#queueNote').hidden = !queue
+  $('#queueNote').onclick = () => finish('queue')
+  description.onkeydown = (e) => {
+    if (!queue || e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || e.shiftKey || e.altKey)
+      return
+    e.preventDefault()
+    e.stopPropagation()
+    if (!e.repeat) finish(e.metaKey || e.ctrlKey ? 'send' : 'queue')
+  }
+  function finish(intent = 'review') {
+    if (panel.hidden) return
+    if (intent === 'queue' && !description.value.trim() && !edits.size) {
+      description.focus()
+      return
+    }
     const invalid = fields.querySelector(':invalid')
     if (invalid) {
       $('#adjust').setAttribute('aria-expanded', 'true')
       fields.hidden = false
+      fold.hidden = false
       invalid.closest('details').open = true
       invalid.reportValidity()
       return
@@ -971,7 +1322,15 @@ function buildInspector({ root, icons, css, note, review, close }) {
       after,
     }))
     hide()
-    review(changes)
+    if (intent === 'review' || !queue) review(changes)
+    else {
+      const error = queue(changes, intent === 'send')
+      if (error) {
+        show()
+        message.textContent = error
+        description.focus()
+      }
+    }
   }
   function inspect(el, text) {
     clear()
@@ -1082,6 +1441,8 @@ function buildInspector({ root, icons, css, note, review, close }) {
       panel.style.top = (innerHeight - size.height) / 2 + 'px'
     }
     $('#compare').disabled = true
+    fold.hidden = false
+    syncFold()
     fields.hidden = false
     $('#adjust').setAttribute('aria-expanded', 'true')
     message.textContent = ''
@@ -1112,7 +1473,7 @@ function buildInspector({ root, icons, css, note, review, close }) {
       sel.addRange(range)
     }
   }
-  return { inspect, paragraphText, show, clear, active: () => !panel.hidden }
+  return { inspect, paragraphText, show, clear, finish, active: () => !panel.hidden }
 }
 
 window.createFeedbackInspector = function(options) {
@@ -1122,7 +1483,7 @@ window.createFeedbackInspector = function(options) {
   root.innerHTML='<div hidden id="outline"></div>'
   root.addEventListener('keydown',event=>event.stopPropagation())
   document.body.append(host)
-  const panel=buildInspector({...options,root,...{"icons":{"adjustments-horizontal":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-adjustments-horizontal\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />\n  <path d=\"M4 6l8 0\" />\n  <path d=\"M16 6l4 0\" />\n  <path d=\"M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />\n  <path d=\"M4 12l2 0\" />\n  <path d=\"M10 12l10 0\" />\n  <path d=\"M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />\n  <path d=\"M4 18l11 0\" />\n  <path d=\"M19 18l1 0\" />\n</svg>","grip-horizontal":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-grip-horizontal\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M4 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M4 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M11 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M11 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M18 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M18 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n</svg>","arrow-up":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-arrow-up\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M12 5l0 14\" />\n  <path d=\"M18 11l-6 -6\" />\n  <path d=\"M6 11l6 -6\" />\n</svg>","microphone":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-microphone\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5\" />\n  <path d=\"M5 10a7 7 0 0 0 14 0\" />\n  <path d=\"M8 21l8 0\" />\n  <path d=\"M12 17l0 4\" />\n</svg>","restore":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-restore\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M3.06 13a9 9 0 1 0 .49 -4.087\" />\n  <path d=\"M3 4.001v5h5\" />\n  <path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n</svg>","eye":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-eye\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\" />\n  <path d=\"M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6\" />\n</svg>","eye-off":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-eye-off\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M10.585 10.587a2 2 0 0 0 2.829 2.828\" />\n  <path d=\"M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87\" />\n  <path d=\"M3 3l18 18\" />\n</svg>","focus-2":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-focus-2\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M11.5 12a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0\" fill=\"currentColor\" />\n  <path d=\"M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\" />\n  <path d=\"M12 3l0 2\" />\n  <path d=\"M3 12l2 0\" />\n  <path d=\"M12 19l0 2\" />\n  <path d=\"M19 12l2 0\" />\n</svg>","link":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-link\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 15l6 -6\" />\n  <path d=\"M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464\" />\n  <path d=\"M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463\" />\n</svg>","unlink":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-unlink\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M17 22v-2\" />\n  <path d=\"M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464\" />\n  <path d=\"M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463\" />\n  <path d=\"M20 17h2\" />\n  <path d=\"M2 7h2\" />\n  <path d=\"M7 2v2\" />\n</svg>","chevron-right":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-chevron-right\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 6l6 6l-6 6\" />\n</svg>","arrow-back-up":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-arrow-back-up\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 14l-4 -4l4 -4\" />\n  <path d=\"M5 10h11a4 4 0 1 1 0 8h-1\" />\n</svg>","arrow-forward-up":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-arrow-forward-up\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M15 14l4 -4l-4 -4\" />\n  <path d=\"M19 10h-11a4 4 0 1 0 0 8h1\" />\n</svg>"},"css":"\n  :host{all:initial;position:fixed;inset:0;z-index:2147483645;pointer-events:none;text-align:left;font:14px system-ui}\n  *{box-sizing:border-box}\n  [hidden]{display:none!important}\n  #inspector{pointer-events:auto}\n  #outline{position:fixed;pointer-events:none}\n  button{font:inherit;border:0;cursor:pointer}\n  button:disabled{opacity:.45;cursor:default}\n  button:focus-visible{outline:2px solid #7dbbff}\n  #inspector {\n  position: fixed;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  width: min(364px, calc(100vw - 24px));\n  max-height: min(590px, calc(100dvh - 24px));\n  border: 1px solid #ffffff1c;\n  border-radius: 21px;\n  overflow: hidden;\n  background: #2b2b2c;\n  color: #f7f7f7;\n  color-scheme: dark;\n  box-shadow:\n    0 14px 46px #0004,\n    0 2px 8px #0002;\n  font:\n    14px/1.4 Inter,\n    system-ui,\n    sans-serif;\n}\n#inspector button {\n  display: inline-flex;\n  justify-content: center;\n  align-items: center;\n  gap: 6px;\n  min-height: 34px;\n  padding: 0 10px;\n  border-radius: 24px;\n  background: none;\n  color: inherit;\n  font-weight: 450;\n}\n#inspector button:hover {\n  background: #ffffff14;\n}\n#inspector svg {\n  width: 18px;\n  height: 18px;\n  pointer-events: none;\n}\n#inspector header,\n#inspector footer,\n#drag {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  padding: 9px 11px;\n  flex-wrap: nowrap;\n}\n#inspector .round {\n  padding: 0;\n  width: 34px;\n  flex: none;\n}\n#inspector #adjust {\n  background: #414143;\n}\n#inspector #description {\n  min-width: 0;\n  flex: 1;\n  resize: none;\n  margin: 0;\n  background: transparent;\n  border: none;\n  padding: 6px;\n  font:\n    15px/1.4 Inter,\n    system-ui,\n    sans-serif;\n  color: white;\n  max-height: 90px;\n}\n#description::placeholder {\n  color: #b1b1b5;\n}\n#drag {\n  background: #373738;\n  padding: 5px 16px;\n  min-height: 34px;\n  justify-content: space-between;\n  color: #c9c9cc;\n  cursor: grab;\n  user-select: none;\n  touch-action: none;\n}\n#drag:active {\n  cursor: grabbing;\n}\n#tag {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font:\n    13px ui-monospace,\n    monospace;\n}\n#fields {\n  overflow: auto;\n  overscroll-behavior: contain;\n  scrollbar-width: thin;\n  scrollbar-color: #545456 transparent;\n  padding: 0 16px;\n}\n.property {\n  display: grid;\n  align-items: center;\n  grid-template-columns: 40% minmax(0, 1fr);\n  min-height: 51px;\n  border-bottom: 1px solid #ffffff12;\n  padding: 7px 0;\n}\n.property:last-child {\n  border: 0;\n}\n.property label {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  margin: 0;\n  color: #c8c8cb;\n  gap: 3px;\n}\n.property.changed label {\n  color: #86bfff;\n}\n#inspector .reset {\n  width: 26px;\n  padding: 0;\n  min-height: 28px;\n  color: #86bfff;\n}\n#inspector .reset svg {\n  width: 15px;\n  height: 15px;\n}\n#inspector .value {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  gap: 6px;\n}\n#inspector input,\n#inspector select {\n  width: 100%;\n  min-width: 0;\n  flex: 1;\n  border-radius: 10px;\n  border: 1px solid #525255;\n  background: #29292a;\n  color: #eee;\n  font:\n    13px/1.4 ui-monospace,\n    monospace;\n  padding: 7px 9px;\n  margin: 0;\n}\n#inspector input[type='color'] {\n  padding: 0;\n  border: 0;\n  flex: 0 0 28px;\n  height: 28px;\n  overflow: hidden;\n  border-radius: 9px;\n  cursor: pointer;\n}\n#inspector input[type='color']::-webkit-color-swatch-wrapper {\n  padding: 0;\n}\n#inspector input[type='color']::-webkit-color-swatch {\n  border: 0;\n  border-radius: 8px;\n}\n#inspector input[type='range'] {\n  accent-color: #5aa7ff;\n  border: none;\n  padding: 0;\n}\n#inspector input[type='range'] + input {\n  flex: 0 0 66px;\n}\n#inspector select {\n  font-family: inherit;\n  cursor: pointer;\n}\n#inspector input:invalid {\n  border-color: #ff9786;\n}\n#inspector :focus-visible {\n  outline: 2px solid #7dbbff;\n  outline-offset: 1px;\n}\n#inspector footer {\n  border-top: 1px solid #ffffff17;\n  justify-content: flex-end;\n}\n#inspector #discard {\n  border: 1px solid #ffffff30;\n  margin-right: auto;\n}\n#inspector #reviewEdits {\n  background: #ecf2fc;\n  color: #121c2d;\n  font-weight: 600;\n}\n#inspector #compare[aria-pressed='true'],\n#inspector #speak[aria-pressed='true'] {\n  background: #18558d;\n}\n#inspector #message {\n  color: #ddd;\n  padding: 5px 16px;\n  margin: 0;\n  font-size: 13px;\n}\n#message:empty {\n  display: none;\n}\n#outline.active {\n  outline: 2px solid #3297ff;\n  background: none;\n  outline-offset: 2px;\n  border-radius: 3px;\n}\n#changeList {\n  padding: 9px 0;\n  border-bottom: 1px solid #d6e2dc;\n}\n#changeList div {\n  font-size: 13px;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  margin-top: 5px;\n}\n#changeList del {\n  color: #6e5051;\n}\n#changeList ins {\n  color: #105944;\n  text-decoration: none;\n}\n@media (pointer: coarse) {\n  #inspector .property {\n    grid-template-columns: 38% minmax(0, 1fr);\n  }\n  #inspector input:not([type='color']),\n  #inspector select,\n  #inspector .property textarea,\n  #inspector #description {\n    font-size: 16px;\n  }\n  #inspector button {\n    min-height: 40px;\n  }\n  #inspector .property {\n    min-height: 54px;\n  }\n}\n\n#inspector:focus {\n  outline: none;\n}\n#drag #tag {\n  margin-right: auto;\n}\n#inspector #drag button {\n  min-height: 26px;\n  width: 26px;\n}\n#drag > svg {\n  margin-left: 4px;\n}\n#fields details {\n  border-bottom: 1px solid #ffffff26;\n}\n#fields summary,\n#inspector .edges > button {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  cursor: pointer;\n  padding: 9px 0;\n  color: #f0f0f0;\n  font-size: 13px;\n  font-weight: 560;\n  list-style: none;\n}\n#fields summary::-webkit-details-marker {\n  display: none;\n}\n#fields details[open] > summary svg,\n#fields .expanded > button svg {\n  transform: rotate(90deg);\n}\n#fields summary svg,\n#fields .edges > button svg {\n  width: 14px;\n  height: 14px;\n}\n#fields .property {\n  position: relative;\n  grid-template-columns: 41% minmax(0, 1fr);\n}\n#inspector #ratio {\n  position: absolute;\n  right: 60%;\n  bottom: -15px;\n  min-height: 30px;\n  width: 30px;\n  color: #c5c5cd;\n  border: 1px solid #555;\n  background: #242425;\n  z-index: 2;\n}\n#inspector #ratio[aria-pressed='true'] {\n  color: white;\n  background: #186cb2;\n}\n#fields .edges {\n  display: grid;\n  grid-template-columns: 31% repeat(4, minmax(0, 1fr));\n  align-items: center;\n  border-top: 1px solid #ffffff15;\n  padding: 6px 0;\n}\n#fields .edges:not(.expanded) .property {\n  display: block;\n  min-height: 0;\n  padding: 0;\n  border: 0;\n}\n#fields .edges:not(.expanded) .property > div:first-child {\n  display: none !important;\n}\n#fields .edges:not(.expanded) input {\n  border-radius: 0;\n  padding-inline: 1px;\n  font-size: 13px;\n  text-align: center;\n}\n#fields .edges:not(.expanded) .changed input {\n  color: #83baff;\n}\n#fields .edges:not(.expanded) .property:first-of-type input {\n  border-radius: 9px 0 0 9px;\n}\n#fields .edges:not(.expanded) .property:last-of-type input {\n  border-radius: 0 9px 9px 0;\n}\n#inspector .edges > button {\n  font: inherit;\n  color: #c9c9cc;\n  padding-right: 6px;\n  gap: 2px;\n}\n#fields .edges.expanded {\n  display: block;\n}\n#fields .expanded .property {\n  padding-left: 12px;\n  text-transform: capitalize;\n}\n#fields .value:has(input[inputmode='decimal'])::after {\n  content: 'px';\n  font-size: 12px;\n  color: #aaa;\n  position: absolute;\n  right: 10px;\n  pointer-events: none;\n}\n#fields .value:has(input[inputmode='decimal']) input {\n  padding-right: 30px;\n}\n#fields .edges:not(.expanded) .value::after,\n#fields .value.custom-unit::after {\n  display: none;\n}\n#fields .edges:not(.expanded) .value input {\n  padding: 9px 0;\n}\n#fields .value.custom-unit input {\n  padding-right: 6px;\n}\n@media (max-width: 360px) {\n  #inspector .edges > button {\n    font-size: 12px;\n  }\n  #fields .property label {\n    font-size: 13px;\n  }\n  #inspector #drag {\n    padding-inline: 10px;\n  }\n}\n\n#formats {\n  display: flex;\n  flex: none;\n  align-items: center;\n  padding: 5px 10px;\n  gap: 3px;\n  border-bottom: 1px solid #ffffff1c;\n}\n#inspector #formats button {\n  border-radius: 7px;\n  color: #eee;\n  min-width: 0;\n  flex: 1;\n  font:\n    16px/1.2 system-ui,\n    sans-serif;\n}\n#inspector #formats [data-mark='strong'] {\n  font-weight: 750;\n}\n#inspector #formats [data-mark='em'] {\n  font:\n    italic bold 18px Georgia,\n    serif;\n}\n#inspector #formats [data-mark='u'] {\n  text-decoration: underline;\n}\n#inspector #formats [data-mark='s'] {\n  text-decoration: line-through;\n}\n#inspector #formats [data-mark='code'] {\n  font: 15px monospace;\n}\n#inspector #formats [data-mark='clear'] {\n  font-size: 14px;\n}\n#inspector #formats [aria-pressed='true'] {\n  background: #18558d;\n  color: #fff;\n}\n#inspector #formats button:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n#inspector footer {\n  padding-right: 37px;\n}\n#inspector #resize {\n  position: absolute;\n  bottom: 0;\n  right: 0;\n  width: 32px;\n  height: 36px;\n  min-height: 0;\n  padding: 0 5px 5px 0;\n  color: #bdbdc4;\n  cursor: nwse-resize;\n  touch-action: none;\n  user-select: none;\n}\n#inspector #resize:focus-visible {\n  outline-offset: -4px;\n}\n#inspector #fields {\n  flex: 1 1 auto;\n  min-height: 0;\n}\n#inspector #description {\n  max-height: min(90px, 14dvh);\n}\n#inspector {\n  overflow-y: auto;\n}\n#inspector footer {\n  margin-top: auto;\n}\n@media (max-width: 360px) {\n  #inspector footer {\n    gap: 3px;\n    padding-left: 6px;\n  }\n  #inspector footer button {\n    padding-inline: 6px;\n  }\n  #inspector footer .round {\n    width: 30px;\n  }\n}\n\n#inspector.compact header,\n#inspector.compact #drag,\n#inspector.compact #fields,\n#inspector.compact #resize {\n  display: none;\n}\n#inspector.compact footer {\n  padding-right: 10px;\n}\n"}})
+  const panel=buildInspector({...options,root,...{"icons":{"adjustments-horizontal":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-adjustments-horizontal\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M12 6a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />\n  <path d=\"M4 6l8 0\" />\n  <path d=\"M16 6l4 0\" />\n  <path d=\"M6 12a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />\n  <path d=\"M4 12l2 0\" />\n  <path d=\"M10 12l10 0\" />\n  <path d=\"M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\" />\n  <path d=\"M4 18l11 0\" />\n  <path d=\"M19 18l1 0\" />\n</svg>","grip-horizontal":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-grip-horizontal\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M4 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M4 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M11 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M11 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M18 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n  <path d=\"M18 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n</svg>","arrow-up":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-arrow-up\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M12 5l0 14\" />\n  <path d=\"M18 11l-6 -6\" />\n  <path d=\"M6 11l6 -6\" />\n</svg>","microphone":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-microphone\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5\" />\n  <path d=\"M5 10a7 7 0 0 0 14 0\" />\n  <path d=\"M8 21l8 0\" />\n  <path d=\"M12 17l0 4\" />\n</svg>","restore":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-restore\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M3.06 13a9 9 0 1 0 .49 -4.087\" />\n  <path d=\"M3 4.001v5h5\" />\n  <path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\" />\n</svg>","eye":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-eye\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0\" />\n  <path d=\"M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6\" />\n</svg>","eye-off":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-eye-off\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M10.585 10.587a2 2 0 0 0 2.829 2.828\" />\n  <path d=\"M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87\" />\n  <path d=\"M3 3l18 18\" />\n</svg>","focus-2":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-focus-2\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M11.5 12a.5 .5 0 1 0 1 0a.5 .5 0 1 0 -1 0\" fill=\"currentColor\" />\n  <path d=\"M5 12a7 7 0 1 0 14 0a7 7 0 1 0 -14 0\" />\n  <path d=\"M12 3l0 2\" />\n  <path d=\"M3 12l2 0\" />\n  <path d=\"M12 19l0 2\" />\n  <path d=\"M19 12l2 0\" />\n</svg>","link":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-link\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 15l6 -6\" />\n  <path d=\"M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464\" />\n  <path d=\"M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463\" />\n</svg>","unlink":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-unlink\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M17 22v-2\" />\n  <path d=\"M11 6l.463 -.536a5 5 0 0 1 7.071 7.072l-.534 .464\" />\n  <path d=\"M13 18l-.397 .534a5.068 5.068 0 0 1 -7.127 0a4.972 4.972 0 0 1 0 -7.071l.524 -.463\" />\n  <path d=\"M20 17h2\" />\n  <path d=\"M2 7h2\" />\n  <path d=\"M7 2v2\" />\n</svg>","chevron-right":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-chevron-right\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 6l6 6l-6 6\" />\n</svg>","arrow-back-up":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-arrow-back-up\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M9 14l-4 -4l4 -4\" />\n  <path d=\"M5 10h11a4 4 0 1 1 0 8h-1\" />\n</svg>","arrow-forward-up":"<svg\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n  class=\"icon icon-tabler icons-tabler-outline icon-tabler-arrow-forward-up\"\n>\n  <path stroke=\"none\" d=\"M0 0h24v24H0z\" fill=\"none\" />\n  <path d=\"M15 14l4 -4l-4 -4\" />\n  <path d=\"M19 10h-11a4 4 0 1 0 0 8h1\" />\n</svg>"},"css":"\n  :host{all:initial;position:fixed;inset:0;z-index:2147483645;pointer-events:none;text-align:left;font:14px system-ui}\n  *{box-sizing:border-box}\n  [hidden]{display:none!important}\n  #inspector{pointer-events:auto}\n  #outline{position:fixed;pointer-events:none}\n  button{font:inherit;border:0;cursor:pointer}\n  button:disabled{opacity:.45;cursor:default}\n  button:focus-visible{outline:2px solid #7dbbff}\n  #inspector {\n  position: fixed;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  width: min(364px, calc(100vw - 24px));\n  max-height: min(590px, calc(100dvh - 24px));\n  border: 1px solid #ffffff1c;\n  border-radius: 21px;\n  overflow: hidden;\n  background: #2b2b2c;\n  color: #f7f7f7;\n  color-scheme: dark;\n  box-shadow:\n    0 14px 46px #0004,\n    0 2px 8px #0002;\n  font:\n    14px/1.4 Inter,\n    system-ui,\n    sans-serif;\n}\n#inspector button {\n  display: inline-flex;\n  justify-content: center;\n  align-items: center;\n  gap: 6px;\n  min-height: 34px;\n  padding: 0 10px;\n  border-radius: 24px;\n  background: none;\n  color: inherit;\n  font-weight: 450;\n}\n#inspector button:hover {\n  background: #ffffff14;\n}\n#inspector svg {\n  width: 18px;\n  height: 18px;\n  pointer-events: none;\n}\n#inspector header,\n#inspector footer,\n#drag {\n  flex: none;\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  padding: 9px 11px;\n  flex-wrap: nowrap;\n}\n#inspector .round {\n  padding: 0;\n  width: 34px;\n  flex: none;\n}\n#inspector #adjust {\n  background: #414143;\n}\n#inspector #description {\n  min-width: 0;\n  flex: 1;\n  resize: none;\n  margin: 0;\n  background: transparent;\n  border: none;\n  padding: 6px;\n  font:\n    15px/1.4 Inter,\n    system-ui,\n    sans-serif;\n  color: white;\n  max-height: 90px;\n}\n#description::placeholder {\n  color: #b1b1b5;\n}\n#drag {\n  background: #373738;\n  padding: 5px 16px;\n  min-height: 34px;\n  justify-content: space-between;\n  color: #c9c9cc;\n  cursor: grab;\n  user-select: none;\n  touch-action: none;\n}\n#drag:active {\n  cursor: grabbing;\n}\n#tag {\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font:\n    13px ui-monospace,\n    monospace;\n}\n#fields {\n  overflow: auto;\n  overscroll-behavior: contain;\n  scrollbar-width: thin;\n  scrollbar-color: #545456 transparent;\n  padding: 0 16px;\n}\n.property {\n  display: grid;\n  align-items: center;\n  grid-template-columns: 40% minmax(0, 1fr);\n  min-height: 51px;\n  border-bottom: 1px solid #ffffff12;\n  padding: 7px 0;\n}\n.property:last-child {\n  border: 0;\n}\n.property label {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  margin: 0;\n  color: #c8c8cb;\n  gap: 3px;\n}\n.property.changed label {\n  color: #86bfff;\n}\n#inspector .reset {\n  width: 26px;\n  padding: 0;\n  min-height: 28px;\n  color: #86bfff;\n}\n#inspector .reset svg {\n  width: 15px;\n  height: 15px;\n}\n#inspector .value {\n  display: flex;\n  align-items: center;\n  min-width: 0;\n  gap: 6px;\n}\n#inspector input,\n#inspector select {\n  width: 100%;\n  min-width: 0;\n  flex: 1;\n  border-radius: 10px;\n  border: 1px solid #525255;\n  background: #29292a;\n  color: #eee;\n  font:\n    13px/1.4 ui-monospace,\n    monospace;\n  padding: 7px 9px;\n  margin: 0;\n}\n#inspector input[type='color'] {\n  padding: 0;\n  border: 0;\n  flex: 0 0 28px;\n  height: 28px;\n  overflow: hidden;\n  border-radius: 9px;\n  cursor: pointer;\n}\n#inspector input[type='color']::-webkit-color-swatch-wrapper {\n  padding: 0;\n}\n#inspector input[type='color']::-webkit-color-swatch {\n  border: 0;\n  border-radius: 8px;\n}\n#inspector input[type='range'] {\n  accent-color: #5aa7ff;\n  border: none;\n  padding: 0;\n}\n#inspector input[type='range'] + input {\n  flex: 0 0 66px;\n}\n#inspector select {\n  font-family: inherit;\n  cursor: pointer;\n}\n#inspector input:invalid {\n  border-color: #ff9786;\n}\n#inspector :focus-visible {\n  outline: 2px solid #7dbbff;\n  outline-offset: 1px;\n}\n#inspector footer {\n  border-top: 1px solid #ffffff17;\n  justify-content: flex-end;\n}\n#inspector #discard {\n  border: 1px solid #ffffff30;\n  margin-right: auto;\n}\n#inspector #reviewEdits {\n  background: #ecf2fc;\n  color: #121c2d;\n  font-weight: 600;\n}\n#inspector #compare[aria-pressed='true'],\n#inspector #speak[aria-pressed='true'] {\n  background: #18558d;\n}\n#inspector #message {\n  color: #ddd;\n  padding: 5px 16px;\n  margin: 0;\n  font-size: 13px;\n}\n#message:empty {\n  display: none;\n}\n#outline.active {\n  outline: 2px solid #3297ff;\n  background: none;\n  outline-offset: 2px;\n  border-radius: 3px;\n}\n#changeList {\n  padding: 9px 0;\n  border-bottom: 1px solid #d6e2dc;\n}\n#changeList div {\n  font-size: 13px;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  margin-top: 5px;\n}\n#changeList del {\n  color: #6e5051;\n}\n#changeList ins {\n  color: #105944;\n  text-decoration: none;\n}\n@media (pointer: coarse) {\n  #inspector .property {\n    grid-template-columns: 38% minmax(0, 1fr);\n  }\n  #inspector input:not([type='color']),\n  #inspector select,\n  #inspector .property textarea,\n  #inspector #description {\n    font-size: 16px;\n  }\n  #inspector button {\n    min-height: 40px;\n  }\n  #inspector .property {\n    min-height: 54px;\n  }\n}\n\n#inspector:focus {\n  outline: none;\n}\n#drag #tag {\n  margin-right: auto;\n}\n#inspector #drag button {\n  min-height: 26px;\n  width: 26px;\n}\n#drag > svg {\n  margin-left: 4px;\n}\n#fields details {\n  border-bottom: 1px solid #ffffff26;\n}\n#fields summary,\n#inspector .edges > button {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  cursor: pointer;\n  padding: 9px 0;\n  color: #f0f0f0;\n  font-size: 13px;\n  font-weight: 560;\n  list-style: none;\n}\n#fields summary::-webkit-details-marker {\n  display: none;\n}\n#fields details[open] > summary svg,\n#fields .expanded > button svg {\n  transform: rotate(90deg);\n}\n#fields summary svg,\n#fields .edges > button svg {\n  width: 14px;\n  height: 14px;\n}\n#fields .property {\n  position: relative;\n  grid-template-columns: 41% minmax(0, 1fr);\n}\n#inspector #ratio {\n  position: absolute;\n  right: 60%;\n  bottom: -15px;\n  min-height: 30px;\n  width: 30px;\n  color: #c5c5cd;\n  border: 1px solid #555;\n  background: #242425;\n  z-index: 2;\n}\n#inspector #ratio[aria-pressed='true'] {\n  color: white;\n  background: #186cb2;\n}\n#fields .edges {\n  display: grid;\n  grid-template-columns: 31% repeat(4, minmax(0, 1fr));\n  align-items: center;\n  border-top: 1px solid #ffffff15;\n  padding: 6px 0;\n}\n#fields .edges:not(.expanded) .property {\n  display: block;\n  min-height: 0;\n  padding: 0;\n  border: 0;\n}\n#fields .edges:not(.expanded) .property > div:first-child {\n  display: none !important;\n}\n#fields .edges:not(.expanded) input {\n  border-radius: 0;\n  padding-inline: 1px;\n  font-size: 13px;\n  text-align: center;\n}\n#fields .edges:not(.expanded) .changed input {\n  color: #83baff;\n}\n#fields .edges:not(.expanded) .property:first-of-type input {\n  border-radius: 9px 0 0 9px;\n}\n#fields .edges:not(.expanded) .property:last-of-type input {\n  border-radius: 0 9px 9px 0;\n}\n#inspector .edges > button {\n  font: inherit;\n  color: #c9c9cc;\n  padding-right: 6px;\n  gap: 2px;\n}\n#fields .edges.expanded {\n  display: block;\n}\n#fields .expanded .property {\n  padding-left: 12px;\n  text-transform: capitalize;\n}\n#fields .value:has(input[inputmode='decimal'])::after {\n  content: 'px';\n  font-size: 12px;\n  color: #aaa;\n  position: absolute;\n  right: 10px;\n  pointer-events: none;\n}\n#fields .value:has(input[inputmode='decimal']) input {\n  padding-right: 30px;\n}\n#fields .edges:not(.expanded) .value::after,\n#fields .value.custom-unit::after {\n  display: none;\n}\n#fields .edges:not(.expanded) .value input {\n  padding: 9px 0;\n}\n#fields .value.custom-unit input {\n  padding-right: 6px;\n}\n@media (max-width: 360px) {\n  #inspector .edges > button {\n    font-size: 12px;\n  }\n  #fields .property label {\n    font-size: 13px;\n  }\n  #inspector #drag {\n    padding-inline: 10px;\n  }\n}\n\n#formats {\n  display: flex;\n  flex: none;\n  align-items: center;\n  padding: 5px 10px;\n  gap: 3px;\n  border-bottom: 1px solid #ffffff1c;\n}\n#inspector #formats button {\n  border-radius: 7px;\n  color: #eee;\n  min-width: 0;\n  flex: 1;\n  font:\n    16px/1.2 system-ui,\n    sans-serif;\n}\n#inspector #formats [data-mark='strong'] {\n  font-weight: 750;\n}\n#inspector #formats [data-mark='em'] {\n  font:\n    italic bold 18px Georgia,\n    serif;\n}\n#inspector #formats [data-mark='u'] {\n  text-decoration: underline;\n}\n#inspector #formats [data-mark='s'] {\n  text-decoration: line-through;\n}\n#inspector #formats [data-mark='code'] {\n  font: 15px monospace;\n}\n#inspector #formats [data-mark='clear'] {\n  font-size: 14px;\n}\n#inspector #formats [aria-pressed='true'] {\n  background: #18558d;\n  color: #fff;\n}\n#inspector #formats button:disabled {\n  opacity: 0.55;\n  cursor: default;\n}\n#inspector footer {\n  padding-right: 37px;\n}\n#inspector #resize {\n  position: absolute;\n  bottom: 0;\n  right: 0;\n  width: 32px;\n  height: 36px;\n  min-height: 0;\n  padding: 0 5px 5px 0;\n  color: #bdbdc4;\n  cursor: nwse-resize;\n  touch-action: none;\n  user-select: none;\n}\n#inspector #resize:focus-visible {\n  outline-offset: -4px;\n}\n#inspector #fields {\n  flex: 1 1 auto;\n  min-height: 0;\n}\n#inspector #description {\n  max-height: min(90px, 14dvh);\n}\n#inspector {\n  overflow-y: auto;\n}\n#inspector footer {\n  margin-top: auto;\n}\n@media (max-width: 360px) {\n  #inspector footer {\n    gap: 3px;\n    padding-left: 6px;\n  }\n  #inspector footer button {\n    padding-inline: 6px;\n  }\n  #inspector footer .round {\n    width: 30px;\n  }\n}\n\n#inspector.compact header,\n#inspector.compact #drag,\n#inspector.compact #fields,\n#inspector.compact #resize {\n  display: none;\n}\n#inspector.compact footer {\n  padding-right: 10px;\n}\n\n#inspector #drag #fold {\n  width: auto;\n  margin-left: auto;\n  min-height: 30px;\n  font-size: 12px;\n  color: #dedee1;\n  padding: 0 6px;\n  white-space: nowrap;\n  border-radius: 6px;\n}\n#inspector #queueNote {\n  background: #414143;\n}\n#inspector #queueNote:hover {\n  background: #525258;\n}\n#inspector #drag {\n  gap: 3px;\n  padding-inline: 11px;\n}\n#inspector #tag {\n  min-width: 0;\n}\n#inspector #undoEdit {\n  margin-left: 0;\n}\n"}})
   root.addEventListener('keydown',event=>{
     if(event.key==='Escape' && panel.active())root.querySelector('#discard').click()
   })

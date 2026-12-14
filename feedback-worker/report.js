@@ -176,7 +176,7 @@ function shrink(context) {
 }
 
 // data: the request body from the pet. page/area/browser: lines the Worker already builds.
-export function renderV1({ site, data, page, areaLines, browserLines }) {
+export function renderV1({ site, data, page, areaLines, browserLines, batch = false }) {
   // The request and the answer are the visitor's own words, shown to them as typed: not redacted.
   const request = clip(data.request ?? data.comment, 2000).trim();
   const q = data.answer && questionFor(site, data.answer.id);
@@ -201,7 +201,7 @@ export function renderV1({ site, data, page, areaLines, browserLines }) {
     `**Page:** ${page}`,
     ...areaLines,
   ];
-  const foot = ["", "_Filed by the site pet on sharifhsn.dev. The request above is in the reporter's own words._"];
+  const foot = batch ? [] : ["", "_Filed by the site pet on sharifhsn.dev. The request above is in the reporter's own words._"];
 
   const build = () => {
     const env = context.some((c) => c.type === "environment") ? [] : browserLines;
@@ -211,6 +211,7 @@ export function renderV1({ site, data, page, areaLines, browserLines }) {
     return [...head, ...env, ...ctx, ...foot].join("\n");
   };
   let body = build();
+  if (batch) return {body}; // The caller rejects oversized batches atomically.
   for (let i = 0; i < 6 && body.length > BODY_LIMIT; i++) {
     context = shrink(context);
     body = build();

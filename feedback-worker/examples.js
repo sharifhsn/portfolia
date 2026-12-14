@@ -103,6 +103,7 @@ function choose() {
   target.focus({preventScroll:true})
 }
 function review(changes) {
+  el('back').hidden=false
   el('title').textContent = changes.length ? 'Review' : selected.textContent.trim().slice(0, 60)
   el('comment').textContent = note.value || (changes.length ? '' : 'No changes')
   const diff = el('diff')
@@ -118,7 +119,31 @@ function review(changes) {
   }
   dialog.showModal()
 }
-const inspector = createFeedbackInspector({note,review,close:choose})
+const notes = window.createFeedbackQueue?.({
+  anchor:document.querySelector('nav a'),label:'Review all',
+  next(added){if(added || !inspector.active())choose()},
+  finish(){if(!inspector.active())return false;inspector.finish('send');return true},
+  deliver(rows){return rows},
+  received(rows){
+    el('title').textContent='Review'
+    el('comment').textContent=rows.map((item,i)=>(i+1)+'. '+item.note+'\\n'+item.selector).join('\\n\\n')
+    el('diff').replaceChildren()
+    for(const [i,row] of rows.entries())for(const c of row.changes){
+      const line=document.createElement('p')
+      line.textContent=(i+1)+'. '+c.property+' '+c.before+' → '+c.after
+      el('diff').append(line)
+    }
+    el('back').hidden=true
+    dialog.showModal()
+  }
+})
+const inspector = createFeedbackInspector({note,review,close:choose,
+  queue:notes && ((changes,all)=>{
+    const text=note.value.trim()||(changes.length?'Update '+changes.map(c=>c.property).join(', '):'')
+    if(!text&&!(all&&notes.count))return 'Write a note first.'
+    if(!notes.append(text?{note:text,selector:selected.textContent.trim(),changes}:null,all))return 'Queue full.'
+  })
+})
 function openEditor(node) {
   selected = node
   pick.disabled = false
@@ -135,7 +160,7 @@ for (const node of document.querySelectorAll('main :is(h1,h2,p,pre,td,th)')) {
 pick.onclick = choose
 el('reset').onclick = () => location.reload()
 el('back').onclick = () => {dialog.close();inspector.show()}
-dialog.oncancel = e => {e.preventDefault();el('back').click()}
+dialog.oncancel = e => {e.preventDefault();el(el('back').hidden?'done':'back').click()}
 el('done').onclick = () => {dialog.close();choose()}
 note.value = {trail:'Use the full trail name.',contacts:'Can I sort by company?',docs:'Remove the extra argument.'}[sample]
 openEditor(target)
