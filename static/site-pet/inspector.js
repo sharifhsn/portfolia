@@ -121,6 +121,8 @@ function buildInspector({ root, icons, css, note, review, close }) {
     while (walker.nextNode()) {
       const node = walker.currentNode
       if (node.nodeType === Node.ELEMENT_NODE) {
+        // Decorative link icons have no editable text. Leave the image and its attributes in place.
+        if (node.matches('img[alt=""]')) continue
         if (
           !node.matches(
             'a,abbr,b,bdi,bdo,br,cite,code,del,em,i,ins,kbd,mark,q,s,samp,small,span,strong,sub,sup,time,u,var,wbr',
