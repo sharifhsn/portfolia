@@ -189,7 +189,10 @@ export function renderV1({ site, data, page, areaLines, browserLines }) {
   const edits = list(data.changes, 48).filter(e =>
     typeof e?.property === "string" && /^[a-z-]{1,40}$/.test(e.property) &&
     typeof e.before === "string" && typeof e.after === "string")
-    .map(e => ({property:e.property, before:text(e.before,600), after:text(e.after,600)}));
+    .map(e => {
+      const limit = e.property === "text" ? 4000 : 600;
+      return {property:e.property, before:text(e.before,limit), after:text(e.after,limit)};
+    });
   const head = [
     request,
     "",

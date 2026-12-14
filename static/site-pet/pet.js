@@ -538,9 +538,11 @@
     region = null;
     box.hidden = true;
     const version = ++selectionVersion;
-    const sensitive = el?.closest("input, textarea, select, [contenteditable], [data-private], [data-feedback-private]");
+    const privateSelector = "input, textarea, select, [contenteditable], [data-private], [data-feedback-private]";
+    const sensitive = el?.closest(privateSelector) || (el?.localName === "p" && el.querySelector(privateSelector));
     if (sensitive) { el = null; pick = null; }
     target = describe(el);
+    if (el?.localName === "p") target.text = redact(target.text);
     if (pick) { target.text = pick.text; target.pick = pick.data; }
     quote.textContent = target.text || (el ? `<${el.localName}>` : "The whole page");
     selectedRect = el?.getBoundingClientRect();
@@ -552,7 +554,10 @@
         try {
           inspector ||= create({note, review:reviewEdits, close:() => { closeComposer(); toggle(true); }});
           note.value = draft();
-          inspector.inspect(el, el.childNodes.length === 1 ? redact(el.innerText || "").trim() : "");
+          const text = el.localName === "p" && inspector.paragraphText
+            ? inspector.paragraphText(el)
+            : el.childNodes.length === 1 ? el.innerText?.trim() : "";
+          inspector.inspect(el, redact(text));
           return;
         } catch { inspector?.clear(); }
       }

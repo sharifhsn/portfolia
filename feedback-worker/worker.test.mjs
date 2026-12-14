@@ -463,3 +463,12 @@ test("a checked Rust repo can request classification, native indexing or an alte
   gets = async () => json({ ...GH_REPO, archived: true });
   assert.equal((await post("/riir/effort", EFFORT, RIIR)).status, 422);
 });
+
+test("reviewed paragraphs reach GitHub past the old 600-character cutoff", async () => {
+  const before = "Text ".repeat(770) + "before";
+  const after = "Text ".repeat(770) + "after";
+  const res = await post("/issues", {...OLD, v:1, changes:[{property:"text", before, after}]});
+  assert.equal(res.status, 201);
+  const body = filed.at(-1).body;
+  assert.ok(body.includes(before) && body.includes(after));
+});
