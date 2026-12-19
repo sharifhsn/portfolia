@@ -3,7 +3,15 @@
 // (the tailnet Workspace) file through feedback-router's local inbox on Aster
 // and never reach this Worker.
 
-export const SITES = new Set(["main", "vm", "lev", "feedback", "passkey", "scratch", "oai-app", "riir", "bomain", "softmap", "wedeo", "imre", "cargo", "triage", "library", "areweguiyet", "oai-app-beta", "bench"]);
+export const SITES = new Set(["main", "vm", "lev", "feedback", "passkey", "scratch", "oai-app", "riir", "bomain", "softmap", "wedeo", "imre", "cargo", "triage", "library", "areweguiyet", "oai-app-beta", "bench",
+  "von-neumann-go", "von-neumann-c"]);
+
+// Projects on clay.now run in a sandboxed frame: the browser sends the origin "null" and the
+// frame cannot see its own address. "null" may file only for these sites, under this page.
+export const CLAY = {
+  "von-neumann-go": "https://clay.now/?exp=von-neumann-machine-go-remix-7dad5",
+  "von-neumann-c": "https://clay.now/?exp=bomain-uv-18667-remix-7967b",
+};
 
 // Every type the pet can gather, with the label the visitor sees.
 const TYPES = {
@@ -21,7 +29,15 @@ const DEFAULT = {
   question: null,
 };
 
+const MACHINE = {
+  request: { policy: "human_only", label: "What went wrong?" },
+  wants: ["console", "errors", "resources", "environment", "state"],
+  labels: { state: "Machine state" },
+};
+
 const TEMPLATES = {
+  "von-neumann-go": MACHINE,
+  "von-neumann-c": MACHINE,
   bomain: {
     request: { policy: "human_only", label: "What went wrong?" },
     wants: ["console", "errors", "csp", "resources", "environment", "state"],

@@ -6,7 +6,7 @@
 // `website` is a honeypot field that people never see; bots fill it.
 // GET /riir/search and POST /riir/effort serve riir.sharifhsn.dev: see riir.js.
 
-import { SITES, negotiate } from "./sites.js";
+import { CLAY, SITES, negotiate } from "./sites.js";
 import { standalone } from "./standalone.js";
 import { protocolPage } from "./protocol-page.js";
 import { examplePage } from "./examples.js";
@@ -29,7 +29,8 @@ const quoteBlock = (s) => s.split("\n").map((l) => `> ${l}`).join("\n");
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get("origin") || "";
-    const cors = allowedOrigin(origin)
+    const sandboxed = origin === "null"; // a Clay project: see CLAY in sites.js
+    const cors = allowedOrigin(origin) || sandboxed
       ? { "access-control-allow-origin": origin, "access-control-allow-methods": "GET, POST", "access-control-allow-headers": "content-type", "access-control-max-age": "86400", vary: "origin" }
       : {};
     const reply = (status, body, headers = {}) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers, ...cors } });
@@ -63,6 +64,7 @@ export default {
     if (!cors["access-control-allow-origin"]) return reply(403, { error: "origin" });
     const benchOrigin = origin === "https://feedback-bench.sharif-haason.workers.dev";
     if (benchOrigin && !["POST /reports/draft", "POST /issues"].includes(route)) return reply(403, {error:"origin"});
+    if (sandboxed && !["POST /reports/draft", "POST /issues"].includes(route)) return reply(403, { error: "origin" });
     if (route === "GET /riir/search") return search(request, env, reply);
     if (route === "POST /riir/effort") return effort(request, env, reply);
 
@@ -75,6 +77,7 @@ export default {
         return reply(400, { error: "json" });
       }
       if (benchOrigin && draft?.site !== "bench") return reply(403, {error:"origin"});
+      if (sandboxed && !Object.hasOwn(CLAY, draft?.site)) return reply(403, { error: "origin" });
       if (!SITES.has(draft?.site)) return reply(400, { error: "unknown site" });
       // Its own, looser limit, so opening the composer never uses up the /issues limit.
       if (env.DRAFT_LIMIT) {
@@ -100,6 +103,7 @@ export default {
     if (data.website) return reply(200, { ok: true }); // honeypot
     const site = SITES.has(data.site) ? data.site : null;
     if (benchOrigin && site !== "bench") return reply(403, {error:"origin"});
+    if (sandboxed && !(site && Object.hasOwn(CLAY, site))) return reply(403, { error: "origin" });
     const v1 = data.v === 1;
     const batch = Object.hasOwn(data, "notes");
     const rows = batch ? data.notes : [data];
@@ -157,6 +161,7 @@ function renderNote(site, data, comment, request, v1, batch) {
   } catch {
     page = "(unknown page)";
   }
+  if (CLAY[site]) page = CLAY[site];
   const selector = clip(data.selector, 400);
   const quote = clip(batch ? redact(data.quote) : data.quote, 400).trim();
   // A dragged area: page coordinates in CSS pixels, plus the elements under it.
@@ -176,7 +181,7 @@ function renderNote(site, data, comment, request, v1, batch) {
     r && under ? `**Elements in the area:**\n${under}\n` : null,
     quote ? `**${r ? "Text in the area" : "Element text"}:**\n${quoteBlock(quote)}\n` : null,
   ].filter((l) => l !== null);
-  return v1 ? renderV1({ site, batch, data, page: redact(page), areaLines, browserLines }).body : [
+  return v1 ? renderV1({ site, batch, data, page: CLAY[site] || redact(page), areaLines, browserLines }).body : [
     quoteBlock(comment),
     "",
     `**Page:** ${page}`,

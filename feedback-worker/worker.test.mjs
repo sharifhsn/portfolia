@@ -548,3 +548,31 @@ test("batch fallback and RIIR routing operate on the entire issue", async()=>{
   assert.match(filed.at(-1).url,/rust-rewrite-index/);
   assert.match(filed.at(-1).body,/Note 2/);
 });
+
+test("a Clay project's sandboxed frame files under its Clay page", async () => {
+  for (const [site, exp] of [["von-neumann-go", "von-neumann-machine-go-remix-7dad5"], ["von-neumann-c", "bomain-uv-18667-remix-7967b"]]) {
+    const pre = await worker.fetch(new Request("https://feedback.sharifhsn.dev/issues", { method: "OPTIONS", headers: { origin: "null" } }), env);
+    assert.equal(pre.headers.get("access-control-allow-origin"), "null");
+    const draft = await post("/reports/draft", { v: 1, site, url: "about:srcdoc", offer: { state: true } }, "null");
+    assert.deepEqual((await draft.json()).wants.map((w) => w.type), ["environment", "state"]);
+    filed.length = 0;
+    const res = await post("/issues", { v: 1, site, url: "about:srcdoc", selector: "#regs", quote: "rax", request: "Test", viewport: "900x600",
+      context: [{ type: "state", data: { example: "Multiply", step: 4 } }] }, "null");
+    assert.equal(res.status, 201);
+    assert.deepEqual(filed[0].labels, ["feedback", site]);
+    assert.ok(filed[0].body.includes(`**Page:** https://clay.now/?exp=${exp}\n`));
+    assert.match(filed[0].body, /Multiply/);
+  }
+});
+
+test("a sandboxed frame cannot file for other sites or reach other routes", async () => {
+  filed.length = 0;
+  for (const site of ["bomain", "bench", "unknown", "constructor", undefined]) {
+    assert.equal((await post("/issues", { v: 1, site, request: "x" }, "null")).status, 403);
+    assert.equal((await post("/reports/draft", { v: 1, site, offer: {} }, "null")).status, 403);
+  }
+  assert.equal((await post("/riir/effort", {}, "null")).status, 403);
+  assert.equal((await worker.fetch(new Request("https://feedback.sharifhsn.dev/riir/search?q=x", { headers: { origin: "null" } }), env)).status, 403);
+  assert.equal((await post("/issues", { v: 1, site: "von-neumann-go", request: "x" }, "https://example.com")).status, 403);
+  assert.equal(filed.length, 0);
+});
