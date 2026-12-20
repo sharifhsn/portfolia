@@ -59,8 +59,15 @@
   const me = document.currentScript;
   if (!me || window.__sitePetLoader) return;
   window.__sitePetLoader = true;
+  const key = "?t=" + Math.floor(Date.now() / 600000);
+  const asset = name => new URL(name + key, me.src).href;
+  // Discover styles at the same time as the helper, before its JS executes.
+  const sheet = document.createElement("link");
+  sheet.rel = "stylesheet";
+  sheet.href = asset("site-pet.css");
+  document.head.append(sheet);
   const pet = document.createElement("script");
   Object.assign(pet.dataset, me.dataset);
-  pet.src = new URL(`pet.js?t=${Math.floor(Date.now() / 600000)}`, me.src).href;
+  pet.src = asset("pet.js");
   document.head.append(pet);
 })();

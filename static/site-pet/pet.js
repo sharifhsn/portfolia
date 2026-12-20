@@ -30,22 +30,73 @@
   cfg.draft = me.dataset.draft || (me.dataset.endpoint ? null : new URL("/reports/draft", cfg.endpoint).href);
   const petSrc = new URL(`../img/pets/${cfg.pet}.svg`, base).href;
 
-  // Same cache key as this script (see site-pet.js).
-  const css = document.createElement("link");
-  css.rel = "stylesheet";
-  css.href = new URL("site-pet.css" + new URL(me.src).search, base).href;
-  document.head.append(css);
+  const asset = name => new URL(name + new URL(me.src).search, base).href;
+  function stylesheet(name) {
+    const href = asset(name);
+    if ([...document.querySelectorAll('link[rel="stylesheet"]')].some(link => link.href === href)) return;
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = href;
+    document.head.append(link);
+  }
+  // Also support older cached loaders and pages loading this file directly.
+  stylesheet("site-pet.css");
+
+  // Only static documents on public sites. Let the browser detect navigation
+  // intent and manage the speculative cache. Never intercept a click.
+  const routes = {
+    "sharifhsn.dev": ["/blog/", "/resume/", "/desk/", "/experiments/"],
+    "wedeo.sharifhsn.dev": ["/player/"],
+    "lev.sharifhsn.dev": ["/cpu/"],
+    "vm.sharifhsn.dev": ["/instructions"],
+    "riir.sharifhsn.dev": ["/projects/*/", "/scoreboard/", "/statistics/", "/contribute/"],
+    "areweguiyet.sharifhsn.dev": ["/wiki/*/", "/software/", "/foundations/", "/timeline/"],
+  }[location.hostname];
+  const canWarm = routes && !me.dataset.endpoint && !navigator.connection?.saveData &&
+      !/^(slow-)?2g$/.test(navigator.connection?.effectiveType) &&
+      !document.querySelector('script[type="speculationrules"]');
+  const selector = 'a[href^="/"]:not([download],[target],[href*="?"],[href*="#"],[rel~="nofollow"])';
+  if (canWarm && location.hostname === "sharifhsn.dev") {
+    // The portfolio disallows inline rules. Warm at most two explicit destinations.
+    const warmed = new Set();
+    let timer;
+    document.addEventListener("pointerover", event => {
+      clearTimeout(timer);
+      const a = event.target.closest?.(selector);
+      if (!a || event.pointerType !== "mouse" || a.origin !== location.origin ||
+          !routes.includes(a.pathname) || a.pathname === location.pathname ||
+          warmed.has(a.href) || warmed.size >= 2) return;
+      const href = a.href;
+      timer = setTimeout(() => {
+        if (!a.matches(":hover") || document.hidden) return;
+        warmed.add(href);
+        const hint = document.createElement("link");
+        hint.rel = "prefetch";
+        hint.href = href;
+        document.head.append(hint);
+      }, 100);
+    });
+  } else if (canWarm && HTMLScriptElement.supports?.("speculationrules")) {
+    const rules = document.createElement("script");
+    rules.type = "speculationrules";
+    rules.textContent = JSON.stringify({ prefetch: [{
+      where: { and: [
+        { href_matches: routes.map(path => location.origin + path) },
+        { selector_matches: selector },
+      ] },
+      eagerness: "moderate",
+    }] });
+    document.head.append(rules);
+  }
 
   // Other sites share the appearance control without a second header.
   const appearanceSite = cfg.site === "main" && cfg.name === "Juice" ? "juice" : cfg.site;
   if (!cfg.main && ["juice","riir","cargo","lev","vm","wedeo","triage","areweguiyet","imre","bomain","softmap","passkey"].includes(appearanceSite)) {
     const theme = document.createElement("script");
-    theme.src = new URL("appearance.js" + new URL(me.src).search, base).href;
+    theme.src = asset("appearance.js");
     theme.dataset.site = appearanceSite;
-    const sheet = document.createElement("link");
-    sheet.rel = "stylesheet";
-    sheet.href = new URL("appearance.css" + new URL(me.src).search, base).href;
-    document.head.append(sheet, theme);
+    stylesheet("appearance.css");
+    document.head.append(theme);
   }
 
   // Restore saved notes on arrival. Otherwise keep the editor off the startup path.
@@ -54,7 +105,7 @@
   function loadInspector() {
     return inspectorReady ??= new Promise(resolve => {
       const script = document.createElement("script");
-      script.src = new URL("inspector.js" + new URL(me.src).search, base).href;
+      script.src = asset("inspector.js");
       script.onload = () => resolve(window.createFeedbackInspector);
       script.onerror = () => resolve(null);
       document.head.append(script);
