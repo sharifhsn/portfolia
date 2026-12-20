@@ -48,14 +48,21 @@
     document.head.append(sheet, theme);
   }
 
-  // Load the inspector separately so the ordinary feedback form remains usable on failure.
-  const inspectorScript = document.createElement("script");
-  inspectorScript.src = new URL("inspector.js" + new URL(me.src).search, base).href;
-  const inspectorReady = new Promise(resolve => {
-    inspectorScript.onload = () => resolve(window.createFeedbackInspector);
-    inspectorScript.onerror = () => resolve(null);
-  });
-  document.head.append(inspectorScript);
+  // Restore saved notes on arrival. Otherwise keep the editor off the startup path.
+  const storageKey = me.dataset.endpoint ? null : "feedback:notes:" + cfg.site;
+  let inspectorReady;
+  function loadInspector() {
+    return inspectorReady ??= new Promise(resolve => {
+      const script = document.createElement("script");
+      script.src = new URL("inspector.js" + new URL(me.src).search, base).href;
+      script.onload = () => resolve(window.createFeedbackInspector);
+      script.onerror = () => resolve(null);
+      document.head.append(script);
+    }).then(create => {
+      setupQueue();
+      return create;
+    });
+  }
 
   const h = (tag, props = {}, ...kids) => {
     const el = document.createElement(tag);
@@ -97,7 +104,7 @@
   const say = h("p", { class: "sp-say", "aria-live": "polite" });
   const actions = h("div", { class: "sp-actions" });
   const panel = h("div", { class: "sp-panel", role: "dialog", "aria-label": `${cfg.name} helper`, hidden: true },
-    h("img", { class: "sp-pet", src: petSrc, alt: "", width: 60, height: 60 }),
+    h("img", { class: "sp-pet", loading: "lazy", src: petSrc, alt: "", width: 60, height: 60 }),
     h("div", { class: "sp-bubble" }, say, actions),
     h("button", { class: "sp-close", type: "button", "aria-label": "Close", onclick: () => toggle(false) }, "×"));
   document.body.append(panel);
@@ -124,6 +131,7 @@
     panel.hidden = !open;
     trigger.setAttribute("aria-expanded", String(open));
     if (open) {
+      loadInspector();
       const r = anchor.getBoundingClientRect();
       Object.assign(panel.style, { top: `${Math.max(8, r.bottom + 10)}px`, left: `${Math.max(8, Math.min(r.left, innerWidth - 340))}px` });
       greet();
@@ -564,7 +572,7 @@
     selectedRect = el?.getBoundingClientRect();
     if (el instanceof HTMLElement && !el.matches("html,body,script,style,iframe,link,meta")) {
       const create = window.createFeedbackInspector || await Promise.race([
-        inspectorReady, new Promise(resolve => setTimeout(resolve, 1800))]);
+        loadInspector(), new Promise(resolve => setTimeout(resolve, 1800))]);
       if (version !== selectionVersion) return;
       if (create && el.isConnected) {
         try {
@@ -856,11 +864,11 @@
       status.textContent = "Send failed. Try again.";
     }
   }
-  inspectorReady.then(() => {
+  function setupQueue() {
     if (!window.createFeedbackQueue) return;
     queue=window.createFeedbackQueue({
       anchor:trigger,
-      storageKey: me.dataset.endpoint ? null : "feedback:notes:" + cfg.site,
+      storageKey,
       maxBytes: me.dataset.endpoint ? 58000 : 220000,
       pause: stopPicking,
       next(added) {
@@ -885,5 +893,8 @@
       received:receipt,
     });
     enqueue.hidden=false;
-  });
+  }
+  try {
+    if (storageKey && sessionStorage.getItem(storageKey)) loadInspector();
+  } catch {}
 })();
