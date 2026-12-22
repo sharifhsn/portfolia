@@ -3,7 +3,7 @@
 // (the tailnet Workspace) file through feedback-router's local inbox on Aster
 // and never reach this Worker.
 
-export const SITES = new Set(["main", "vm", "lev", "feedback", "passkey", "scratch", "oai-app", "riir", "bomain", "softmap", "wedeo", "imre", "cargo", "triage", "library", "areweguiyet", "oai-app-beta", "bench",
+export const SITES = new Set(["main", "platform", "vm", "lev", "feedback", "passkey", "scratch", "oai-app", "riir", "bomain", "softmap", "wedeo", "imre", "cargo", "triage", "library", "areweguiyet", "oai-app-beta", "bench",
   "von-neumann-go", "von-neumann-c"]);
 
 // Projects on clay.now run in a sandboxed frame: the browser sends the origin "null" and the
