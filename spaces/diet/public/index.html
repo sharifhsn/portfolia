@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Slop &amp; Nothing — Sharif Haason</title>
+<meta name="description" content="My diet in ten drawings. Slop for hunger, nothing for the urge to munch, and caffeine for staying awake.">
+<link rel="canonical" href="https://diet.sharifhsn.dev/">
+<meta name="theme-color" content="#f8f4e8">
+<meta property="og:title" content="Slop &amp; Nothing — Sharif Haason">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://diet.sharifhsn.dev/">
+<meta property="og:image" content="https://diet.sharifhsn.dev/menu.png">
+<meta property="og:image:alt" content="Slop and Nothing, an illustrated menu of cold and hot food and drinks.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 40 40%27%3E%3Ccircle cx=%2720%27 cy=%2720%27 r=%2720%27 fill=%27%23bc3622%27/%3E%3Ctext x=%275%27 y=%2731%27 font-size=%2734%27 fill=%27%23f8f4e8%27%3E%26amp;%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#25271f;--red:#bc3622;--rule:#ccc6b5;--paper:#f8f4e8;--green:#295b4e}
+html{position:relative}body{margin:auto;background:var(--paper);color:var(--ink);font:16px Georgia,serif;width:min(1120px,93%)}
+html:after{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 150 150' width='150' height='150' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23g)' opacity='.13' d='M0 0H150V150H0z'/%3E%3C/svg%3E");mix-blend-mode:multiply}
+nav,footer,.labels,small,.type,.num,summary,.notes{font:12px/1.5 "Courier New",monospace}
+nav,footer,.labels,.type,.num,summary,.notes{text-transform:uppercase;letter-spacing:.09em}
+nav,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 0}
+nav{border-bottom:1px solid}
+a{color:inherit;text-decoration:none}
+a:hover,summary:hover{color:var(--red);text-decoration:underline}
+nav b{font-size:20px;color:var(--red);line-height:1;vertical-align:middle}
+header{text-align:center;padding:32px 0}
+h1{font:normal clamp(52px,9.4vw,125px)/.99 Georgia,serif;letter-spacing:-.075em;margin:0 0 16px}
+h1 em{color:var(--red);font-weight:normal}
+header p{font-size:clamp(17px,1.7vw,22px);line-height:1.4;margin:0 auto;font-style:italic;text-wrap:balance}
+.labels,section{display:grid;grid-template-columns:18% repeat(4,1fr);align-items:stretch;text-align:center}
+.labels{border-block:3px double;padding:10px 0;font-size:12px;font-weight:bold}
+.labels span:nth-child(2),.labels span:nth-child(4){color:var(--green)}
+.labels span:nth-child(3),.labels span:nth-child(5){color:var(--red)}
+.labels span:first-child{text-align:left}
+section{border-bottom:1px solid}
+section:last-child{border-bottom:3px double}
+aside{grid-column:span 2;align-self:center;color:var(--green);font-size:17px;line-height:1.4;padding:20px}aside em{display:block;font-size:26px;margin-bottom:4px}
+.heading{text-align:left;align-self:center}
+.num{color:var(--red)}
+h2{font-size:clamp(26px,3.2vw,42px);font-weight:400;letter-spacing:-.055em;margin:5px 0}
+.heading p{font-size:16px;line-height:1.4;font-style:italic;margin:0}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;position:relative;padding:13px 3px 19px;display:flex;align-items:center;flex-direction:column;gap:4px;min-width:0}
+button:before{content:"";position:absolute;left:0;top:9%;height:82%;border-left:1px solid var(--rule)}
+button svg{width:min(100%,168px);height:118px;transition:transform .24s ease}
+button:hover svg,button[aria-expanded=true] svg{transform:translateY(-4px) rotate(-4deg)}
+button:hover,button[aria-expanded=true]{color:var(--red)}
+button[aria-expanded=true]{box-shadow:inset 0 -3px var(--red)}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+.name{font-size:clamp(18px,1.85vw,24px);letter-spacing:-.04em;line-height:1.15}
+.name:after{content:'+';color:var(--red);font:16px monospace;margin-left:6px;vertical-align:2px}
+[aria-expanded=true] .name:after{content:'−'}
+small{letter-spacing:-.02em;color:#57564b}
+.type{display:none}
+article{grid-column:1/-1;text-align:left;padding:22px 2%;border-top:1px solid var(--rule);background:#f0ebdc}
+article h3{font-weight:normal;font-size:22px;margin:0 0 16px}
+dl{display:grid;grid-template-columns:repeat(4,1fr);gap:22px;margin:0}
+dt{font:italic 20px Georgia,serif;color:var(--red);margin-bottom:8px}
+dd,details p{font:15px/1.55 system-ui;margin:0}
+dd b{display:block;font-size:14px;margin-bottom:6px}
+details{padding:22px 0;border-bottom:1px solid var(--rule)}
+details p{max-width:70ch;margin-top:12px}
+summary{cursor:pointer}
+.notes{letter-spacing:0;text-transform:none}
+footer{font-size:11px}
+@media(max-width:800px){
+article:nth-of-type(-n+2){grid-row:3}
+.labels{display:none}main{border-top:3px double}
+section{grid-template-columns:1fr 1fr}
+.heading{grid-column:1/-1;display:flex;align-items:baseline;gap:10px;padding:12px 0 6px}
+.heading p{margin-left:auto;font-size:15px}
+button:nth-of-type(odd):before{display:none}
+.type{display:block;font-size:10px;color:var(--green)}
+.hot{color:var(--red)}
+button svg{height:100px}
+dl{grid-template-columns:1fr 1fr}
+nav,footer{font-size:10px;letter-spacing:.03em}
+header{padding:28px 0}
+article{padding:18px 12px}
+}
+@media(max-width:520px){dl{grid-template-columns:1fr;gap:14px}small{font-size:11px}h1{font-size:12.4vw}.heading p{font-size:14px}button{padding-inline:1px}.name{font-size:17px}}
+@media(prefers-reduced-motion:reduce){button svg{transition:none}}
+</style>
+</head>
+<body>
+<nav><a href="https://sharifhsn.dev/">← Sharif Haason</a><span><b>✳</b> diet.sharifhsn.dev</span></nav>
+<header><h1>Slop <em>&amp;</em> Nothing</h1>
+<p>Sometimes I’m hungry. Sometimes I just want to chew. Sometimes I need to wake up.</p></header>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(24)"><circle cx="1" cy="1" r=".85" fill="#27291f"/></pattern>
+<pattern id="hatch" width="4" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><path d="M0 0v6" stroke="#282620" stroke-width="1.7"/></pattern>
+<g id="steam" stroke-width="1.6" fill="none"><path d="M60 33q-10-7 0-14t0-12m16 22q-7-8 2-15t1-12m13 30q-6-5 1-11t1-10"/></g>
+<g id="milk" transform="rotate(-8 75 58)">
+<path fill="#fffdf4" d="M45 27h59l-5 74q-24 7-49 0Z"/>
+<path fill="#d5c9ae" d="M48 51q12 5 53-1l-4 49q-21 6-45 0Z"/>
+<path fill="url(#dots)" stroke="none" d="M86 29h17l-5 72-21 3Q96 51 86 29"/>
+<path fill="#25271f" d="M43 33V20l9-4 2-9h27v7l17 3 7 5v11Z"/>
+<path stroke="#fbf3e3" d="M47 22h54M58 11h17M50 26v3m4-3v3m4-3v3"/>
+<text x="74" y="77" text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" font-size="23" fill="#25271f" stroke-width=".6">Huel</text></g>
+<g id="soup"><use href="#steam"/>
+<path fill="#d54929" d="M16 53Q21 89 57 97l2 5h37l3-6q32-10 36-43Z"/>
+<path fill="url(#hatch)" d="M21 65q36 39 108 5-15 28-55 28Q34 93 21 65" stroke="none"/>
+<ellipse cx="76" cy="53" rx="60" ry="18" fill="#fff6dc"/>
+<ellipse cx="76" cy="56" rx="51" ry="12" fill="#efab3d"/>
+<path d="M35 57q9-9 17 0t19-2 22 1 22-4M50 62q8-5 14 0t18-1 19 0" stroke="#ffe3a1" stroke-width="4" fill="none"/>
+<path fill="#486441" d="m53 48 7 4-6 4-6-5Zm29 10 6-6 5 4-2 5Z"/>
+<path d="m99 52 39-28q8-4 8 4l-39 27Z" fill="#e0dbc8"/></g>
+<g id="roll"><path d="M-25 0v25a25 13 0 0 0 50 0V0" fill="#243a32"/>
+<path d="M-19 10v16m4-12v17m5-15v10m26-14v14" stroke="#809176" stroke-width="1.3"/>
+<ellipse rx="25" ry="15" fill="#fff8e5"/><ellipse rx="14" ry="8" fill="#df5030"/>
+<path d="M0-7 9 6H-5Z" fill="#95aa52"/><path d="m-19-2 2 2m10-10 3-1m19 6 3 1m0 6-3 2m-21 5h4m-15-6 3 2" fill="none"/></g>
+<g id="fish"><use href="#roll" transform="translate(73 28) rotate(5)"/><use href="#roll" transform="translate(43 57) rotate(-12)"/><use href="#roll" transform="translate(102 56) rotate(14)"/></g>
+<g id="salad">
+<path fill="#7e9855" d="M18 56Q4 41 25 41q-3-15 13-10 3-20 22-6 10-23 27 0 21-11 24 7 22-6 20 16Z"/>
+<path fill="#f6e4b7" d="M29 57q-8-20 12-17 3-15 15-8 17-12 28 4 15-4 21 21Z"/>
+<path fill="url(#dots)" d="M29 55q8-27 48-24l10 27Z"/>
+<path fill="#df452b" d="M84 50a13 13 0 1 1 24-5l-6 12Zm23-3q19-22 23 6l-20 4Z"/>
+<path fill="#d69344" d="m48 51 16-13 12 8-12 15Zm24 6 15-14 16 10-14 10Z"/>
+<path fill="#f2dcac" d="M12 51q54 13 126 0l-18 39q-43 17-90 0Z"/>
+<path d="M15 59q63 14 120 0M27 84q49 16 96 0" fill="none"/>
+<path fill="url(#hatch)" stroke="none" d="m78 96 26-40 32-3-18 37Z"/></g>
+<g id="can"><path d="M51 12h48l4 10v74l-5 7H52l-5-7V22Z"/>
+<path d="M52 12h46v-4H52Zm-1 87q24 3 48 0v5q-24 4-48 0Z" fill="#d2d1c2"/>
+<path d="M51 21q23-3 49 0M48 95q27 4 54 0" fill="none"/>
+<path d="M87 20h15v76H85Q98 55 87 20Z" fill="url(#dots)" stroke="none"/>
+<path d="M53 27v60" stroke="#fff8e8" opacity=".6"/></g>
+<g id="cup-soda" transform="rotate(7 75 56)"><use href="#can" fill="#d73923"/>
+<g stroke="none" text-anchor="middle" font-weight="bold"><text x="75" y="41" font-size="11" font-family="Arial,sans-serif">ZERO</text>
+<text x="75" y="65" font-size="23" letter-spacing="-1.5" font-style="italic">Coke</text></g>
+<path d="M51 80q10-12 28-6t23-2q-9 10-25 6t-26 2" fill="#25271f" stroke="none"/></g>
+<g id="zap" transform="rotate(-7 75 56) translate(9 -1) scale(.88 1)"><use href="#can" fill="#fffdf2"/>
+<path fill="#efa52a" d="M48 67q41 33 54-2v29H48Z" stroke="none"/>
+<circle cx="75" cy="43" r="15" fill="#e98322" stroke="none"/>
+<path d="M83 38a10 10 0 1 0 0 10" stroke-width="5" fill="none"/>
+<text x="75" y="68" stroke="none" font-family="Arial,sans-serif" font-size="11" font-weight="900" text-anchor="middle">CELSIUS</text></g>
+<g id="slice"><ellipse rx="17" ry="13" fill="#395d41"/><ellipse cy="-4" rx="17" ry="13" fill="#c7d991"/>
+<path d="m-8-7 5 2m5-6-1 4m7 7L4-2m-8 5 2-3" stroke="#768849"/></g>
+<g id="sprout">
+<g transform="rotate(-32 72 55)">
+<path d="M19 47C9 71 37 78 113 70Q140 65 126 45C114 28 93 45 43 38Q24 34 19 47Z" fill="#427645"/>
+<path d="M25 46q23 9 88-1M23 52q38 10 84-1" stroke="#aac069" fill="none"/>
+<path d="M20 61q51 6 107-7l-7 13q-48 13-94 2Z" fill="url(#hatch)" stroke="none"/></g>
+<use href="#slice" transform="translate(102 86) rotate(-7)"/><use href="#slice" transform="translate(105 78) rotate(-9)"/><use href="#slice" transform="translate(79 92) rotate(16)"/></g>
+<g id="mug"><use href="#steam"/>
+<path d="M101 48q42-14 31 16-7 19-32 18l1-8q24 1 25-17-2-9-24 0Z"/>
+<path d="M29 43q1 53 23 56 22 6 40-1 16-7 17-55Z"/>
+<path d="M39 81q50 14 68-28L97 94Q62 111 39 81" fill="url(#dots)" stroke="none"/>
+<ellipse cx="69" cy="43" rx="40" ry="10" fill="#fff8e3"/></g>
+<g id="leaf"><use href="#mug" fill="#99ac69"/>
+<ellipse cx="69" cy="46" rx="33" ry="6" fill="#c77c25"/>
+<path d="M65 43q-23-6-21 24" fill="none"/><path d="m44 64 9 4 2 16-16 2-2-15Z" fill="#fdf6dc"/></g>
+<g id="coffee"><use href="#mug" fill="#e9b444"/>
+<ellipse cx="69" cy="46" rx="33" ry="6" fill="#602e19"/>
+<path d="M34 65q30 13 72 0M36 72q32 13 68 0" stroke="#a63920" stroke-width="4" fill="none"/>
+<path d="m84 96 48-17 4 8-48 18Z" fill="#b96532"/>
+<path d="m89 100 41-15" stroke-width="1.3"/></g>
+<g id="puff"><path fill="#ffefbc" d="M-9 6Q-18 0-9-5q-3-11 8-8Q9-16 8-6q12 2 4 10Q7 16-1 8q-6 6-8-2Z"/><path d="M-3 5q-5-7 3-7l4 6" fill="#e7a83a" stroke-width="1.3"/></g>
+<g id="popcorn">
+<use href="#puff" x="55" y="33"/><use href="#puff" x="77" y="24"/><use href="#puff" x="98" y="34"/>
+<use href="#puff" x="40" y="45"/><use href="#puff" x="63" y="43"/><use href="#puff" x="84" y="43"/><use href="#puff" x="106" y="46"/>
+<path d="M28 48q47 10 91 0l-14 51q-27 7-62 0Z" fill="#fff8e4"/>
+<path fill="#d6472d" stroke="none" d="m33 50 13 2 10 48-12-2Zm27 4h10l1 48H60Zm21 0h12l-6 47H77Zm24-2 12-2-13 48-11 2Z"/>
+<use href="#puff" x="120" y="91"/></g>
+</defs></svg>
+<main>
+<div class="labels"><span>Purpose</span><span>Cold liquid</span><span>Hot liquid</span><span>Cold solid</span><span>Hot solid</span></div>
+<section aria-labelledby="group0"><div class="heading"><span class="num">01</span><h2 id="group0">Slop</h2><p>Feed me.</p></div>
+<button type="button" aria-controls="info-milk" aria-expanded="false">
+<span class="type ">Cold liquid</span>
+<svg viewBox="0 0 150 115" aria-hidden="true" fill="#25271f" stroke="#25271f" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="75" cy="101" rx="48" ry="6" stroke="none" fill="url(#dots)" opacity=".52"/><use href="#milk"/></svg>
+<span class="name">Huel</span><small>400 kcal / shake</small></button>
+<button type="button" aria-controls="info-soup" aria-expanded="false">
+<span class="type hot">Hot liquid</span>
+<svg viewBox="0 0 150 115" aria-hidden="true" fill="#25271f" stroke="#25271f" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="75" cy="101" rx="48" ry="6" stroke="none" fill="url(#dots)" opacity=".52"/><use href="#soup"/></svg>
+<span class="name">Soup</span><small>≈150 kcal / 2 cups</small></button>
+<button type="button" aria-controls="info-fish" aria-expanded="false">
+<span class="type ">Cold solid</span>
+<svg viewBox="0 0 150 115" aria-hidden="true" fill="#25271f" stroke="#25271f" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="75" cy="101" rx="48" ry="6" stroke="none" fill="url(#dots)" opacity=".52"/><use href="#fish"/></svg>
+<span class="name">Sushi</span><small>≈250 kcal / roll</small></button>
+<button type="button" aria-controls="info-salad" aria-expanded="false">
+<span class="type hot">Hot solid</span>
+<svg viewBox="0 0 150 115" aria-hidden="true" fill="#25271f" stroke="#25271f" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="75" cy="101" rx="48" ry="6" stroke="none" fill="url(#dots)" opacity=".52"/><use href="#salad"/></svg>
+<span class="name">Bowls</span><small>≈650 kcal / bowl</small></button>
+<article hidden id="info-milk"><h3>Huel · Huel Powder Original · 100 g blended with water</h3>
+<dl><div><dt>Nutritional</dt><dd><b>30 g protein · 46 g carbs · 13 g fat · 8 g fiber</b>Fortified with vitamins and minerals. Formulas vary by version.</dd></div>
+<div><dt>Metabolic</dt><dd>Protein and fiber can keep you full. Drinking quickly can leave you bloated, especially if you’re new to a high-fiber shake.</dd></div>
+<div><dt>Preparatory</dt><dd>Shelf-stable powder. Shake with cold water and rinse the bottle right away.</dd></div>
+<div><dt>Gustatory</dt><dd>Oaty, thick and mildly sweet. I like it cold.</dd></div></dl></article><article hidden id="info-soup"><h3>Soup · Chicken noodle soup · 16 fl oz, broth-based</h3>
+<dl><div><dt>Nutritional</dt><dd><b>10 g protein · 18 g carbs · 4 g fat · 2 g fiber</b>Broth can be high in sodium. Cream soups are often higher in fat.</dd></div>
+<div><dt>Metabolic</dt><dd>Soft noodles and lean chicken are often easy to tolerate. The broth adds volume, but this light serving may leave you hungry soon.</dd></div>
+<div><dt>Preparatory</dt><dd>Heat a can in a microwave-safe bowl. Cover loosely to prevent splatter.</dd></div>
+<div><dt>Gustatory</dt><dd>Hot, savory broth and soft noodles. Lemon adds brightness.</dd></div></dl></article><article hidden id="info-fish"><h3>Sushi · California roll · 8 pieces, no spicy mayo</h3>
+<dl><div><dt>Nutritional</dt><dd><b>9 g protein · 38 g carbs · 7 g fat · 3 g fiber</b>Avocado supplies unsaturated fat. Soy sauce adds sodium.</dd></div>
+<div><dt>Metabolic</dt><dd>White rice is relatively quick to digest. This roll has modest protein, so you may get hungry sooner than after a fish-heavy meal.</dd></div>
+<div><dt>Preparatory</dt><dd>Ready to eat. Keep chilled and buy close to mealtime.</dd></div>
+<div><dt>Gustatory</dt><dd>Cool rice, creamy avocado and a sharp hit of wasabi.</dd></div></dl></article><article hidden id="info-salad"><h3>Bowls · Chicken, rice, beans, vegetables and dressing · example build</h3>
+<dl><div><dt>Nutritional</dt><dd><b>40 g protein · 76 g carbs · 21 g fat · 10 g fiber</b>Cava, Chipotle, Naya or Sweetgreen. I’m using one sample bowl since portions, dips and dressings vary.</dd></div>
+<div><dt>Metabolic</dt><dd>Protein and fiber help with fullness and can slow the rise in blood sugar compared with rice alone. Beans may cause gas. A large, fatty bowl may feel heavy.</dd></div>
+<div><dt>Preparatory</dt><dd>Save a standard order. Get dressing on the side to keep greens crisp in transit.</dd></div>
+<div><dt>Gustatory</dt><dd>Warm grains, charred protein, crisp greens and a tangy sauce.</dd></div></dl></article></section>
+<section aria-labelledby="group1"><div class="heading"><span class="num">02</span><h2 id="group1">Nothing</h2><p>Keep my mouth busy.</p></div>
+<button type="button" aria-controls="info-cup-soda" aria-expanded="false">
+<span class="type ">Cold liquid</span>
+<svg viewBox="0 0 150 115" aria-hidden="true" fill="#25271f" stroke="#25271f" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="75" cy="101" rx="48" ry="6" stroke="none" fill="url(#dots)" opacity=".52"/><use href="#cup-soda"/></svg>
+<span class="name">Coke Zero</span><small>0 kcal / can</small></button>
+<button type="button" aria-controls="info-leaf" aria-expanded="false">
+<span class="type hot">Hot liquid</span>
+<svg viewBox="0 0 150 115" aria-hidden="true" fill="#25271f" stroke="#25271f" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="75" cy="101" rx="48" ry="6" stroke="none" fill="url(#dots)" opacity=".52"/><use href="#leaf"/></svg>
+<span class="name">Herbal tea</span><small>≈0 kcal / mug</small></button>
+<button type="button" aria-controls="info-sprout" aria-expanded="false">
+<span class="type ">Cold solid</span>
+<svg viewBox="0 0 150 115" aria-hidden="true" fill="#25271f" stroke="#25271f" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="75" cy="101" rx="48" ry="6" stroke="none" fill="url(#dots)" opacity=".52"/><use href="#sprout"/></svg>
+<span class="name">Mini cucumbers</span><small>≈15 kcal / 100 g</small></button>
+<button type="button" aria-controls="info-popcorn" aria-expanded="false">
+<span class="type hot">Hot solid</span>
+<svg viewBox="0 0 150 115" aria-hidden="true" fill="#25271f" stroke="#25271f" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="75" cy="101" rx="48" ry="6" stroke="none" fill="url(#dots)" opacity=".52"/><use href="#popcorn"/></svg>
+<span class="name">Air-popped popcorn</span><small>≈31 kcal / cup</small></button>
+<article hidden id="info-cup-soda"><h3>Coke Zero · US Coca-Cola Zero Sugar · 12 fl oz</h3>
+<dl><div><dt>Nutritional</dt><dd><b>0 g protein · 0 g carbs · 0 g fat · 0 g fiber</b>0 g sugar, about 34 mg caffeine. The caffeine-free version has none.</dd></div>
+<div><dt>Metabolic</dt><dd>Little direct effect on blood sugar. Bubbles can cause brief fullness or belching. Caffeine may affect sleep.</dd></div>
+<div><dt>Preparatory</dt><dd>Keep cans chilled. No glass or cleanup needed.</dd></div>
+<div><dt>Gustatory</dt><dd>Cold, sweet, acidic and fizzy.</dd></div></dl></article><article hidden id="info-leaf"><h3>Herbal tea · Unsweetened rooibos · 10 fl oz</h3>
+<dl><div><dt>Nutritional</dt><dd><b>0 g protein · 0 g carbs · 0 g fat · 0 g fiber</b>Naturally caffeine-free. No added sugar.</dd></div>
+<div><dt>Metabolic</dt><dd>Very little to digest and little effect on blood sugar. Warm liquid can feel soothing, with minimal lasting fullness.</dd></div>
+<div><dt>Preparatory</dt><dd>Steep a bag for 5–7 minutes. Store the rest dry.</dd></div>
+<div><dt>Gustatory</dt><dd>Warm, woody and gently sweet.</dd></div></dl></article><article hidden id="info-sprout"><h3>Mini cucumbers · Raw, skin on · about 1–2 mini cucumbers</h3>
+<dl><div><dt>Nutritional</dt><dd><b>0.7 g protein · 3.6 g carbs · 0.1 g fat · 0.5 g fiber</b>Mostly water, with some vitamin K and potassium.</dd></div>
+<div><dt>Metabolic</dt><dd>Very little digestible carbohydrate. The crunch and water give you volume, but little lasting fullness. Peel if the skin bothers you.</dd></div>
+<div><dt>Preparatory</dt><dd>Refrigerate, rinse and eat whole. No knife or plate needed.</dd></div>
+<div><dt>Gustatory</dt><dd>Cold, juicy snap. A pinch of chili-lime seasoning adds tang and salt.</dd></div></dl></article><article hidden id="info-popcorn"><h3>Air-popped popcorn · Air-popped · 1 cup popped, without butter or oil</h3>
+<dl><div><dt>Nutritional</dt><dd><b>1 g protein · 6.2 g carbs · 0.4 g fat · 1.2 g fiber</b>A whole grain. Three cups supply about 93 kcal and 3.6 g fiber.</dd></div>
+<div><dt>Metabolic</dt><dd>The volume and fiber make it more filling than it looks. Large portions can cause bloating, and the hulls can be uncomfortable for some people.</dd></div>
+<div><dt>Preparatory</dt><dd>Air-pop kernels and season while warm. Kernels store well, popped corn goes stale quickly.</dd></div>
+<div><dt>Gustatory</dt><dd>Warm, toasty and crisp. Fine salt sticks better than coarse crystals.</dd></div></dl></article></section>
+<section aria-labelledby="group2"><div class="heading"><span class="num">03</span><h2 id="group2">Caffeine</h2><p>Wake me up.</p></div>
+<button type="button" aria-controls="info-zap" aria-expanded="false">
+<span class="type ">Cold liquid</span>
+<svg viewBox="0 0 150 115" aria-hidden="true" fill="#25271f" stroke="#25271f" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="75" cy="101" rx="48" ry="6" stroke="none" fill="url(#dots)" opacity=".52"/><use href="#zap"/></svg>
+<span class="name">Celsius</span><small>10 kcal / can</small></button>
+<button type="button" aria-controls="info-coffee" aria-expanded="false">
+<span class="type hot">Hot liquid</span>
+<svg viewBox="0 0 150 115" aria-hidden="true" fill="#25271f" stroke="#25271f" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"><ellipse cx="75" cy="101" rx="48" ry="6" stroke="none" fill="url(#dots)" opacity=".52"/><use href="#coffee"/></svg>
+<span class="name">Spiced black tea</span><small>≈2 kcal / cup</small></button>
+<aside><em>Caffeine per serving</em> Celsius · 200 mg<br>Spiced black tea · 30–50 mg</aside>
+<article hidden id="info-zap"><h3>Celsius · CELSIUS Original sparkling · 12 fl oz</h3>
+<dl><div><dt>Nutritional</dt><dd><b>0 g protein · 2 g carbs · 0 g fat · 0 g fiber</b>200 mg caffeine, 0 g sugar and added B vitamins. Other lines differ.</dd></div>
+<div><dt>Metabolic</dt><dd>Low carbohydrate load. Caffeine can cause jitters, stomach upset or poor sleep, especially late in the day. Carbonation can add bloating.</dd></div>
+<div><dt>Preparatory</dt><dd>Chill and open. Count the full can toward your daily caffeine intake.</dd></div>
+<div><dt>Gustatory</dt><dd>Fizzy, fruity and sweet with a tart finish.</dd></div></dl></article><article hidden id="info-coffee"><h3>Spiced black tea · Brewed black tea with spices · 8 fl oz, no milk or sugar</h3>
+<dl><div><dt>Nutritional</dt><dd><b>0 g protein · 0.7 g carbs · 0 g fat · 0 g fiber</b>About 30–50 mg caffeine, depending on tea and steep time.</dd></div>
+<div><dt>Metabolic</dt><dd>Little effect on blood sugar when plain. Strong tea can cause nausea on an empty stomach, and caffeine may disrupt sleep.</dd></div>
+<div><dt>Preparatory</dt><dd>Steep a spiced tea bag for 3–5 minutes. A shorter steep reduces bitterness.</dd></div>
+<div><dt>Gustatory</dt><dd>Brisk black tea with cinnamon, ginger or cardamom warmth.</dd></div></dl></article></section>
+</main>
+<details><summary>The five values of food</summary>
+<p>I ask five questions about food. What’s in it? How will I feel after eating it? How much time, money and washing up does it cost me? How good does it taste? And who am I eating with?</p>
+<p>This is my menu for one, so I leave the last question open. “Nothing” means I want the experience of sipping or munching without committing to a meal. It can still have calories. Coke Zero even has caffeine.</p>
+<p>Each serving is an example. Calories and macros are approximate, especially for restaurant orders. Digestion and fullness vary from person to person.</p></details>
+<footer><a href="https://sharifhsn.dev/">© Sharif Haason</a><span class="notes">kcal per serving · estimates</span></footer>
+<script>
+const buttons = document.querySelectorAll('main button')
+function toggleFood(selected) {
+  for (const button of buttons) {
+    const open = button === selected && button.getAttribute('aria-expanded') !== 'true'
+    button.setAttribute('aria-expanded', String(open))
+    document.getElementById(button.getAttribute('aria-controls')).hidden = !open
+  }
+}
+for (const button of buttons) {
+  button.addEventListener('click', () => {
+    toggleFood(button)
+    const panel = document.getElementById(button.getAttribute('aria-controls'))
+    if (!panel.hidden && panel.getBoundingClientRect().bottom > innerHeight)
+      panel.scrollIntoView({block:'nearest'})
+  })
+}
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return
+  const current = document.querySelector('button[aria-expanded=true]')
+  if (current) { toggleFood(current); current.focus() }
+})
+</script>
+</body>
+</html>
