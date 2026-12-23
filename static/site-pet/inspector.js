@@ -1462,8 +1462,11 @@ function buildInspector({ root, icons, css, note, review, close, queue }) {
     window.visualViewport?.addEventListener('scroll', position)
     position()
     panel.tabIndex = -1
-    panel.focus({ preventScroll: true })
-    if (editor && !matchMedia('(pointer: coarse)').matches) {
+    if (matchMedia('(pointer: coarse)').matches) {
+      panel.focus({ preventScroll: true })
+    } else if (!editor) {
+      description.focus({ preventScroll: true })
+    } else {
       element.focus({ preventScroll: true })
       const range = document.createRange()
       range.selectNodeContents(element)
