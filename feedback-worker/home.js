@@ -99,7 +99,7 @@ h2{font-size:32px;margin:8px 0 16px}
 </header>
 <main>
 <div class="gallery" role="group" aria-label="Interactive examples">
-  ${examples.map(([id,title,alt,w,h])=>`<a id="${id}" href="/demo/${id}"><img width="${w}" height="${h}" src="/examples/${id}.jpg" alt="${alt}"><span>${title}</span></a>`).join("\n")}
+  ${examples.map(([id,title,alt,w,h],i)=>`<a id="${id}" href="/demo/${id}"><img width="${w}" height="${h}" src="/examples/${id}.webp" alt="${alt}"${i ? ' loading="lazy"' : ""}><span>${title}</span></a>`).join("\n")}
 </div>
 <section class="setup" id="install">
   <div><h2>Install</h2>

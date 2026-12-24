@@ -420,7 +420,7 @@ test("the homepage links all example sites and keeps the protocol addressable", 
   for (const scene of ["trail", "contacts", "docs"]) {
     const path = "/demo/" + scene;
     assert.ok(home.includes('href="' + path + '"'));
-    assert.ok(home.includes('src="/examples/' + scene + '.jpg"'));
+    assert.ok(home.includes('src="/examples/' + scene + '.webp"'));
     const res = await get(path + "?text=DO_NOT_REFLECT");
     assert.equal(res.status, 200);
     const html = await res.text();
