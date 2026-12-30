@@ -576,3 +576,31 @@ test("a sandboxed frame cannot file for other sites or reach other routes", asyn
   assert.equal((await post("/issues", { v: 1, site: "von-neumann-go", request: "x" }, "https://example.com")).status, 403);
   assert.equal(filed.length, 0);
 });
+
+test("Freeman Alley sends the note alone and returns the same receipt on retry", async () => {
+  const receipts = new Map();
+  const config = { ...env, QUEUE: { get: key => receipts.get(key), put: (key, value) => receipts.set(key, JSON.parse(value)) } };
+  const submit = (origin, data) => worker.fetch(new Request("https://feedback.sharifhsn.dev/issues", {
+    method: "POST", headers: { origin, "content-type": "application/json" }, body: JSON.stringify(data)
+  }), config);
+  const site = "freeman";
+  const origin = "https://freeman.sharifhsn.dev";
+  const alias = "https://freeman-alley.sharif-haason.workers.dev";
+  const data = { v: 1, site, request: "The jump button is hard to reach", batchId: crypto.randomUUID(),
+    url: origin + "/#private", context: [{ type: "state", text: "private" }], player: "private" };
+  const before = filed.length;
+  assert.equal((await submit(origin, { ...data, request: "a".repeat(40) })).status, 400);
+  assert.equal((await submit(alias, { ...data, site: "main" })).status, 403);
+  assert.equal((await submit("https://imre.sharifhsn.dev", data)).status, 403);
+  for (const url of [origin, alias]) {
+    const response = await submit(url, data);
+    assert.equal(response.status, 201);
+    assert.equal((await response.json()).number, before + 1);
+  }
+  assert.equal(filed.length, before + 1);
+  const issue = filed.at(-1);
+  assert.deepEqual(issue.labels, ["feedback", "freeman"]);
+  assert.equal(issue.title, "[freeman] " + data.request);
+  assert.match(issue.url, /sharifhsn\/site-feedback\/issues$/);
+  assert.equal(issue.body, "> " + data.request + "\n\n**Game:** " + origin + "/");
+});

@@ -15,10 +15,13 @@ import { clip, redact, renderV1 } from "./report.js";
 import { checkRust, effortIssue, search, validateEffort } from "./riir.js";
 export { Hub } from "./hub.js";
 
+const gameAlias = "https://freeman-alley.sharif-haason.workers.dev";
+const gameOrigin = "https://freeman.sharifhsn.dev";
+
 function allowedOrigin(origin) {
   try {
     const host = new URL(origin).hostname;
-    return origin === "https://feedback-bench.sharif-haason.workers.dev" || host === "sharifhsn.dev" || host.endsWith(".sharifhsn.dev") || host === "localhost";
+    return origin === gameAlias || origin === "https://feedback-bench.sharif-haason.workers.dev" || host === "sharifhsn.dev" || host.endsWith(".sharifhsn.dev") || host === "localhost";
   } catch {
     return false;
   }
@@ -63,6 +66,7 @@ export default {
     if (!["POST /issues", "POST /reports/draft", "GET /riir/search", "POST /riir/effort"].includes(route)) return reply(404, { error: "not found" });
     if (!cors["access-control-allow-origin"]) return reply(403, { error: "origin" });
     const benchOrigin = origin === "https://feedback-bench.sharif-haason.workers.dev";
+    if (origin === gameAlias && !["POST /reports/draft", "POST /issues"].includes(route)) return reply(403, { error: "origin" });
     if (benchOrigin && !["POST /reports/draft", "POST /issues"].includes(route)) return reply(403, {error:"origin"});
     if (sandboxed && !["POST /reports/draft", "POST /issues"].includes(route)) return reply(403, { error: "origin" });
     if (route === "GET /riir/search") return search(request, env, reply);
@@ -76,6 +80,7 @@ export default {
       } catch {
         return reply(400, { error: "json" });
       }
+      if (origin === gameAlias && draft?.site !== "freeman") return reply(403, { error: "origin" });
       if (benchOrigin && draft?.site !== "bench") return reply(403, {error:"origin"});
       if (sandboxed && !Object.hasOwn(CLAY, draft?.site)) return reply(403, { error: "origin" });
       if (!SITES.has(draft?.site)) return reply(400, { error: "unknown site" });
@@ -105,6 +110,27 @@ export default {
     if (benchOrigin && site !== "bench") return reply(403, {error:"origin"});
     if (sandboxed && !(site && Object.hasOwn(CLAY, site))) return reply(403, { error: "origin" });
     const v1 = data.v === 1;
+    if (origin === gameAlias && site !== "freeman") return reply(403, { error: "origin" });
+    // Game notes are public. No player data, diagnostic payloads or URL fragments.
+    if (site === "freeman") {
+      if (origin !== gameOrigin && origin !== gameAlias) return reply(403, { error: "origin" });
+      if (!v1 || typeof data.request !== "string" || data.request.length > 1800 ||
+          !data.request.trim() || !/^[0-9a-f-]{36}$/i.test(data.batchId || "")) {
+        return reply(400, { error: "invalid report" });
+      }
+      if (/[0-9a-f]{40}/i.test(data.request.replace(/[\s-]/g, ""))) {
+        return reply(400, { error: "remove sign-in codes" });
+      }
+      const note = clip(redact(data.request.trim()), 1800);
+      const issue = {
+        repo: env.REPO,
+        title: "[freeman] " + note.split("\n")[0].slice(0, 80),
+        body: quoteBlock(note) + "\n\n**Game:** " + gameOrigin + "/",
+        labels: ["feedback", "freeman"],
+      };
+      const key = "freeman:" + data.batchId;
+      return submitOnce(env, key, reply, respond => deliver(env, ctx, site, issue, respond, key));
+    }
     const batch = Object.hasOwn(data, "notes");
     const rows = batch ? data.notes : [data];
     if (!site || !Array.isArray(rows) || !rows.length ||

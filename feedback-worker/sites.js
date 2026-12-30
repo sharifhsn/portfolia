@@ -3,7 +3,7 @@
 // (the tailnet Workspace) file through feedback-router's local inbox on Aster
 // and never reach this Worker.
 
-export const SITES = new Set(["main", "platform", "vm", "lev", "blood", "feedback", "passkey", "scratch", "oai-app", "riir", "bomain", "softmap", "wedeo", "imre", "cargo", "triage", "library", "areweguiyet", "oai-app-beta", "bench",
+export const SITES = new Set(["freeman", "main", "platform", "vm", "lev", "blood", "feedback", "passkey", "scratch", "oai-app", "riir", "bomain", "softmap", "wedeo", "imre", "cargo", "triage", "library", "areweguiyet", "oai-app-beta", "bench",
   "von-neumann-go", "von-neumann-c"]);
 
 // Projects on clay.now run in a sandboxed frame: the browser sends the origin "null" and the
@@ -36,6 +36,7 @@ const MACHINE = {
 };
 
 const TEMPLATES = {
+  freeman: { request: { policy: "human_only", label: "Feedback" }, wants: [], question: null },
   "von-neumann-go": MACHINE,
   "von-neumann-c": MACHINE,
   bomain: {
